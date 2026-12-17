@@ -75,9 +75,11 @@ public partial class Frontline
         var bias=wide?Vector3.ClampMagnitude(approach,flag.walkExtent*.56f):Vector3.zero;
         var preferred=flag.pos+bias+Y(angle)*XZ(0,Min(14,flag.radius)*(.34f+.115f*(u.id%5)));
         int range=Clamp(CeilToInt(Max(flag.radius*.54f,flag.walkExtent*.5f)),3,22);
-        for(int j=-range;j<=range;j++)for(int k=-range;k<=range;k++){
-            int i=home+j*NX+k;
-            if(i<=0||i>=Area||footCost[i]==0||footCost[i]>25||feet[goal][i]>=INF||!GroundZone(u.team,spot[i]))continue;
+        int cx=home%NX,cz=home/NX;
+        for(int z=Max(1,cz-range);z<=Min(NZ-2,cz+range);z++)
+        for(int x=Max(1,cx-range);x<=Min(NX-2,cx+range);x++){
+            int i=z*NX+x;
+            if(footCost[i]==0||footCost[i]>25||feet[goal][i]>=INF||!GroundZone(u.team,spot[i]))continue;
             var p=spot[i];
             if(!InFlag(flag,p))continue;
             float score=Flat(p-preferred).sqrMagnitude+congestion[u.team*Area+i]*5.7f+(footCost[i]>10?8:0);
@@ -175,7 +177,7 @@ public partial class Frontline
                 Upsert(next,walkRank);
             }
         }
-        // Flood() owns the same heap outside these short, non-yielding searches.
+        // Flood() borrows the same scratch arrays outside these non-yielding searches.
         while(queueCount>0)positionInHeap[heap[queueCount--]]=0;
         walkNodes-=startWork-remaining;
         if(low==first&&first!=target)return false;

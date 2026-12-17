@@ -57,6 +57,20 @@ public partial class Frontline
     Material groundPaint;
     Texture2D wearAtlas;
     int craters;
+    // Every terrain tile uses one of two fixed index patterns. Unity copies the
+    // indices into each mesh, so only two managed arrays are needed per scene.
+    int[] nearTerrainIndices,outerTerrainIndices;
+    static int[] GroundIndices(int count){
+        int row=count+1;
+        var tri=new int[count*count*6];
+        int i=0;
+        for(int j=0;j<count;j++)for(int k=0;k<count;k++){
+            int p=j*row+k;
+            tri[i++]=p;tri[i++]=p+row;tri[i++]=p+1;
+            tri[i++]=p+1;tri[i++]=p+row;tri[i++]=p+row+1;
+        }
+        return tri;
+    }
     void Surface(Square g,bool create){
         int a=g.x,b=g.z,d=g.spacing,row=g.count+1;
         var mesh=g.mesh;
@@ -73,14 +87,8 @@ public partial class Frontline
         }
         mesh.vertices=g.verts;mesh.colors32=g.color;
         if(create){
-            var tri=new int[g.count*g.count*6];
-            int i=0;
-            for(int j=0;j<row-1;j++)for(int k=0;k<row-1;k++){
-                int p=j*row+k;
-                tri[i++]=p;tri[i++]=p+row;tri[i++]=p+1;
-                tri[i++]=p+1;tri[i++]=p+row;tri[i++]=p+row+1;
-            }
-            mesh.triangles=tri;
+            var tri=g.spacing==1?(nearTerrainIndices??=GroundIndices(g.count)):(outerTerrainIndices??=GroundIndices(g.count));
+            mesh.SetIndices(tri,MeshTopology.Triangles,0,false);
         }
         mesh.RecalculateNormals();mesh.RecalculateBounds();
         if(g.floor){g.floor.sharedMesh=null;g.floor.sharedMesh=mesh;}
@@ -186,14 +194,12 @@ public partial class Frontline
         int n=(count+127)&~127;
         if(!shells.TryGetValue(n,out var mesh)){
             mesh=new Mesh{name="面片 × "+n,indexFormat=n>=16384?IndexFormat.UInt32:IndexFormat.UInt16};
-            mesh.vertices=new Vector3[4*n];
-            var indices=new int[n*6];
-            for(int i=0,k=0;i<n;++i){
-                int j=4*i;
-                indices[k++]=j;indices[k++]=j+1;indices[k++]=j+2;
-                indices[k++]=j+2;indices[k++]=j+3;indices[k++]=j;
-            }
-            mesh.SetIndices(indices,MeshTopology.Triangles,0,false);
+            // Sector.shader uses SV_VertexID. Preserve zeroed positions for
+            // replacement shaders, without allocating fresh arrays per size.
+            EnsureQuadScratch(n);
+            System.Array.Clear(quadVertices,0,4*n);
+            mesh.SetVertices(quadVertices,0,4*n);
+            mesh.SetIndices(quadIndices,0,n*6,MeshTopology.Triangles,0,false);
             mesh.bounds=new Bounds(Vector3.one*8,Vector3.one*16);
             mesh.UploadMeshData(true);shells[n]=mesh;
         }
@@ -239,6 +245,8 @@ public partial class Frontline
     void FreeSector(){
         foreach(var t in shoreDetail)if(t!=null&&t.mesh)Destroy(t.mesh);
         foreach(var t in facades)t.replacement?.Release();
+        foreach(var mesh in shells.Values)if(mesh)Destroy(mesh);
+        shells.Clear();
         foreach(var buffer in facePools)buffer.Release();
         facePools.Clear();
         if(groundPaint)Destroy(groundPaint);
@@ -247,105 +255,119 @@ public partial class Frontline
         if(wearAtlas)Destroy(wearAtlas);
         if(region==this)region=null;
     }
-    static float[][] ReadGroup(BinaryReader reader,int columns){
-        int n=reader.ReadInt32();
-        float[][] group=new float[n][];
-        for(int i=0;i<n;i++){
-            group[i]=new float[columns];
-            for(int k=0;k<columns;k++)group[i][k]=reader.ReadSingle();
-        }
-        return group;
-    }
     static readonly Vector3[] basis={Vector3.right,Vector3.up,Vector3.forward};
     // Expand only the colour-independent rectangles needed by PhysX.
-    static Mesh ContactMesh(byte[] raw,int n,float scale,Mesh mesh=null){
+    // Upload only the occupied prefix. Unity owns the copies used by BakeMesh;
+    // these buffers never leave the main thread or get referenced by the jobs.
+    Vector3[] quadVertices=System.Array.Empty<Vector3>();
+    int[] quadIndices=System.Array.Empty<int>();
+    void EnsureQuadScratch(int n){
+        if(quadVertices.Length<n*4){
+            int capacity=NextPowerOfTwo(n);
+            quadVertices=new Vector3[capacity*4];
+            quadIndices=new int[capacity*6];
+            for(int q=0,i=0;q<capacity;q++){
+                int k=q*4;
+                quadIndices[i++]=k;quadIndices[i++]=k+1;quadIndices[i++]=k+2;
+                quadIndices[i++]=k+2;quadIndices[i++]=k+3;quadIndices[i++]=k;
+            }
+        }
+    }
+    Mesh ContactMesh(byte[] raw,int n,float scale,Mesh mesh=null){
         if(!mesh)mesh=new Mesh{name="接触面"};
         else mesh.Clear();
-        mesh.indexFormat=n>=16384?IndexFormat.UInt32:IndexFormat.UInt16;
-        var verts=new Vector3[4*n];var indices=new int[n*6];
-        for(int q=0,i=0;q<n;q++){
+        var format=n>=16384?IndexFormat.UInt32:IndexFormat.UInt16;
+        if(mesh.indexFormat!=format)mesh.indexFormat=format;
+        EnsureQuadScratch(n);
+        var verts=quadVertices;
+        for(int q=0;q<n;q++){
             int j=q*8;
             Vector3 p=V(raw[j],raw[j+1],raw[j+2])*scale;
             int dir=raw[j+3],a=dir/2;
+            if(a>=basis.Length)throw new InvalidDataException("Sector contact direction");
             Vector3 u=basis[(a+1)%3]*(raw[j+4]*scale);
             Vector3 v=basis[(a+2)%3]*(raw[j+5]*scale);
             int k=4*q;
             verts[k]=p;verts[k+2]=p+u+v;
             if((dir&1)==1){verts[k+1]=p+u;verts[k+3]=p+v;}
             else {verts[k+1]=p+v;verts[k+3]=p+u;}
-            indices[i++]=k;indices[i++]=k+1;indices[i++]=k+2;
-            indices[i++]=k+2;indices[i++]=k+3;indices[i++]=k;
         }
-        mesh.vertices=verts;mesh.SetIndices(indices,MeshTopology.Triangles,0,true);
+        mesh.SetVertices(verts,0,n*4);
+        mesh.SetIndices(quadIndices,0,n*6,MeshTopology.Triangles,0,true);
         return mesh;
     }
     IEnumerator LoadSector(){
         region=this;
         string sectorName=arena==0?"Wake.v67":"Strip.v67";
+        using(var loader=ReadSector(sectorName)){
+            while(true){
+                bool more;
+                try{more=loader.MoveNext();}
+                catch(System.Exception e) when(e is IOException||e is InvalidDataException){
+                    Debug.LogError("S67_MAP_READ "+sectorName+" "+e.Message);
+                    sectorProblem=e.Message=="Git LFS"?
+                        sectorName+" 是 Git LFS 指针，请在工程目录执行 git lfs pull":
+                        sectorName+" 读取失败，请检查地图版本和文件完整性";
+                    break;
+                }
+                if(!more)break;
+                yield return loader.Current;
+            }
+        }
+        if(sectorProblem!=null&&exam){
+            Debug.LogError("FAIL S67_MAP "+sectorName);
+            Application.Quit(2);
+        }
+    }
+    IEnumerator<object> ReadSector(string sectorName){
         var fs=OpenSector(sectorName);
         if(fs==null)yield break;
         sectorProps=new MaterialPropertyBlock();sectorMat=Mat("Sector");
         district=Node(Location+" · 06").transform;
-        using(var rd=new BinaryReader(fs)){
-            if(rd.ReadUInt32()!=0x37373656u||rd.ReadInt32()!=arena||rd.ReadInt32()!=TerrainSize)
-                throw new InvalidDataException("Sector version");
+        using(var rd=new SectorReader67(fs,vr,PushFaces)){
+            rd.Header(arena,TerrainSize);
             const int count=TerrainSize*TerrainSize;
             elevations=new short[count];
-            System.Buffer.BlockCopy(rd.ReadBytes(count*2),0,elevations,0,count*2);
+            rd.Heights(elevations);
             undisturbed=(short[])elevations.Clone();
             ReadStudioGround();
-            albedo=rd.ReadBytes(count*3);routes=rd.ReadBytes(count);onChart=rd.ReadBytes(CW*CH);
-            positions=ReadGroup(rd,2);berths=ReadGroup(rd,2);houses=ReadGroup(rd,3);
-            crossings=ReadGroup(rd,6);foliage=ReadGroup(rd,6);objectives=ReadGroup(rd,6);garages=ReadGroup(rd,4);
+            albedo=rd.Block(count*3);routes=rd.Block(count);onChart=rd.Block(CW*CH);
+            positions=rd.Group(2);berths=rd.Group(2);houses=rd.Group(3);
+            crossings=rd.Group(6);foliage=rd.Group(6);objectives=rd.Group(6);garages=rd.Group(4);
             protectedPads=objectives;
             ReadPlacements();
             ProtectDistricts();
             wearAtlas=new Texture2D(2,2,TextureFormat.RGBA32,true,true){wrapMode=TextureWrapMode.Clamp,anisoLevel=4,filterMode=FilterMode.Trilinear};
-            wearAtlas.LoadImage(rd.ReadBytes(rd.ReadInt32()),true);
+            if(!wearAtlas.LoadImage(rd.Atlas(),true))throw new InvalidDataException("Sector atlas");
             SetGround();
             progress=.131f;yield return null;
             TerrainMesh();progress=.161f;yield return null;
-            // One small reusable staging array on mobile, and no buffer spanning a
-            // device's entire storage range. A tile and all of its LODs stay together.
-            uint[] packed=new uint[vr?1048576:(fs.Length-fs.Position)/4+1];
-            int cursor=0;
             var options=MeshColliderCookingOptions.UseFastMidphase;
             var contacts=new List<Facade>();
-            while(true){
-                int type=rd.ReadInt32();if(type<0)break;
-                var t=new Facade{type=type,origin=V(rd.ReadSingle(),rd.ReadSingle(),rd.ReadSingle()),scale=rd.ReadSingle(),
-                                 full=rd.ReadInt32(),mid=rd.ReadInt32(),far=rd.ReadInt32(),first=cursor};
-                int solid=rd.ReadInt32(),runs=rd.ReadInt32(),n=t.full+t.mid+t.far;
-                if(n*2+cursor>packed.Length){
-                    PushFaces(packed,cursor);
-                    cursor=0;t.first=0;
-                    if(n*2>packed.Length)packed=new uint[n*2];
-                }
-                t.pool=facePools.Count;
-                loadedFaces+=t.full;loadedContacts+=solid;
-                System.Buffer.BlockCopy(rd.ReadBytes(n*8),0,packed,cursor*4,n*8);
-                cursor+=n*2;t.center=t.origin+Vector3.one*(32*t.scale);
+            while(rd.ReadTile(out var tile)){
+                int type=tile.type;
+                var t=new Facade{type=type,origin=V(tile.x,tile.y,tile.z),scale=tile.scale,
+                                 full=tile.full,mid=tile.mid,far=tile.far,first=tile.first,pool=facePools.Count};
+                loadedFaces+=t.full;loadedContacts+=tile.solid;
+                t.center=t.origin+Vector3.one*(32*t.scale);
                 var go=Node(type==0?"街区":type==1?"上层":"天际线",t.origin,district);
                 t.renderer=RenderMesh(go,null,type==0||type==1&&t.origin.y<82,sectorMat);
                 t.filter=go.GetComponent<MeshFilter>();t.renderer.enabled=false;
-                if(solid>0){
-                    t.solid=ContactMesh(rd.ReadBytes(solid*8),solid,t.scale);
+                if(tile.solid>0){
+                    t.solid=ContactMesh(rd.Contacts(tile.solid),tile.solid,t.scale);
                     t.meshID=t.solid.GetInstanceID();contacts.Add(t);
                 }
-                if(runs>0){
-                    t.runs=rd.ReadBytes(runs*6);
-                    field.Add(Vector3Int.RoundToInt((t.origin+V(320,8,256))/16),t);
+                if(tile.runs>0){
+                    t.runs=rd.Runs(tile.runs);
+                    var key=Vector3Int.RoundToInt((t.origin+V(320,8,256))/16);
+                    if(field.ContainsKey(key))throw new InvalidDataException("Duplicate sector tile");
+                    field.Add(key,t);
                 }
                 if(type==1)highBlocks[Vector3Int.RoundToInt((t.origin+V(320,-24,256))/32)]=t;
                 facades.Add(t);
                 if(facades.Count%120==0){progress=.165f+.15f*(float)fs.Position/fs.Length;yield return null;}
             }
-            if(fs.Position+4<=fs.Length){
-                int size=rd.ReadInt32();
-                if(size!=2560*2048/8||fs.Length-fs.Position!=size)throw new InvalidDataException("Shoulder data");
-                shoulders=rd.ReadBytes(size);
-            }
-            PushFaces(packed,cursor);packed=null;
+            shoulders=rd.Finish();
             if(vr)Debug.Log("S67_PICO_PAGES "+facePools.Count);
             progress=.332f;yield return null;
             // Each job cooks a different, immutable mesh. Unity API object creation stays on the main thread.

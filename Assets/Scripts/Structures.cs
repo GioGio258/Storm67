@@ -137,7 +137,7 @@ public partial class Frontline
         public MeshRenderer detailed,simple;
         Mesh mesh,physics,silhouette;
         MeshCollider walls;
-        int working;
+        int working,visibleLod=-1;
         static readonly Batch surface=new Batch(),collider=new Batch(),lod=new Batch();
         public Shell(Vector3 p,float w,float d,int n,int design,int entry,string text,int id){
             index=id;origin=p;width=w;depth=d;floors=n;style=design;front=entry;label=text;
@@ -180,18 +180,21 @@ public partial class Frontline
                 if(simple)simple.enabled=false;
                 detailed.enabled=true;
             }
+            visibleLod=0;
             bounds=mesh.bounds;bounds.center+=origin;
         }
         public void Release(){
             Destroy(go);Destroy(mesh);Destroy(physics);if(silhouette)Destroy(silhouette);
         }
         public void Cull(Vector3 eye,float far){
-            if(ruin)return;
+            // Pavement and empty editor lots do not necessarily have a distant mesh.
+            if(ruin||visibleLod<0)return;
             float d=bounds.SqrDistance(eye);
-            bool full=d<far*far&&(damaged||!silhouette||d<118*118);
-            if(detailed.enabled!=full)detailed.enabled=full;
-            bool small=!full&&!damaged&&d<far*far;
-            if(simple.enabled!=small)simple.enabled=small;
+            int level=d>=far*far?2:damaged||!silhouette||d<118*118?0:1;
+            if(visibleLod==level)return;
+            visibleLod=level;
+            detailed.enabled=level==0;
+            if(simple)simple.enabled=level==1;
         }
         public static bool Skeleton(Piece b)=>!b.userPiece&&(b.matter==Matter.Frame||b.matter==Matter.Steel);
         public void EnsureShell(){

@@ -126,6 +126,16 @@ public sealed class Batch
     readonly List<Vector4> coords=new List<Vector4>();
     readonly List<int> indices=new List<int>();
     public int Count=>pos.Count;
+    public void ReserveBoxes(int count){
+        // Fixed grids use six quads per block. Reserve once instead of copying
+        // successively larger arrays as tens of thousands of blocks are appended.
+        int vertices=checked(24*count),elements=checked(36*count);
+        if(pos.Capacity<vertices)pos.Capacity=vertices;
+        if(normals.Capacity<vertices)normals.Capacity=vertices;
+        if(colors.Capacity<vertices)colors.Capacity=vertices;
+        if(coords.Capacity<vertices)coords.Capacity=vertices;
+        if(indices.Capacity<elements)indices.Capacity=elements;
+    }
     public void Reset(){pos.Clear();normals.Clear();colors.Clear();coords.Clear();indices.Clear();}
     public void Face(Vector3 o,Vector3 a,Vector3 b,Vector3 normal,float w,float h,Color32 c) {
         int i=pos.Count;
@@ -171,7 +181,7 @@ public sealed class Batch
         mesh.name="Microbrick";
         if(pos.Count>65534)mesh.indexFormat=IndexFormat.UInt32;
         mesh.SetVertices(pos);mesh.SetNormals(normals);mesh.SetUVs(0,coords);mesh.SetColors(colors);
-        mesh.SetTriangles(indices,0);mesh.RecalculateBounds();return mesh;
+        mesh.SetTriangles(indices,0,false);mesh.RecalculateBounds();return mesh;
     }
     public GameObject Place(string name,Vector3 p=default,bool cast=true,Transform parent=null,Material mat=null){
         var go=Node(name,p,parent);RenderMesh(go,Bake(),cast,mat);return go;

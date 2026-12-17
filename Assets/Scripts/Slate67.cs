@@ -12,7 +12,8 @@ public sealed class Slate67 {
     readonly Material mat;
     readonly Font[] type=new Font[3];
     readonly int[] pixels={32,42,128};
-    readonly System.Text.StringBuilder[] wanted={new System.Text.StringBuilder(),new System.Text.StringBuilder(),new System.Text.StringBuilder()};
+    readonly FrameGlyphs67[] wanted={new FrameGlyphs67(),new FrameGlyphs67(),new FrameGlyphs67()};
+    readonly CharacterInfo[][] metrics={new CharacterInfo[128],new CharacterInfo[128],new CharacterInfo[128]};
     struct Run { public string s;public int face,start;public float x,y,size,slant;public int align; }
     readonly List<Run> runs=new List<Run>(128);
     readonly CharacterInfo[] buffer=new CharacterInfo[512];
@@ -32,7 +33,7 @@ public sealed class Slate67 {
     }
     public void Start(float width,float height){
         pos.Clear();uv.Clear();colors.Clear();indices.Clear();runs.Clear();
-        for(int i=0;i<3;i++)wanted[i].Length=0;
+        for(int i=0;i<3;i++)wanted[i].Clear();
         w=width;h=height;
     }
     void Index(){
@@ -53,7 +54,7 @@ public sealed class Slate67 {
     public void Text(string s,float x,float y,float size,Color c,int face,int align,float slant=0){
         if(string.IsNullOrEmpty(s))return;
         if(s.Length>buffer.Length)s=s.Substring(0,buffer.Length);
-        wanted[face].Append(s);
+        wanted[face].Add(s);
         runs.Add(new Run{s=s,face=face,start=pos.Count,x=x,y=y,size=size,align=align,slant=slant});
         for(int k=0;k<s.Length;k++){
             Index();
@@ -62,13 +63,21 @@ public sealed class Slate67 {
     }
     public void Build(){
         for(int i=0;i<3;i++){
-            if(wanted[i].Length>0)type[i].RequestCharactersInTexture(wanted[i].ToString(),pixels[i],i>0?FontStyle.Bold:FontStyle.Normal);
+            if(wanted[i].Count>0)type[i].RequestCharactersInTexture(wanted[i].Request(),pixels[i],i>0?FontStyle.Bold:FontStyle.Normal);
+        }
+        // Faces 1 and 2 share a font on Android. Finish *all* requests before
+        // reading UVs in case a later request rebuilds that shared atlas.
+        for(int face=0;face<3;face++){
+            var set=wanted[face];
+            if(metrics[face].Length<set.Count)metrics[face]=new CharacterInfo[NextPowerOfTwo(set.Count)];
+            for(int j=0;j<set.Count;j++)
+                type[face].GetCharacterInfo(set.Character(j),out metrics[face][j],pixels[face],face>0?FontStyle.Bold:FontStyle.Normal);
         }
         foreach(var run in runs){
-            Font f=type[run.face];float width=0;
+            float width=0;
             int pixel=pixels[run.face];float scale=run.size/pixel;
             for(int i=0;i<run.s.Length;i++){
-                f.GetCharacterInfo(run.s[i],out buffer[i],pixel,run.face==0?FontStyle.Normal:FontStyle.Bold);
+                buffer[i]=metrics[run.face][wanted[run.face].Index(run.s[i])];
                 width+=buffer[i].advance*scale;
             }
             float cursor=run.x-(run.align==1?width*.5f:run.align==2?width:0);
@@ -94,7 +103,14 @@ public sealed class Slate67 {
         sheet.SetTexture("_C",type[2].material.mainTexture);sheet.SetTexture("_Chart",map);
         sheet.SetVector("_Extent",new Vector4(1/w,1/h,w,h));
     }
-    public void Release(){if(mesh)Object.Destroy(mesh);}
+    public void Release(){
+        if(mesh)Object.Destroy(mesh);
+        if(map)Object.Destroy(map);
+#if !UNITY_ANDROID || UNITY_EDITOR
+        // Only the desktop fonts were created here. Android uses shared assets.
+        foreach(var font in type)if(font)Object.Destroy(font);
+#endif
+    }
     bool logged;
     public void Draw(RenderTexture dest){
         if(!mat||mesh.vertexCount==0)return;

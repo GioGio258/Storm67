@@ -15,7 +15,8 @@ public partial class Frontline
     int[][] feet,wheels;
     readonly int[] heap=new int[Area+1],positionInHeap=new int[Area];
     readonly HashSet<int> dirtyGrid=new HashSet<int>();
-    int queueCount,rebuildFields;
+    int queueCount,rebuildFields,nextField;
+    CostBuckets67 floodQueue;
     bool navReady,chartDirty;
     float nextNav;
     int changes;
@@ -115,35 +116,37 @@ public partial class Frontline
     void Flood(int goal,bool motor){
         var field=motor?wheels[goal]:feet[goal];
         var cost=motor?carCost:footCost;
-        queueCount=0;for(int i=0;i<Area;i++)field[i]=INF;
+        floodQueue??=new CostBuckets67(heap,positionInHeap,INF);
+        for(int i=0;i<Area;i++)field[i]=INF;
         // A vehicle needs a staging lane around a covered flag, not a lane through the building.
-        int origin=Cell(SiteAt(goal)),reach=motor?7:3;
-        for(int x=-reach;x<=reach;x++)for(int z=-reach;z<=reach;z++){
-            int i=origin+z*NX+x;
+        Vector3 target=SiteAt(goal);
+        int origin=Cell(target),reach=motor?7:3;
+        int cx=origin%NX,cz=origin/NX;
+        for(int x=Max(1,cx-reach);x<=Min(NX-2,cx+reach);x++)
+        for(int z=Max(1,cz-reach);z<=Min(NZ-2,cz+reach);z++){
+            int i=z*NX+x;
             if(cost[i]==0||cost[i]>25)continue;
-            float d=Distance(spot[i],SiteAt(goal));
+            float d=Distance(spot[i],target);
             if(motor&&d>14.45f)continue;
             if(motor&&d>8.5f&&feet[goal][i]>=INF&&!(UpperLane(spot[i])&&Drain(goal)))continue;
-            field[i]=RoundToInt(11*d);Upsert(i,field);
+            floodQueue.Lower(i,RoundToInt(11*d),field);
         }
-        while(queueCount>0){
-            int p=TakeMin(field);
+        while(floodQueue.TryTake(out int p)){
             for(int j=0;j<8;j++){
                 int a=p+stride[j];if(cost[a]==0||!LinkedTile(p,a,j,motor))continue;
                 if(j>=4&&(cost[p+(j%2==0?1:-1)]==0||cost[p+(j<6?NX:-NX)]==0))continue;
                 int next=field[p]+cost[a]*(j<4?10:14)/10;
                 if(next>=field[a])continue;
-                field[a]=next;Upsert(a,field);
+                floodQueue.Lower(a,next,field);
             }
         }
     }
     void FlagNavigation(Vector3 p,float radius){
         if(!navReady)return;
         int k=Cell(p),n=CeilToInt((radius+2.7f)*.5f);
-        for(int i=-n;i<=n;i++)for(int j=-n;j<=n;j++){
-            int q=k+i*NX+j;
-            if(q>NX&&q<Area-NX&&!EdgeCell(q))dirtyGrid.Add(q);
-        }
+        int cx=k%NX,cz=k/NX;
+        for(int z=Max(1,cz-n);z<=Min(NZ-2,cz+n);z++)
+        for(int x=Max(1,cx-n);x<=Min(NX-2,cx+n);x++)dirtyGrid.Add(z*NX+x);
     }
     void ChangedGround(Shell h){
         if(h.pavement)return;
@@ -163,21 +166,28 @@ public partial class Frontline
             foreach(int i in dirtyGrid)changed|=SurveyEdges(i,true);
             dirtyGrid.Clear();
             if(changed){
-                rebuildFields=2*SiteCount;changes++;
+                // Continue the round robin even if more terrain changes arrive
+                // before this pass finishes. An odd start needs one extra motor
+                // update after its matching foot field has been refreshed.
+                rebuildFields=2*SiteCount+(nextField&1);changes++;
             }
             if(chartDirty){RefreshCharts();chartDirty=false;}
         }
         if(rebuildFields>0){
-            int j=2*SiteCount-rebuildFields--;Flood(j/2,j%2==1);
+            int j=nextField;
+            nextField=(nextField+1)%(2*SiteCount);rebuildFields--;
+            Flood(j/2,(j&1)!=0);
         }
     }
     int Nearest(Vector3 p,bool heavy=false,int range=5){
         int k=Cell(p),best=k;
         var cost=heavy?carCost:footCost;
         float score=1e6f;
-        for(int x=-range;x<=range;x++)for(int z=-range;z<=range;z++){
-            int i=k+z*NX+x;
-            if(i<0||i>=Area||cost[i]==0||cost[i]>25)continue;
+        int cx=k%NX,cz=k/NX;
+        for(int x=Max(1,cx-range);x<=Min(NX-2,cx+range);x++)
+        for(int z=Max(1,cz-range);z<=Min(NZ-2,cz+range);z++){
+            int i=z*NX+x;
+            if(cost[i]==0||cost[i]>25)continue;
             float w=(spot[i]-p).sqrMagnitude;
             if(w<score){score=w;best=i;}
         }

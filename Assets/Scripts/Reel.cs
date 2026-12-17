@@ -131,7 +131,7 @@ public partial class Frontline
         foreach(var o in bolts)if(o.orb)Destroy(o.orb.gameObject);
         foreach(var g in devices)if(g.go)Destroy(g.go);
         devices.Clear();beacon=null;
-        foreach(var q in rings)q.t.gameObject.SetActive(false);
+        foreach(var q in rings)q.Show(false);
         remote=null;bolts.Clear();feed.Clear();Physics.SyncTransforms();
         noticeEnd=meritEnd=0;
     }

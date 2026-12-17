@@ -41,7 +41,15 @@ public partial class Frontline
         yield return Tap(mx+513,my+190);
         Check(lockVehicle,"settings lock enabled");
         yield return Snap("CrewLock");
+        if(!vr){
+            int before=Application.targetFrameRate;
+            yield return Tap(mx+250,my+588);
+            Check(frameLimits[limitIndex]==60&&Application.targetFrameRate==before,"desktop cap selector; runner stays uncapped");
+            yield return Tap(mx+755,my+588);
+            Check(frameLimits[limitIndex]==-1,"desktop cap selector: unlimited");
+        }
         yield return Tap(mx+906,my+591);
+        Check(vr||frameLimits[limitIndex]==120,"reset restores the default desktop cap");
         Check(detail==1&&!lockVehicle,"restore defaults including crew lock");
         yield return Tap(mx+970,my+47);
         yield return Tap(x,b+92);

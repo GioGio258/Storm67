@@ -36,7 +36,7 @@ public partial class Frontline
             if(old!=null){
                 openGrid.Remove(old);
                 t.grid=old.grid;old.grid=null;System.Array.Clear(t.grid,0,t.grid.Length);
-                if(old.occupied.Length==n)t.occupied=old.occupied;
+                if(old.occupied.Length>=n)t.occupied=old.occupied;
                 old.occupied=null;
             }
         }
@@ -61,6 +61,9 @@ public partial class Frontline
     static int KeepCells(Facade t)=>t.keepDesign>=0?t.keepDesign:Max(32,t.total*3/10);
     void RemoveCell(Facade t,int cell){
         if(t.removed==null){t.removed=new BitArray(64*64*64);woundedTiles++;}
+        // A partially chipped cell can be hit repeatedly. It left the coarse
+        // grid on the first chip; keep the count stable across cache eviction.
+        if(t.removed[cell])return;
         t.removed[cell]=true;t.grid[cell]=0;if(t.alive>0)t.alive--;
     }
     void Scar(Vector3 point,float radius,float force,ref HitStats hit){
@@ -114,10 +117,13 @@ public partial class Frontline
             lostCells+=removed;districtEdits++;
             if(!t.pending){t.pending=true;dirtyTiles.Enqueue(t);}
         }
-        if(pieces>0){FlagNavigation(point,radius);if(radius>1.3f)chartDirty=true;}
+        // The chart draws the pre-baked district base plus live shells and bridges.
+        // Editing a facade alone cannot change any of those layers.
+        if(pieces>0)FlagNavigation(point,radius);
     }
     static readonly Batch splinters=new Batch();
     byte[] facesWork=new byte[32768*8];
+    uint[] packedFaces=System.Array.Empty<uint>();
     static void PushFace(byte[] data,int j,int x,int y,int z,int d,ushort value){
         data[j]=(byte)x;data[j+1]=(byte)y;data[j+2]=(byte)z;data[j+3]=(byte)d;
         data[j+4]=data[j+5]=1;data[j+6]=(byte)value;data[j+7]=(byte)(value>>8);
@@ -125,8 +131,9 @@ public partial class Frontline
     void Refresh(Facade t){
         t.pending=false;contactUpdates++;
         int w=0;var g=t.grid;
-        foreach(int k in t.occupied){
-            ushort code=g[k];if(code==0)continue;
+        // A smaller tile can inherit a larger backing array after eviction.
+        for(int i=0;i<t.total;i++){
+            int k=t.occupied[i];ushort code=g[k];if(code==0)continue;
             int x=k>>12,y=(k>>6)&63,z=k&63;
             if(w+48>facesWork.Length)System.Array.Resize(ref facesWork,facesWork.Length*2);
             if(x==0||g[k-4096]==0){PushFace(facesWork,w,x,y,z,0,code);w+=8;}
@@ -144,8 +151,9 @@ public partial class Frontline
                 t.replacement?.Release();
                 t.replacement=new ComputeBuffer(n+n/8+100,4,ComputeBufferType.Structured);
             }
-            var packed=new uint[n];System.Buffer.BlockCopy(facesWork,0,packed,0,w);
-            t.replacement.SetData(packed,0,0,n);
+            if(packedFaces.Length<n)packedFaces=new uint[NextPowerOfTwo(n)];
+            System.Buffer.BlockCopy(facesWork,0,packedFaces,0,w);
+            t.replacement.SetData(packedFaces,0,0,n);
             t.solid=ContactMesh(facesWork,t.full,t.scale,t.solid);
             if(!t.collider)t.collider=MeshSolid(t.renderer.gameObject,t.solid);
             else t.collider.sharedMesh=t.solid;

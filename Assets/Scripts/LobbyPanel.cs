@@ -21,6 +21,25 @@ public partial class Frontline
     Vector2 pointer;
     bool MayPress=>pressed&&Time.unscaledTime-lastChange>.11f;
     string[] presets={"流畅","均衡","精细"},climates={"动态风暴","晚霞","雷阵雨","蓝夜"},modes={"全域征服","逐区突破"};
+    const int DefaultLimit=2;
+    static readonly int[] frameLimits={60,90,120,144,165,240,-1};
+    static readonly string[] limitLabels={"60","90","120","144","165","240","不限"};
+    int limitIndex=DefaultLimit,statsFrames;
+    static bool showFrameStats;
+    float statsSeconds;
+    string statsLabel="";
+    void SetFrameLimit(int index){
+        limitIndex=index;
+        if(!vr&&!exam)Application.targetFrameRate=frameLimits[limitIndex];
+    }
+    void RetryMap(bool other){
+        if(transition||exam)return;
+        if(other){
+            arena=1-arena;
+            nextSurvey=reopenLab=-1;
+        }
+        Restart(false);
+    }
     void InitInterface(){
         ui=new Slate67();lens.overlay=ui;
     }
@@ -85,7 +104,12 @@ public partial class Frontline
         if(!ready||transition){
             Box(0,0,W,H,ink);
             Logo(px-192,py-105,.93f);Text(sectorProblem??(Location+"     /     正在生成场地"),px,py+69,18,muted,true,1);
-            Bar(px-196,py+112,392,4,gold,progress);
+            if(sectorProblem==null)Bar(px-196,py+112,392,4,gold,progress);
+            else if(!transition&&!exam){
+                if(Button("重新读取","ENTER",px-295,py+110,185,true,46))RetryMap(false);
+                if(Button("切换地图","TAB",px-96,py+110,185,false,46))RetryMap(true);
+                if(Button("退出游戏","ESC",px+103,py+110,185,false,46))Quit();
+            }
         }else if(exam&&routeOverlay)TrailPanel();
         else switch(page){
             case Page.Lobby:Lobby();break;
@@ -105,6 +129,11 @@ public partial class Frontline
             case Page.Results:Scores(true);break;
         }
         if(vr)PicoOverlay();
+        else if(ready&&!exam&&!transition&&showFrameStats&&statsLabel.Length!=0&&
+            !(hideHud&&page==Page.Play)){
+            Box(W-183,2,180,21,ink,.82f);
+            Text(statsLabel,W-12,12,14,teal,true,2);
+        }
         ui.Build();
     }
     void Text(string s,float x,float y,float size,int color=paper,bool bold=false,int align=0,float alpha=1,float italic=0){
@@ -284,15 +313,19 @@ public partial class Frontline
         }
         return target;
     }
+    static readonly string[] mapChoices={"威克岛   /   潮滩与雷达站","拉斯维加斯大道   /   霓虹街区"};
+    static readonly string[] sizeChoices={"12 对 12","20 对 20","32 对 32"};
+    static readonly string[] baseChoices={"一号基地","二号基地"},breachChoices={"进攻方","防守方"};
+    static readonly string[] skillChoices={"新兵","标准","精锐"},lengthChoices={"短局","常规","长局"};
     void SetupMenu(){
         ShellMenu("自定义对局","MATCH     /     67");
         mode=(Battle)Tabs("对局模式",(int)mode,modes,my+115,828);
         Text(Assault?"突破":"征服",mx+217,my+181,16,muted);
-        tempArena=Tabs("作战区域",tempArena,new[]{"威克岛   /   潮滩与雷达站","拉斯维加斯大道   /   霓虹街区"},my+209,828);
-        scale=Tabs("双方人数",scale,new[]{"12 对 12","20 对 20","32 对 32"},my+266,828);
-        side=Tabs("阵营",side,new[]{Assault?"进攻方":"一号基地",Assault?"防守方":"二号基地"},my+323,828);
-        challenge=Tabs("电脑强度",challenge,new[]{"新兵","标准","精锐"},my+380,828);
-        length=Tabs("对局时长",length,new[]{"短局","常规","长局"},my+437,828);
+        tempArena=Tabs("作战区域",tempArena,mapChoices,my+209,828);
+        scale=Tabs("双方人数",scale,sizeChoices,my+266,828);
+        side=Tabs("阵营",side,Assault?breachChoices:baseChoices,my+323,828);
+        challenge=Tabs("电脑强度",challenge,skillChoices,my+380,828);
+        length=Tabs("对局时长",length,lengthChoices,my+437,828);
         climate=Tabs("天气",climate,climates,my+494,828);
         for(int i=0;i<4;i++){
             float x=mx+41+i*147,y=my+565;
@@ -324,8 +357,14 @@ public partial class Frontline
         volume=Slider("主音量",my+442,volume,0,1,RoundToInt(volume*100)+"%");
         musicLevel=Slider("音乐",my+504,musicLevel,0,1,RoundToInt(musicLevel*100)+"%");
         AudioListener.volume=volume;
-        Text(vr?"同时按住两个摇杆可重新居中":"Alt + Enter  全屏",mx+40,my+591,16,muted);
+        if(vr)Text("同时按住两个摇杆可重新居中",mx+40,my+591,16,muted);
+        else{
+            Text("F9  帧率显示    /    Alt + Enter  全屏",mx+1028,my+192,14,muted,true,2);
+            int index=Tabs("帧率上限",limitIndex,limitLabels,my+567,591);
+            if(index!=limitIndex)SetFrameLimit(index);
+        }
         if(Button("恢复默认","",mx+824,my+563,209,false,51)){
+            if(!vr)SetFrameLimit(DefaultLimit);
             lockVehicle=false;sensitivity=1;detail=vr?0:1;volume=.72f;musicLevel=.55f;fieldOfView=73;shakeScale=.74f;ApplyQuality();
         }
     }

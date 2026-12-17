@@ -12,8 +12,18 @@ public partial class Frontline
     float clockHour=15.42f,night,frameStep;
     int rippleIndex;
     
-    Mesh halo;
-    readonly List<Transform> halos=new List<Transform>();
+    Mesh halo,shoreMesh,seaMesh;
+    Texture2D coast;
+    Material shoreMat;
+    int activeHalos;
+    readonly List<MeshRenderer> halos=new List<MeshRenderer>(34);
+    void ReleaseAtmosphere(){
+        if(halo)Destroy(halo);
+        if(shoreMesh)Destroy(shoreMesh);
+        if(seaMesh)Destroy(seaMesh);
+        if(shoreMat)Destroy(shoreMat);
+        if(coast){Mat("Sea").SetTexture("_Coast",null);Destroy(coast);}
+    }
     void Daylight(){
         sunLight=Node("西海日光").AddComponent<Light>();
         sunLight.type=LightType.Directional;sunLight.shadows=LightShadows.Soft;
@@ -23,8 +33,8 @@ public partial class Frontline
         var b=new Batch();b.Face(V(-.5f,-.5f,0),Vector3.right,Vector3.up,Vector3.forward,1,1,Color.white);
         halo=b.Bake();
         for(int i=0;i<34;i++){
-            var go=Node("Light haze",default,null,Effect);RenderMesh(go,halo,false,Mat("Aura"));go.SetActive(false);
-            halos.Add(go.transform);
+            var go=Node("Light haze",default,null,Effect);
+            halos.Add(RenderMesh(go,halo,false,Mat("Aura")));go.SetActive(false);
         }
         SetTime();
     }
@@ -59,43 +69,51 @@ public partial class Frontline
         Vector3 p=cam.transform.position;
         int n=0;
         if(lightsOn>.152f||clockHour>17&&clockHour<19){
+            var facing=cam.transform.rotation;
+            var color=C(0xFFD59C,.21f+lightsOn*.386f);
             foreach(var pos in lanterns){
                 if(n>=halos.Count)break;
                 float d=(pos-p).sqrMagnitude;
                 if(d>5350)continue;
-                var h=halos[n++];h.gameObject.SetActive(true);
-                h.SetPositionAndRotation(pos,cam.transform.rotation);
+                var r=halos[n];if(n++>=activeHalos)r.gameObject.SetActive(true);
+                var h=r.transform;
+                h.SetPositionAndRotation(pos,facing);
                 h.localScale=Vector3.one*(4.44f+Min(.3f,d*.0002f));
-                Tint(h.gameObject,C(0xFFD59C,.21f+lightsOn*.386f));
+                Tint(r,color);
             }
         }
-        for(;n<halos.Count;n++)if(halos[n].gameObject.activeSelf)halos[n].gameObject.SetActive(false);
+        for(int i=n;i<activeHalos;i++)halos[i].gameObject.SetActive(false);
+        activeHalos=n;
     }
     void SeaSetup(){
-        var field=new Texture2D(1024,1024,TextureFormat.R8,false,true){wrapMode=TextureWrapMode.Clamp};
-        var bytes=new byte[1024*1024];
         if(arena==1){lens.nearBay=false;return;}
+        coast=new Texture2D(1024,1024,TextureFormat.R8,false,true){wrapMode=TextureWrapMode.Clamp};
+        var bytes=new byte[1024*1024];
         for(int j=0;j<1024;j++)for(int k=0;k<1024;k++){
             float y=elevations[Corner(k-512,j-512)]*.01f;
             bytes[j*1024+k]=(byte)Clamp(255+99*(y-WaterY),0,255);
         }
-        field.LoadRawTextureData(bytes);field.Apply(false,true);
-        var oceanMat=Mat("Sea");oceanMat.SetTexture("_Coast",field);
-        var m=new Batch();m.Tile(0,WaterY-.082f,0,2300,2300,0x55BBD6);m.Place("外海",default,false,null,oceanMat).layer=14;
-        m.Reset();
-        var anchors=new List<Vector2>();
-        const int half=70;const float resolution=.0625f;
+        coast.LoadRawTextureData(bytes);coast.Apply(false,true);
+        var oceanMat=Mat("Sea");oceanMat.SetTexture("_Coast",coast);
+        var m=new Batch();m.Tile(0,WaterY-.082f,0,2300,2300,0x55BBD6);
+        var farSea=m.Place("外海",default,false,null,oceanMat);farSea.layer=14;
+        seaMesh=farSea.GetComponent<MeshFilter>().sharedMesh;
+        const int half=70,boxes=4*half*half;const float resolution=.0625f;
+        m.Reset();m.ReserveBoxes(boxes);
+        var anchors=new List<Vector2>(24*boxes);
         for(int x=-half;x<half;x++)for(int z=-half;z<half;z++){
             float a=(x+.5f)*resolution,b=(z+.5f)*resolution;
             m.B(a,-.127f,b,resolution,.254f,resolution,0x21C9D0);
             for(int k=0;k<24;k++)anchors.Add(new Vector2(a,b));
         }
-        var mat=new Material(oceanMat);mat.SetFloat("_Close",1);
-        var sea=m.Place("近岸波面",Up(WaterY),false,null,mat);
+        shoreMat=new Material(oceanMat);shoreMat.SetFloat("_Close",1);
+        var sea=m.Place("近岸波面",Up(WaterY),false,null,shoreMat);
         sea.layer=14;
-        var water=sea.GetComponent<MeshFilter>().sharedMesh;
-        water.SetUVs(1,anchors);
-        water.bounds=new Bounds(default,V(10.3f,3,10.3f));closeSea=sea.transform;
+        shoreMesh=sea.GetComponent<MeshFilter>().sharedMesh;
+        shoreMesh.SetUVs(1,anchors);
+        shoreMesh.bounds=new Bounds(default,V(10.3f,3,10.3f));closeSea=sea.transform;
+        // Motion is shader-driven. Never upload or read these vertices on the CPU again.
+        shoreMesh.UploadMeshData(true);
         Shader.SetGlobalVectorArray("AM_Waves",ripples);
     }
     void Ripple(Vector3 p,float power){

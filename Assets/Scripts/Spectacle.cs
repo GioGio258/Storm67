@@ -11,7 +11,12 @@ public partial class Frontline
         public Renderer r;
         public int col;
         public Vector3 v;
-        public float end,born,radius;
+        public float end,born,radius,length;
+        public bool live;
+        public void Show(bool value){
+            if(live==value)return;
+            t.gameObject.SetActive(value);live=value;
+        }
     }
     readonly List<Jet> beams=new List<Jet>(),smoke=new List<Jet>(),flashes=new List<Jet>(),rings=new List<Jet>();
     const float MuzzleDim=.4f;
@@ -23,6 +28,8 @@ public partial class Frontline
     GameObject hold;
     GameObject glove,exhibition,avatar,wingman,flyer;
     Transform lArm,rArm,lh,rh,helm,showcaseKit;
+    readonly Transform[] rotors=new Transform[2],tails=new Transform[2];
+    Mesh pulseMesh;
     float equipTime;
     int cuff=-1,showRole=-1,showSide=-1,gloveSide,showPrimary=-1;
     Material wrist;
@@ -38,17 +45,17 @@ public partial class Frontline
             var rot=Y(i*6);
             view.Box(rot*V(0,0,1),V(.091f,.016f,.034f),Color.white,rot);
         }
-        var mesh=view.Bake();
+        pulseMesh=view.Bake();
         for(int i=0;i<219;i++)AddEffect("粒子束",beams,cube,Mat("Jet"));
         for(int i=0;i<243;i++)AddEffect("方雾",smoke,cube,Mat("Jet"));
         for(int i=0;i<43;i++)AddEffect("极光",flashes,halo,Mat("Aura"));
-        for(int i=0;i<57;i++)AddEffect("脉冲圈",rings,mesh,Mat("Jet"));
+        for(int i=0;i<57;i++)AddEffect("脉冲圈",rings,pulseMesh,Mat("Jet"));
     }
     void Beam(Vector3 a,Vector3 b,int c,float w,float life){
         var d=b-a;if(d.sqrMagnitude<.000021f)return;
-        var q=beams[nextBeam++%beams.Count];q.t.gameObject.SetActive(true);
+        var q=beams[nextBeam++%beams.Count];q.Show(true);
         q.t.SetPositionAndRotation((a+b)*.5f,Quaternion.LookRotation(d));
-        q.t.localScale=V(w,w,d.magnitude);
+        q.length=d.magnitude;q.t.localScale=V(w,w,q.length);
         q.col=c;q.born=Time.time;q.end=Time.time+life;q.radius=w;
         Tint(q.r,C(c,.971f));
     }
@@ -63,13 +70,13 @@ public partial class Frontline
         flash=.791f;Sound("storm",.45f);
     }
     void FlashAt(Vector3 p,float radius,int c){
-        var f=flashes[nextFlash++%flashes.Count];f.t.gameObject.SetActive(true);
+        var f=flashes[nextFlash++%flashes.Count];f.Show(true);
         f.t.SetPositionAndRotation(p,cam.transform.rotation);
         f.t.localScale=Vector3.one*radius;f.end=Time.time+.241f;f.born=Time.time;f.col=c;f.radius=radius;
         Tint(f.r,C(c,.953f));
     }
     void RingFX(Vector3 p,int c,float radius,float height,float life){
-        var f=rings[nextRing++%rings.Count];f.t.gameObject.SetActive(true);
+        var f=rings[nextRing++%rings.Count];f.Show(true);
         f.t.position=p;f.end=Time.time+life;f.born=Time.time;f.col=c;f.radius=radius;
         f.t.localScale=V(.036f,height,.036f);Tint(f.r,C(c,.88f));
     }
@@ -77,7 +84,7 @@ public partial class Frontline
         if(Distance(cam.transform.position,p)>146)return;
         for(int i=0;i<count;i++){
             var q=smoke[nextSmoke++%smoke.Count];
-            q.t.gameObject.SetActive(true);
+            q.Show(true);
             var noise=Random.insideUnitSphere;
             noise.y=Abs(noise.y);
             q.t.SetPositionAndRotation(p+noise*radius*.38f,Random.rotation);
@@ -89,32 +96,33 @@ public partial class Frontline
             Tint(q.r,C(q.col,.33f));
         }
     }
-    bool Fade(Jet q,out float ratio){
-        ratio=0;if(!q.t.gameObject.activeSelf)return false;
-        if(Time.time>=q.end){q.t.gameObject.SetActive(false);return false;}
-        ratio=(q.end-Time.time)/Max(.001f,q.end-q.born);return true;
+    static bool Fade(Jet q,float now,out float ratio){
+        ratio=0;if(!q.live)return false;
+        if(now>=q.end){q.Show(false);return false;}
+        ratio=(q.end-now)/Max(.001f,q.end-q.born);return true;
     }
     readonly Vector4[] poolsFx=new Vector4[4];
     readonly Vector4[] hueFx=new Vector4[4];
     void EffectFrame(float dt){
-        foreach(var q in beams)if(Fade(q,out float a)){
+        float now=Time.time;
+        foreach(var q in beams)if(Fade(q,now,out float a)){
             float w=q.radius*(.53f+.47f*a);
-            q.t.localScale=V(w,w,q.t.localScale.z);Tint(q.r,C(q.col,a*.87f));
+            q.t.localScale=V(w,w,q.length);Tint(q.r,C(q.col,a*.87f));
         }
-        foreach(var q in smoke)if(Fade(q,out float a)){
+        foreach(var q in smoke)if(Fade(q,now,out float a)){
             q.t.position+=(q.v+V(.81f,.46f,.113f))*dt;
             q.t.localScale=Vector3.one*(q.radius*(1.16f-.92f*a));
             q.t.Rotate(8*dt,27*dt,6*dt);
             Tint(q.r,C(q.col,.34f*a*a));
         }
-        foreach(var q in rings)if(Fade(q,out float a)){
+        foreach(var q in rings)if(Fade(q,now,out float a)){
             float r=q.radius*Max(.022f,1-a*a);
             q.t.localScale=V(r,Min(q.radius,11f),r);Tint(q.r,C(q.col,a*.81f));
         }
-        var eye=cam.transform.position;
+        var eye=cam.transform.position;var facing=cam.transform.rotation;
         for(int k=0;k<4;k++){poolsFx[k]=default;hueFx[k]=default;}
-        foreach(var q in flashes)if(Fade(q,out float a)){
-            var p=q.t.position;q.t.rotation=cam.transform.rotation;
+        foreach(var q in flashes)if(Fade(q,now,out float a)){
+            var p=q.t.position;q.t.rotation=facing;
             float d=(eye-p).sqrMagnitude;
             float fade=Clamp01((d-.067f)/.5f);
             Tint(q.r,C(q.col,fade*Min(1,a*2)));
@@ -235,6 +243,10 @@ public partial class Frontline
         exhibition=Node("序幕 · 67");
         flyer=Make("Cyclone",default,0,exhibition.transform,0);
         wingman=Make("Cyclone",default,0,exhibition.transform,0);
+        for(int i=0;i<2;i++){
+            var body=(i==0?flyer:wingman).transform;
+            rotors[i]=body.Find("rotorMain");tails[i]=body.Find("tailFan");
+        }
         PreviewSoldier();
     }
     void PreviewSoldier(){
@@ -252,16 +264,17 @@ public partial class Frontline
             g.SetPropertyBlock(lighting);
         }
     }
-    void MenuCamera(){
+    void MenuCamera(bool pose=true){
         float t=menuAge;
         var origin=(arena==0?V(-36,13,-73):V(-43,12,-14))+V(Sin(t*.17f)*3.3f,Sin(t*.219f)*1.12f,Sin(t*.13f)*2.1f);
         cam.transform.position=origin;cam.transform.LookAt(arena==0?V(-78,9,20):V(56,15,4));
         cam.fieldOfView=47;
         var q=cam.transform.rotation;
+        PreviewSoldier();
         var tform=avatar.transform;
         tform.position=cam.ViewportToWorldPoint(new Vector3(.715f,-.169f,2.069f));
         tform.rotation=Y(cam.transform.eulerAngles.y+196.5f+Sin(t*.45f)*2.1f);
-        PoseDisplay(0);
+        if(pose)PoseDisplay(0);
         float offset=Repeat(t*3.94f,154)-77;
         flyer.transform.position=origin+q*V(offset,12.363f+Sin(t*.48f),46+Cos(t*.21f)*5);
         flyer.transform.rotation=q*Quaternion.Euler(2,106,-10);
@@ -269,13 +282,16 @@ public partial class Frontline
         wingman.transform.rotation=q*Quaternion.Euler(-3,107,-8);
     }
     void PoseDisplay(float dt){
-        if(!avatar)return;
+        if(!avatar||!exhibition.activeSelf)return;
         PreviewSoldier();
         float t=menuAge;
         helm.localRotation=Quaternion.Euler(1+Sin(t*1.41f)*2.4f,17.1f+7.13f*Sin(t*.583f),-1.6f);
         showcaseKit.localPosition=V(.112f,1.267f+.012f*Sin(t*2.35f),.335f);
         showcaseKit.localRotation=Quaternion.Euler(13+1.58f*Sin(t*2),-72+2*Cos(t*1.25f),-5);
         Grip(showcaseKit,lArm,lh,rArm,rh,false);
-        foreach(var o in new[]{flyer,wingman})foreach(Transform rotor in o.transform)if(rotor.name=="rotorMain")rotor.Rotate(0,911*dt,0);else if(rotor.name=="tailFan")rotor.Rotate(-1352*dt,0,0);
+        for(int i=0;i<2;i++){
+            if(rotors[i])rotors[i].Rotate(0,911*dt,0);
+            if(tails[i])tails[i].Rotate(-1352*dt,0,0);
+        }
     }
 }

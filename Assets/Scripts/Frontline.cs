@@ -51,7 +51,8 @@ public partial class Frontline : MonoBehaviour
     bool Held(KeyCode k)=>vr?VrKey(k,false):!exam&&Input.GetKey(k);
     bool Click(int key)=>vr?VrClick(key,true):!exam&&Input.GetMouseButtonDown(key);
     bool HeldClick(int key)=>vr?VrClick(key,false):!exam&&Input.GetMouseButton(key);
-    bool Command(string s)=>System.Array.IndexOf(System.Environment.GetCommandLineArgs(),s)>=0;
+    static readonly string[] launchArguments=System.Environment.GetCommandLineArgs();
+    bool Command(string s)=>System.Array.IndexOf(launchArguments,s)>=0;
     void Start(){
         Time.captureDeltaTime=0;Time.timeScale=1;AudioListener.pause=false;
 #if (UNITY_ANDROID && !UNITY_EDITOR) || STORM_PCVR
@@ -66,6 +67,10 @@ public partial class Frontline : MonoBehaviour
         if(exam)TestSetup();
         else{
             lockVehicle=PlayerPrefs.GetInt("lockVehicle67",0)==1;
+            if(!vr){
+                limitIndex=System.Array.IndexOf(frameLimits,PlayerPrefs.GetInt("fpsLimit67",120));
+                if(limitIndex<0)limitIndex=DefaultLimit;
+            }
             detail=Clamp(PlayerPrefs.GetInt("graphics",vr?0:1),0,2);
             sensitivity=Clamp(PlayerPrefs.GetFloat("sensitivity",1),.2f,3.7f);
             fieldOfView=Clamp(PlayerPrefs.GetFloat("fov",73),55,94);
@@ -74,7 +79,7 @@ public partial class Frontline : MonoBehaviour
             shakeScale=Clamp01(PlayerPrefs.GetFloat("shake",.74f));
         }
         LoadStudio();LoadRecord();teamSize=new[]{12,20,32}[scale];
-        Application.runInBackground=exam;QualitySettings.vSyncCount=0;Application.targetFrameRate=vr?72:120;
+        Application.runInBackground=exam;QualitySettings.vSyncCount=0;Application.targetFrameRate=vr?72:frameLimits[limitIndex];
         ApplyQuality();Init();InitLoadouts();ItemOverrides();Physics.gravity=Vector3.down*16;
         int[] extras={ChipLayer,Human,EastHuman,Vehicle,EastVehicle,CollapseLayer};
         foreach(int a in extras)foreach(int b in extras){
@@ -85,7 +90,7 @@ public partial class Frontline : MonoBehaviour
         cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C(0x0B1920);
         cam.allowHDR=false;cam.nearClipPlane=.042f;cam.farClipPlane=930;cam.cullingMask&=~(1<<13);
         cam.gameObject.AddComponent<AudioListener>();
-        lens=cam.gameObject.AddComponent<StormLens>();lens.level=WaterY;lens.SetLevel(detail);
+        lens=cam.gameObject.AddComponent<StormLens>();lens.level=WaterY;lens.nearBay=arena==0;lens.SetLevel(detail);
         InitInterface();
 #if STORM_PCVR
         SetupPcSession();
@@ -114,6 +119,7 @@ public partial class Frontline : MonoBehaviour
     }
     void SaveSettings(){
         if(exam)return;
+        if(!vr)PlayerPrefs.SetInt("fpsLimit67",frameLimits[limitIndex]);
         PlayerPrefs.SetInt("lockVehicle67",lockVehicle?1:0);
         PlayerPrefs.SetFloat("sensitivity",sensitivity);PlayerPrefs.SetFloat("master",volume);
         PlayerPrefs.SetFloat("fov",fieldOfView);PlayerPrefs.SetFloat("music",musicLevel);
@@ -200,9 +206,13 @@ public partial class Frontline : MonoBehaviour
     }
     void OnDestroy(){
         ClearFocusPass();if(vr)EndPico();
+        if(lens)lens.overlay=null;
+        ui?.Release();ui=null;
         if(ashMesh)Destroy(ashMesh);
         if(ashTexture)Destroy(ashTexture);
-        FreeSector();
+        if(wrist)Destroy(wrist);
+        if(pulseMesh)Destroy(pulseMesh);
+        ReleaseAtmosphere();FreeSector();
         Time.timeScale=1;AudioListener.pause=false;
         if(transition)Resources.UnloadUnusedAssets();
     }
@@ -211,7 +221,26 @@ public partial class Frontline : MonoBehaviour
         if(PcFrame())return;
 #endif
         if(vr&&!transition)ReadPico();
-        if(!ready||transition)return;
+        if(transition)return;
+        if(!ready){
+            if(sectorProblem!=null&&!exam){
+                if(Key(KeyCode.Return)||Key(KeyCode.KeypadEnter))RetryMap(false);
+                else if(Key(KeyCode.Tab))RetryMap(true);
+                else if(Key(KeyCode.Escape))Quit();
+            }
+            return;
+        }
+        if(!vr&&!exam&&Key(KeyCode.F9)){
+            showFrameStats=!showFrameStats;
+            statsFrames=0;statsSeconds=0;statsLabel="";
+        }
+        if(showFrameStats){
+            statsFrames++;statsSeconds+=Time.unscaledDeltaTime;
+            if(statsSeconds>=.5f){
+                statsLabel=$"{RoundToInt(statsFrames/statsSeconds)} FPS   /   {1000*statsSeconds/statsFrames:F1} ms";
+                statsFrames=0;statsSeconds=0;
+            }
+        }
         CommitSectors();CommitGardens();
         InterfaceKeys();
         if(transition)return;
@@ -220,7 +249,7 @@ public partial class Frontline : MonoBehaviour
             menuAge+=dt;
             if(page==Page.Studio)StudioMotion(dt);
             else if(page==Page.Survey){SurveyMotion(dt);StepFragments();}
-            else if(!autoView)MenuCamera();
+            else if(!autoView)MenuCamera(dt<=0);
         }
         else if(simulating&&dt>0){
             if(active)HumanControl(dt);

@@ -120,7 +120,6 @@ public partial class Frontline
         if(vrScreen)Destroy(vrScreen);
         if(vrInk)Destroy(vrInk);
         if(vrAimMark)Destroy(vrAimMark);
-        ui?.Release();
     }
     void CalibratePico(){
         vrAnchor=LevelAngle(tracking.gaze);
