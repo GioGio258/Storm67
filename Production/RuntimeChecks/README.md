@@ -16,6 +16,8 @@ dotnet run -c Release --project Production/RuntimeChecks
 - 直接编译游戏使用的 `SectorReader67`、`CostBuckets67` 和 `FrameGlyphs67`。
 - 每张地图先检查原始散列，再在文件流与不可回退短读流两种方式下检查高度、地表、图集、分块、LOD、面片顺序、碰撞数据、体素段与尾数据。另测错误输入、旧尾格式、超大块及恰好填满一页的情况。
 - 用固定种子生成 64 张 305 × 239 网格，比较整数桶队列和 .NET 优先队列算出的每格代价。覆盖重复起点、降权、平局、障碍、非对称边、扩容及复用 A* 暂存区。此项不模拟场景中的物理采样和玩家行为。
+- 原威克岛两条新线路按每约 0.25 游戏单位采样，检查双端干地、沿线地形净空和导入的静态碰撞矩形。动态场景与真实角色胶囊另在 Unity 检验。
+- 验证 21、60、120 Hz 下的 30 秒撤离与普通越界、两队遮罩编码、游泳装备限制、滑索挂接和乘坐判定、潜水深度及换气边界。
 - HUD 验证重复字符去重、字序变化、空帧清理、复用与扩容。字体本身、材质和屏幕输出要在 Unity 中核对。
 
 输出中的 `stagingBytes` 只指一个面片上传数组：旧值用旧版数组长度表达式与原地图字节数计算，新值取本轮最大的上传数组容量。它不含其余读取缓冲、常驻数据、显存或驱动开销。单个自制分块超过页长时，会扩容到能容纳这一整个分块及其全部 LOD。
@@ -36,3 +38,21 @@ pwsh -File Production/Test67.ps1 -Suite Vehicles -Label OptVehicles
 ```
 
 Smoke 包含菜单、场景和固定翼用例，Vehicles 包含两图和不同模拟频率的固定翼复测。查看 Logs 和最终 `S67_SUITE` 汇总。单项可直接运行 `Windows\67风云.exe -s67-menu`、`-s67-wing`、`-s67-wing -strip`。检查两图性能时，用同一硬件、相同画质和窗口设置分别运行 `-s67-bench -full -skipshots` 与附加 `-strip` 的场景，按需加 `-squall`。只比较同条件、预热后的多次样本。不要从数组容量或离线编译推导 FPS。
+
+
+## 3. 突破与新动作专项验收
+
+在 Windows 重新构建后，运行 EXE 并指定独立日志（把文件名改成你方便区分的名字）。例如：
+
+```powershell
+.\Windows7风云.exe -s67-pool -breach -logFile Breakthrough-Wake.log
+.\Windows7风云.exe -s67-pool -breach -strip -amber -logFile Breakthrough-Strip.log
+.\Windows7风云.exe -s67-cables -quick -logFile WakeRopes.log
+.\Windows7风云.exe -s67-cables -strip -quick -logFile CityRopes.log
+.\Windows7风云.exe -s67-sea -logFile Dive.log
+.\Windows7风云.exe -s67-reloads -logFile ReloadAndBlade.log
+```
+
+- **突破**：两个阵营各跑一回。检查防区推进那帧的主线程和纹理上传；迁出黑区清空撤离计时；停留到期强制重新部署。记录两队地面、空中和水面载具真正复活的位置；不要把旧空车的位置当作复活点。
+- **滑索与潜水**：分别从两条长索四端起乘；沿正/逆方向开火，查看地图端点、跳离和水域恢复。去开发者模式加一条路线，确认禁用内置、保存、重新进场、撤销与重做均有效。
+- **表现**：在不同视距查看所有换弹动作、SVCh 的两种模型与爪刀钩圈。按三档画质和雨天/晴天对比水上、雾带边缘和水下面；低画质仍保留水下颜色，不启用新的空气雾层。PICO 和 PC VR 必须用实机单独检查。
