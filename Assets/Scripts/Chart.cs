@@ -187,8 +187,8 @@ public partial class Frontline
             var p=At(beacon.transform.position);
             if(show(p)){Ring(p.x,p.y,8,2,green);Cross(p.x,p.y,4,green);}
         }
-        if(mortarMap){
-            var m=At(arcEnd);var from=At(Focus);
+        if(mortarMap||mini&&ShowDropCue){
+            var m=At(mortarMap?arcEnd:dropPreviewPoint);var from=At(Focus);
             if(show(m)){
                 if(show(from)&&(from-m).sqrMagnitude>36)Line(from.x,from.y,m.x,m.y,1.6f,gold,.48f);
                 Ring(m.x,m.y,10,2.6f,ink,.72f);

@@ -125,7 +125,16 @@ public partial class Frontline
         Check(Mounted(wing,0)==MountMode.WingDrop&&wing.bay.drop==1,"third slot carries only one");
         testAim=true;testGas=-1;LocateTestRig(wing,road+V(-66,63,0),90,27);yield return new WaitForSeconds(.3f);
         yield return Snap(SectorKey+"Payload");
-        testFire=true;yield return new WaitForSeconds(.43f);testFire=false;testAim=false;
+        yield return new WaitForEndOfFrame();
+        Check(ShowDropCue&&!mortarArc&&wing.bay.drop==1&&dropsReleased==0,"third slot preview without consuming inventory");
+        Check(ScreenOf(dropPreviewPoint,out _),"drop cue is on screen in the belly view");
+        testAim=false;yield return null;yield return new WaitForEndOfFrame();
+        Check(!ShowDropCue,"releasing aim clears drop cue");
+        testAim=true;yield return null;yield return new WaitForEndOfFrame();
+        Check(ShowDropCue,"aim restores drop cue");
+        testFire=true;yield return new WaitForSeconds(.43f);testFire=false;
+        Check(!ShowDropCue&&wing.bay.drop==0,"empty slot clears the preview while still aiming");
+        testAim=false;
         ServicePools(wing,80);
         Check(dropsReleased==1&&wing.bay.drop==0&&!StoresFull(wing),"single-use until flyover");
         yield return new WaitForSeconds(3.72f);

@@ -26,11 +26,18 @@ public partial class Frontline
     int lobPreview,ricochets;
     Vector3 arcEnd,lastLob;
     bool mortarArc;
+    // Only share a confirmed HUD point with the minimap for this draw.
+    int dropPreviewFrame=-1;
+    Vector3 dropPreviewPoint;
+    bool DropView=>active&&aiming&&Seat!=null&&Seat.Wing&&Seat.driver==player&&
+        Seat.bay.drop>0&&Mounted(Seat,player.seat)==MountMode.WingDrop;
+    bool ShowDropCue=>dropPreviewFrame==Time.frameCount&&DropView;
     bool MortarSeat=>active&&Seat!=null&&player.seat==1&&Seat.passenger==player&&Mounted(Seat,1)==MountMode.Mortar;
     void PreviewArc(Unit u){
-        mortarArc=false;
-        if(MortarSeat){PreviewMortarArc(Seat);return;}
+        mortarArc=false;dropPreviewFrame=-1;
+        if(MortarSeat){PreviewMountedArc(Seat,false);return;}
         lobPreview=0;
+        if(DropView){PreviewMountedArc(Seat,true);return;}
         if(!active||Seat!=null||u.Spell!=Lob||aiming||zoom>.09f||Reviewing||u.recharge>0||u.tools<1||
             !u.chamber||throwEnd>Time.time||u.swimming||u.glide)return;
         Vector3 p=ArcStart(u,LookDirection),v=ArcMotion(LookDirection);
@@ -70,19 +77,31 @@ public partial class Frontline
         }
         lobPreview=drawn;
     }
-    void PreviewMortarArc(Rig r){
-        Vector3 p=r.gunner.position;
-        Vector3 v=VehicleAim(r,p)*39f+Up(11.6f);
-        float dt=Clamp(Time.deltaTime,.002f,.05f);
-        float total=0;
-        bool show=ScreenOf(p,out var prior);
-        int drawn=0,limit=CeilToInt(6f/dt)+2;
+    void PreviewMountedArc(Rig r,bool drop){
+        // Reuse the game's existing arc preview. The third slot only needs its
+        // endpoint, so skip all intermediate HUD projections and dotted lines.
+        Vector3 p=drop?BellyPoint(r):r.gunner.position;
+        Vector3 v=drop?WingDropMotion(r):VehicleAim(r,p)*39f+Up(11.6f);
+        float dt=drop?.1f:Clamp(Time.deltaTime,.002f,.05f);
+        float life=drop?WingDropLife:6f,total=0;
+        Vector2 prior=default;
+        bool show=!drop&&ScreenOf(p,out prior);
+        int drawn=0,limit=CeilToInt(life/dt)+2;
         for(int i=0;i<limit;i++){
             Vector3 d=ArcTravel(ref v,dt,FreeFall);
             bool hit=TouchWorld(p,d,player.team,out var h);
             p=hit?h.point:p+d;
             total+=dt;
             bool water=arena==0&&p.y<WaterY;
+            if(drop){
+                if(hit||water){
+                    if(water)p.y=WaterY;
+                    dropPreviewPoint=p;dropPreviewFrame=Time.frameCount;
+                    return;
+                }
+                if(total>=life)return;
+                continue;
+            }
             bool now=ScreenOf(p,out var at);
             if(now&&show){
                 var edge=Vector2.Lerp(prior,at,.695f);
@@ -95,7 +114,7 @@ public partial class Frontline
                 drawn++;
             }
             show=now;prior=at;
-            if(hit||water||total>=6f||i==limit-1){
+            if(hit||water||total>=life||i==limit-1){
                 if(water)p.y=WaterY;
                 arcEnd=p;
                 if(now&&(hit||water)){

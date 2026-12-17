@@ -75,6 +75,26 @@ public partial class Frontline
         float h2=w==MountMode.Tracker?114:w==MountMode.Television||w==MountMode.Cursor?94:55;
         return Abs(screen.x-px)<w2+halfWidth&&screen.y>py-74-halfHeight&&screen.y<py+h2+halfHeight;
     }
+    void DropCue(){
+        // A moving gold ring is the only sight during preview. Never paint a
+        // plausible-looking fallback at screen centre when no surface was found.
+        if(!ShowDropCue){Caption("暂无预判落点",71,muted,171);return;}
+        var point=cam.WorldToViewportPoint(dropPreviewPoint);
+        float x=point.x*W,y=(1-point.y)*H;
+        if(point.z<=0||x<36||x>W-36||y<36||y>H-36){
+            Caption("预判落点在视野外",71,gold,186);return;
+        }
+        Ring(x,y,18,5.5f,ink,1,.93f);Ring(x,y,18,2.5f,gold);
+        Diamond(x,y,5.3f,ink);Diamond(x,y,3.3f,gold);
+        for(int i=0;i<4;i++){
+            float u=i==0?-1:i==1?1:0,v=i==2?-1:i==3?1:0;
+            Line(x+u*13,y+v*13,x+u*24,y+v*24,4.5f,ink,.95f);
+            Line(x+u*13,y+v*13,x+u*24,y+v*24,2,gold);
+        }
+        float labelX=Clamp(x,83,W-83),labelY=y>H-101?y-47:y+47;
+        Box(labelX-72,labelY-13,144,26,ink,.87f);
+        Bold(vr?"预判落点":"预判落点  ·  左键",labelX,labelY,14,gold,1);
+    }
     void MountedSight(Rig r){
         var b=r.bay;
         var w=Mounted(r,player.seat);
@@ -156,6 +176,7 @@ public partial class Frontline
                 break;
             }
             case MountMode.WingDrop:{
+                if(DropView){DropCue();return;}
                 int paint=b.drop>0?teal:gold;
                 for(int s=-1;s<=1;s+=2){
                     for(int n=0;n<3;n++)Stroke(0,s*(18+14*n),0,s*(25+14*n),paper,1.6f);
@@ -163,7 +184,7 @@ public partial class Frontline
                     Stroke(s*17,-5,s*17,5,paint,1.6f);
                     SightArc(31,(.5f*s-.16f)*PI,.16f,paint,2);
                 }
-                Caption(b.drop>0?(aiming?"500 磅炸弹   /   左键投放":"500 磅炸弹   /   右键俯视"):"已投放   /   返航",71,paint,234);
+                Caption(b.drop>0?(vr?"500 磅炸弹   /   瞄准预览":"500 磅炸弹   /   右键预览"):"已投放   /   返航",71,paint,234);
                 dot=paint;break;
             }
             case MountMode.Tracker:{

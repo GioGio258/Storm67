@@ -80,6 +80,8 @@ public partial class Frontline
         r.supply=b.seekFill=b.teleFill=r.heat=0;
         if(need&&Seat==r){Sound("mark",.43f);Advice("补给完成");}
     }
+    const float WingDropPower=260f,WingDropRadius=14f,WingDropLife=12f;
+    static Vector3 WingDropMotion(Rig r)=>r.v*.61f-Up(5);
     int dropsReleased,dropsLanded;
     void WingDrop(Rig r,Unit who){
         var b=r.bay;
@@ -89,7 +91,7 @@ public partial class Frontline
         var prop=Make("Core",p,0,null,Coat(who.team));
         prop.transform.localScale=V(.57f,.57f,.95f);
         bolts.Add(new Bolt{kind=WingDropType,from=who,cause=LaunchOrigin(who,r,WingDropType),orb=prop.transform,color=TintOf(who.team),
-            pos=p,v=r.v*.61f-Up(5),end=Time.time+12,amount=202*r.auxScale,r=10.6f,force=7.42f});
+            pos=p,v=WingDropMotion(r),end=Time.time+WingDropLife,amount=WingDropPower*r.auxScale,r=WingDropRadius,force=7.42f});
         At("orb",p,.64f);
         if(who==player)Advice("500 磅炸弹已投放");
     }
