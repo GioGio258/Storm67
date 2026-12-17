@@ -84,7 +84,7 @@ public partial class Frontline
         bool upper=zone!=2&&(zone%2==0||arena==0&&zone==1);
         bool city=arena==1;
         var h=new Shell(at,5.32f,4.59f,upper?2:1,4,0,Letter(zone)+(city?"  街角驿站":"  观察哨"),blocks.Count){
-            guarded=true,resistance=city?.218f:.231f};
+            guarded=true,gameFrame=true,resistance=.46f};
         int trim=city?new[]{0x994B4C,0x3D7481,0xA16A37,0x713C5C,0x388283}[zone%5]:
             new[]{0x52726C,0x7E7357,0x587C88,0x916048,0x5C6756}[zone%5];
         int wall=city?0xD7C8B2:0xB0AE97;
@@ -126,8 +126,23 @@ public partial class Frontline
                     h.B(0,y+1.827f,s*2.113f,.152f,1.457f,.176f,metal,Matter.Frame,true);
                 }
             }
-            h.B(0,y+3.173f,0,5.49f,.284f,4.694f,metal,Matter.Frame,true);
-            h.B(0,y+3.334f,0,5.591f,.125f,4.783f,city?0xAFA8A1:0x767669,Matter.Tile,true);
+            if(upper&&storey==0){
+                // Straight flight along the right wall. The top landing wraps
+                // left so movement does not have to jump into the next room.
+                h.B(-.676f,y+3.238f,0,4.06f,.276f,4.783f,metal,Matter.Frame,true);
+                h.B(2.565f,y+3.238f,0,.506f,.276f,4.783f,metal,Matter.Frame,true);
+                h.B(1.833f,y+3.238f,-2.025f,.99f,.276f,.73f,metal,Matter.Frame,true);
+                h.B(1.833f,y+3.238f,1.916f,.99f,.276f,.952f,metal,Matter.Frame,true);
+                for(int j=0;j<17;j++){
+                    float riser=(j+1)*3.376f/17,z=-1.69f+(j+.5f)*3.22f/17;
+                    h.B(1.789f,riser*.5f,z,1.066f,riser,3.22f/17+.008f,
+                        j%2==0?0x838B81:0x76817C,Matter.Frame,true);
+                    h.B(1.29f,riser+.012f,z,.068f,.028f,3.22f/17,trim,Matter.Frame);
+                }
+            }else{
+                h.B(0,y+3.173f,0,5.49f,.284f,4.694f,metal,Matter.Frame,true);
+                h.B(0,y+3.334f,0,5.591f,.125f,4.783f,city?0xAFA8A1:0x767669,Matter.Tile,true);
+            }
             for(int s=-1;s<=1;s+=2){
                 h.B(0,y+3.083f,s*2.379f,5.615f,.366f,.158f,trim,Matter.Plaster);
                 h.B(0,y+3.093f,s*2.473f,5.336f,.056f,.044f,accent,Matter.Glass,false,city?.142f:1);
@@ -155,6 +170,18 @@ public partial class Frontline
         h.B(-1.641f,1.016f,.122f,.842f,.089f,1.826f,ivory,Matter.Timber,true);
         h.B(-1.688f,1.332f,-.11f,.436f,.593f,.851f,dark,Matter.Plaster);
         h.B(-1.463f,1.349f,-.113f,.038f,.388f,.714f,0x5EBDAC,Matter.Glass,false,.153f);
+        // The post's original side masonry and frame remain capture cover.
+        // Named assemblies disappear together, so a light is never stranded
+        // beside a broken pane, door or removed desktop.
+        int number=0;
+        foreach(var b in h.pieces){
+            if(b.matter==Matter.Glass||b.matter==Matter.Timber||b.matter==Matter.Plaster||
+                b.matter==Matter.Steel&&!b.solid){
+                b.role=BuildingGeometry67.Role.Fixture;
+                bool table=b.band==0&&b.p.x< -1.1f&&Abs(b.p.z)<1.2f&&b.p.y<1.55f;
+                b.assembly=table?1:2+number++;
+            }else b.role=BuildingGeometry67.Role.Core;
+        }
         h.Bake();blocks.Add(h);return h;
     }
 }

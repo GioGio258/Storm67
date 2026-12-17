@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 // A small overlay for the surveyed Wake hangar. Coordinates are in the game's
 // imported map space; this is not a model of real structural engineering.
-internal static class BuildingGeometry67
+internal static partial class BuildingGeometry67
 {
     internal enum Role : byte { Stock, Core, GroundPanel, UpperPanel, Fixture }
     internal enum Finish : byte { Concrete, Frame, Brick, Glass, Timber, Steel, Tile, Paint, Light }
@@ -11,22 +11,27 @@ internal static class BuildingGeometry67
     {
         internal readonly string name;
         internal readonly float x,z,width,depth;
-        internal readonly int kind,trim;
-        internal Room(string name,float x,float z,float width,float depth,int kind,int trim)
-        {this.name=name;this.x=x;this.z=z;this.width=width;this.depth=depth;this.kind=kind;this.trim=trim;}
+        internal readonly int kind,trim,levels,entries;
+        internal readonly float ground;
+        internal bool OriginalHangar=>kind<5;
+        internal Room(string name,float x,float z,float width,float depth,int kind,int trim,int levels=2,float ground=5.22f,int entries=3)
+        {this.name=name;this.x=x;this.z=z;this.width=width;this.depth=depth;this.kind=kind;this.trim=trim;this.levels=levels;this.ground=ground;this.entries=entries;}
         internal float Left=>x-width*.5f;
         internal float Right=>x+width*.5f;
         internal float South=>z-depth*.5f;
         internal float North=>z+depth*.5f;
+        internal bool Opens(int sign)=>(entries&(sign<0?1:2))!=0;
         internal bool Workshop=>kind==0;
         internal bool Overlaps(float x0,float y0,float z0,float x1,float y1,float z1)=>
-            x1>Left-.25f&&x0<Right+.25f&&z1>South-1.25f&&z0<North+1.25f&&y1>5.1f&&y0<12.2f;
+            x1>Left-.25f&&x0<Right+.25f&&z1>South-1.25f&&z0<North+1.25f&&y1>ground-.21f&&y0<ground+levels*Storey+.78f;
         internal bool Replaces(float x,float y,float z,int finish){
-            if(finish==10||finish==11||y<5.25f||y>=(Workshop?10.25f:12f))return false;
+            float low=OriginalHangar?5.25f:ground-.16f;
+            float high=OriginalHangar?(Workshop?10.25f:12f):ground+levels*Storey+.26f;
+            if(finish==10||finish==11||y<low||y>=high)return false;
             if(x>=Left-.25f&&x<Right+.25f&&z>=South-.25f&&z<North+.25f)return true;
             // Short, floor-level aprons clear the new doors of nearby small
             // imported fixtures, without touching the hangar's outer walls.
-            return !Workshop&&y<7.72f&&Math.Abs(x-this.x)<1.03f&&z>=South-1.25f&&z<North+1.25f;
+            return !Workshop&&Opens(z<this.z?-1:1)&&y<(OriginalHangar?7.72f:ground+2.48f)&&Math.Abs(x-this.x)<1.03f&&z>=South-1.25f&&z<North+1.25f;
         }
     }
     // The West workshop replaces a freestanding imported building. The other
@@ -66,8 +71,8 @@ internal static class BuildingGeometry67
             Role role=Role.Core,float alpha=1)
             =>parts.Add(new Box(x,y,z,w,h,d,tint,finish,solid,role,role==Role.Core?0:group,level,alpha));
         float a=room.width*.5f,b=room.depth*.5f;
-        B(0,-.13f,0,room.width,.32f,room.depth,slab,Finish.Concrete);
-        for(level=0;level<2;level++){
+        B(0,room.OriginalHangar?-.13f:-.255f,0,room.width,room.OriginalHangar?.32f:.57f,room.depth,slab,Finish.Concrete);
+        for(level=0;level<room.levels;level++){
             float y=level*Storey;
             int inside=level==0?baseWall:col;
             // Frame, floor and stair remain the same geometry after damage.
@@ -81,7 +86,10 @@ internal static class BuildingGeometry67
                 float z=s*(b-wall*.5f);
                 // Keep the rough openings in the main collision mesh. Only the
                 // leaf, handle and signage share one breakable door assembly.
-                if(level==0){
+                if(level==0&&!room.Opens(s)){
+                    B(0,1.34f,z,room.width-.48f,2.68f,wall,inside);
+                    B(0,1.51f,z+s*.13f,room.width-.83f,.102f,.041f,room.trim,Finish.Paint,false);
+                }else if(level==0){
                     float jamb=(a-.37f-DoorHalf);
                     for(int k=-1;k<=1;k+=2){
                         B(k*(DoorHalf+jamb*.5f),y+1.34f,z,jamb,2.68f,wall,inside);
@@ -146,7 +154,7 @@ internal static class BuildingGeometry67
                     // after the two panels go, the low side opening is clear.
                 }else B(x,y+.177f,0,wall,.354f,span,inside);
             }
-            if(level==0){
+            if(level+1<room.levels){
                 // The hole follows the head of the straight flight; the west
                 // half and the two landings use ordinary floor collision.
                 float stair0=StairX-StairWidth*.5f-.14f,stair1=StairX+StairWidth*.5f+.14f;
@@ -172,16 +180,17 @@ internal static class BuildingGeometry67
                 B(stair0+.012f,Storey+.4f,(hole0+hole1)*.5f,.08f,.8f,hole1-hole0,beam,Finish.Steel);
             }else{
                 const float corner=1.1f;
+                float roof=(level+1)*Storey;
                 int top=room.Workshop?0x787E71:0x8B8C7C;
-                B(0,2*Storey-.116f,0,room.width-2*corner,.232f,room.depth,top,Finish.Tile);
+                B(0,roof-.116f,0,room.width-2*corner,.232f,room.depth,top,Finish.Tile);
                 for(int l=-1;l<=1;l+=2){
-                    B(l*(a-corner*.5f),2*Storey-.116f,0,corner,.232f,room.depth-2*corner,top,Finish.Tile);
+                    B(l*(a-corner*.5f),roof-.116f,0,corner,.232f,room.depth-2*corner,top,Finish.Tile);
                     for(int s=-1;s<=1;s+=2){
                         group++;
                         float x=l*(a-corner*.5f),z=s*(b-corner*.5f);
-                        B(x,2*Storey-.116f,z,corner,.232f,corner,top,Finish.Tile,true,Role.UpperPanel);
-                        B(x,2*Storey+.099f,z,1.31f,.198f,1.36f,room.trim,Finish.Paint,false,Role.UpperPanel);
-                        B(x,2*Storey+.181f,z,1.15f,.137f,.087f,beam,Finish.Steel,false,Role.UpperPanel);
+                        B(x,roof-.116f,z,corner,.232f,corner,top,Finish.Tile,true,Role.UpperPanel);
+                        B(x,roof+.099f,z,1.31f,.198f,1.36f,room.trim,Finish.Paint,false,Role.UpperPanel);
+                        B(x,roof+.181f,z,1.15f,.137f,.087f,beam,Finish.Steel,false,Role.UpperPanel);
                     }
                 }
             }
@@ -257,16 +266,18 @@ internal static class BuildingGeometry67
 
     // Packed runs are immutable. Edits preserve run order and all cells
     // outside the five survey boxes (including paving below the rooms).
-    internal static byte[] FilterRuns(byte[] runs,float x,float y,float z,int roomMask){
+    internal static byte[] FilterRuns(byte[] runs,float x,float y,float z,int roomMask)=>
+        FilterRuns(WakeRooms,runs,x,y,z,(ulong)roomMask);
+    internal static byte[] FilterRuns(Room[] rooms,byte[] runs,float x,float y,float z,ulong roomMask){
         List<byte> output=null;
         for(int i=0;i<runs.Length;i+=6){
             int count=runs[i+3],finish=runs[i+5]>>4;
             float wx=x+(runs[i]+.5f)*.25f,wy=y+(runs[i+1]+.5f)*.25f;
             float wz0=z+(runs[i+2]+.5f)*.25f,wz1=wz0+count*.25f;
             ulong cut=0;
-            for(int j=0;j<WakeRooms.Length;j++){
-                if((roomMask&(1<<j))==0)continue;
-                var room=WakeRooms[j];
+            for(int j=0;j<rooms.Length;j++){
+                if((roomMask&(1UL<<j))==0)continue;
+                var room=rooms[j];
                 if(wz1<=room.South-1.25f||wz0>=room.North+1.25f)continue;
                 for(int k=0;k<count;k++)
                     if(room.Replaces(wx,wy,wz0+k*.25f,finish))cut|=1UL<<k;

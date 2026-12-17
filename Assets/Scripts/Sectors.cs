@@ -341,7 +341,7 @@ public partial class Frontline
             crossings=rd.Group(6);foliage=rd.Group(6);objectives=rd.Group(6);garages=rd.Group(4);
             protectedPads=objectives;
             ReadPlacements();
-            ProtectDistricts();SurveyWakeRooms();
+            ProtectDistricts();PlaceServicesRoadside();SurveyWakeRooms();
             wearAtlas=new Texture2D(2,2,TextureFormat.RGBA32,true,true){wrapMode=TextureWrapMode.Clamp,anisoLevel=4,filterMode=FilterMode.Trilinear};
             if(!wearAtlas.LoadImage(rd.Atlas(),true))throw new InvalidDataException("Sector atlas");
             SetGround();
@@ -388,9 +388,12 @@ public partial class Frontline
             while(!task.IsCompleted){progress=MoveTowards(progress,.381f,Time.unscaledDeltaTime*.019f);yield return null;}
             if(task.IsFaulted)throw task.Exception;
             foreach(var t in contacts)t.collider=MeshSolid(t.renderer.gameObject,t.solid);
-            foreach(var t in remodeled){OpenTile(t);Refresh(t);yield return null;}
+            float until=Time.realtimeSinceStartup+.0038f;
+            foreach(var t in remodeled){
+                OpenTile(t);Refresh(t);
+                if(Time.realtimeSinceStartup>=until){yield return null;until=Time.realtimeSinceStartup+.0038f;}
+            }
         }
-        PlaceServicesRoadside();
         BuildBridges();
         Debug.Log($"S67_SECTOR {Location} tiles={facades.Count} destructible={field.Count} quads={loadedFaces} collision={loadedContacts} pads={berths.Length} vegetation={foliage.Length}");
         progress=.4f;yield return null;

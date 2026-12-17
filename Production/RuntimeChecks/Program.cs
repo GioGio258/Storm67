@@ -310,6 +310,8 @@ static partial class Program
         KitAndWeather();
         WestShore(Path.Combine(folder,"Wake.v67"));
         CrossTileSupport();
+        DistrictRefits(Path.Combine(folder,"Wake.v67"),0);
+        DistrictRefits(Path.Combine(folder,"Strip.v67"),1);
         WakeArchitecture(Path.Combine(folder,"Wake.v67"),Path.Combine("Assets","Resources","Tide","Routes.json"));
         AudioDesign(args.Length>1?args[1]:Path.Combine("Assets","Resources","Tide","Foley67.bytes"));
         CorruptInput();

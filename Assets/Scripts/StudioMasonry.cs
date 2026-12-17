@@ -86,7 +86,7 @@ public partial class Frontline
         if(edit.action==BuildMode.Add){
             touched=true;
             slicePass.Add(new Piece{p=center,s=edit.size,c=PanelTint(edit.material),
-                band=Clamp(FloorToInt(center.y/(h.gameFrame?BuildingGeometry67.Storey:h.style==4?3.376f:4)),0,h.floors-1),
+                band=Clamp(FloorToInt(center.y/(h.style==4?3.376f:h.gameFrame?BuildingGeometry67.Storey:4)),0,h.floors-1),
                 solid=true,matter=edit.material,userPiece=true,serial=list.Count});
         }
         if(touched){list.Clear();list.AddRange(slicePass);}

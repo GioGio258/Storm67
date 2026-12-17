@@ -72,6 +72,26 @@ public partial class Frontline
             }
         }
 
+        if(Command("-districts")){
+            Check(districtRooms.Count>=DistrictRooms(arena).Length*3/4,"stock refits stay clear of reserved areas");
+            foreach(var h in districtRooms){
+                var spec=System.Array.Find(surveyedRooms,r=>r.name==h.label);
+                float sign=spec.Opens(-1)?-1:1;
+                var p=h.origin;
+                PutPlayer(p+V(0,.085f,sign*(spec.depth*.5f+.62f)),p);
+                autoView=false;yield return new WaitForSeconds(.17f);
+                yield return WalkPiece(p,h.label+" usable from its surveyed door");
+                if(h.floors>=2){
+                    yield return WalkPiece(p+XZ(0,StairBottom-.54f),h.label+" clears lower aisle");
+                    yield return WalkPiece(p+XZ(StairX,StairBottom-.54f),h.label+" reaches staircase");
+                    yield return WalkPiece(p+XZ(StairX,StairHead+.69f),h.label+" reaches upper floor",4.1f);
+                    Check(Abs(player.Pos.y-p.y-Storey)<.24f,h.label+" stands on the loft");
+                }
+                Displace(p+Up(1.51f),4.5f,6.3f,false);
+                Check(h.damaged&&!h.ruin&&h.pieces.Exists(p=>p.role==Role.Core&&p.solid),h.label+" retains physical frame");
+            }
+        }
+
         // All 67–70 observation stations use the same demolishable rule, on both maps.
         var chosen=blocks.Find(b=>b.clearable&&b.floors>=2);
         Check(blocks.FindAll(b=>b.clearable).Count==4,"four numbered stations on "+SectorKey);
