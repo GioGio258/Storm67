@@ -300,7 +300,7 @@ public partial class Frontline
             // clock. Crossing an unchanged boundary still uses the normal 10 s.
             if(u.Live&&(u.ride==null||u.ride.Land)&&InTheatre(u.Pos,false)){
                 if(GroundZone(u.team,u.Pos)){u.evacUntil=u.outTime=0;}
-                else if(oldMask!=null&&(oldMask[Cell(u.Pos)]&(1<<u.team))!=0){
+                else if(oldMask!=null&&TraversalRules67.GrantsEvacuation(oldMask[Cell(u.Pos)],groundMask[Cell(u.Pos)],u.team)){
                     u.evacUntil=Time.time+EvacuationSeconds;u.outTime=0;
                     if(u==player)away=0;
                 }

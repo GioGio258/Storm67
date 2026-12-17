@@ -6,17 +6,17 @@ using static Clay;
 
 public partial class Frontline
 {
-    // Spatial route data for the rebuilt city. The island intentionally has no lifts.
+    // Fixed lifts, bidirectional crossings and the two long Wake Island lines.
     sealed class Cable {
-        public int index;
+        public int index,slot=-1;
         public string label;
         public Vector3 a,b,look,foot,head;
-        public float vertical,lip,run,time;
+        public float vertical,lip,run,time,clearance=-.88f;
         public bool crossing,drain;
         public Unit rider;
         public Transform trolley;
         public Vector3 Foot(float t){
-            if(crossing)return Vector3.Lerp(a,b,t)+Up(.22f-.88f*Sin(PI*t));
+            if(crossing)return Vector3.Lerp(a,b,t)+Up(TraversalRules67.LineRise(t,clearance));
             float d=Clamp01(t)*run;
             if(d<=vertical)return a+Up(d);
             float s=Clamp01((d-vertical)/lip);
@@ -34,8 +34,17 @@ public partial class Frontline
     const int lineInk=0x202B33,fastener=0x57717C;
     const float curbLift=4.46f;
     static Vector3 Curb(int sign)=>arcade+laneHeading*XZ(sign*curbLift,sign*12.01f);
+    void BuildCables(){
+        if(arena==1)CityCables();
+        else WakeCables();
+        if(Applied)foreach(var route in profile.rules.cables){
+            if(route.map!=arena||route.game!=(int)mode||route.id<StockCableSlots||route.hidden)continue;
+            if(TryCustomSpan(route,out var extra))BuildSpan(extra,true);
+        }
+        if(exam)Debug.Log($"S67_CABLES {Location} lifts={cables.FindAll(c=>!c.crossing).Count} spans={cables.FindAll(c=>c.crossing).Count}");
+    }
+    int StockCableSlots=>arena==0?2:3;
     void CityCables(){
-        if(arena!=1)return;
         foreach(int s in new[]{-1,1}){
             var p=Curb(s);
             Raise(s<0?"排水道南口":"排水道北口",p.x,p.z,laneHeading*XZ(0,-s),arcade.y,true);
@@ -52,10 +61,66 @@ public partial class Frontline
         Raise("艺廊西翼",96,158,XZ(0,1),25.44f);
         Raise("艺廊东翼",134,122,XZ(1,0),20);
         Raise("南街天台",14,27,XZ(1,0),10.18f);
-        Traverse("奥林匹斯连线",2,3,1,1);
-        Traverse("南街至礼堂",11,6,1,1);
-        Traverse("礼堂至艺廊",7,10,-1,1);
-        Debug.Log($"S67_CABLES city lifts={cables.FindAll(c=>!c.crossing).Count} spans={cables.FindAll(c=>c.crossing).Count}");
+        Physics.SyncTransforms();
+        Traverse(0,"奥林匹斯连线",2,3,1,1);
+        Traverse(1,"南街至礼堂",11,6,1,1);
+        Traverse(2,"礼堂至艺廊",7,10,-1,1);
+    }
+    readonly Cable[] stockLines=new Cable[3];
+    void WakeCables(){
+        for(int j=0;j<TraversalRules67.WakeLinks.Length;j++){
+            var pair=TraversalRules67.WakeLinks[j];
+            string label=j==0?"沉船岛 · 西岸长索":"沉船岛 · 东岸长索";
+            Vector3 a0=AtGround(pair.ax,pair.az),b0=AtGround(pair.bx,pair.bz);
+            PickSpan(label,j,a0,b0,out var best,pair.rise);
+            // First take the surveyed anchors. Try nearby landings if a saved
+            // building or terrain edit changed the terrain after authoring.
+            for(int d=4;d<=12&&best==null;d+=4){
+                for(int k=0;k<8&&best==null;k++){
+                    Vector3 push=Y(k*45)*XZ(d,0);
+                    if(PickSpan(label,j,a0+push,b0,out var c)||d>0&&
+                        (PickSpan(label,j,a0,b0-push,out c)||PickSpan(label,j,a0+push,b0-push,out c)))best=c;
+                }
+            }
+            if(best!=null)ApplyStockCable(best,true);
+            else Debug.LogWarning("S67_CABLE_NO_CLEAR_SPAN "+label);
+        }
+    }
+    static bool CableFooting(Vector3 p,out Vector3 at){
+        at=p;
+        if(!InTheatre(p,false)||!TraceGround(p,out var hit,1.24f,2.2f)||hit.normal.y<.64f)return false;
+        at=hit.point+Up(.043f);
+        if(arena==0&&at.y<=WaterY+.14f)return false;
+        return !Physics.CheckCapsule(at+Up(.392f),at+Up(1.51f),.331f,Scenery,QueryTriggerInteraction.Ignore);
+    }
+    bool PickSpan(string label,int slot,Vector3 start,Vector3 end,out Cable c,float preferred=-1){
+        c=null;
+        if(!CableFooting(start,out var a)||!CableFooting(end,out var b))return false;
+        float gap=Flat(b-a).magnitude;
+        if(gap<12||gap>420||Abs(a.y-b.y)>gap*.9f)return false;
+        var pick=NewSpan(label,slot,a,b);
+        // Shaping the in-game traversal over uneven ground is visual, and
+        // gets the same obstruction test as the character capsule.
+        if(preferred>=0){
+            pick.clearance=preferred;
+            if(CableCorridorClear(pick)){c=pick;return true;}
+        }
+        for(float lift=.45f;lift<=3.51f;lift+=.75f){
+            pick.clearance=lift;
+            if(CableCorridorClear(pick)){c=pick;return true;}
+        }
+        return false;
+    }
+    bool CableCorridorClear(Cable c){
+        int count=Max(4,CeilToInt(c.run/3.4f));
+        Vector3 previous=c.Foot(0);
+        for(int i=1;i<=count;i++){
+            Vector3 next=c.Foot(i/(float)count),d=next-previous;
+            if(Physics.CapsuleCast(previous+Up(.397f),previous+Up(1.51f),.30f,d.normalized,out _,d.magnitude,Scenery,QueryTriggerInteraction.Ignore))
+                return false;
+            previous=next;
+        }
+        return true;
     }
     static void Strand(Batch b,Vector3 start,Vector3 end,float girth,int tint,float lit=1){
         var v=end-start;
@@ -166,14 +231,32 @@ public partial class Frontline
     }
 
     static Vector3 LandingEdge(Cable v,int s)=>v.head+v.look*1.75f+Vector3.Cross(Vector3.up,v.look)*(3.02f*s)+Up(.093f);
-    void Traverse(string label,int start,int finish,int side1,int side2){
-        Vector3 p=LandingEdge(cables[start],side1),q=LandingEdge(cables[finish],side2);
-        var c=new Cable{index=cables.Count,label=label,crossing=true,a=p,b=q,foot=p,head=q,look=Flat(q-p).normalized,run=(q-p).magnitude};
+    static Cable NewSpan(string label,int slot,Vector3 a,Vector3 b){
+        var c=new Cable{slot=slot,label=label,crossing=true,a=a,b=b,foot=a,head=b,look=Flat(b-a).normalized,run=(b-a).magnitude};
         c.time=.62f+c.run/23.72f;
-        var b=new Batch();int n=CeilToInt(c.run);
+        return c;
+    }
+    void ApplyStockCable(Cable stock,bool longSpan){
+        stockLines[stock.slot]=stock;
+        var edited=Applied?CableChange(profile.rules,stock.slot):null;
+        if(edited!=null){
+            if(edited.hidden)return;
+            if(TryCustomSpan(edited,out var line)){BuildSpan(line,true);return;}
+            Debug.LogWarning("S67_CABLE_EDIT_REJECT "+stock.label);
+        }
+        BuildSpan(stock,longSpan);
+    }
+    void Traverse(int slot,string label,int start,int finish,int side1,int side2){
+        var a=LandingEdge(cables[start],side1);var b=LandingEdge(cables[finish],side2);
+        ApplyStockCable(NewSpan(label,slot,a,b),false);
+    }
+    void BuildSpan(Cable c,bool longSpan){
+        var p=c.a;var q=c.b;
+        c.index=cables.Count;
+        var b=new Batch();int n=CeilToInt(c.run/(longSpan?2.1f:1));
         for(int i=0;i<n;i++){
             Vector3 a=c.GripAt(i/(float)n),e=c.GripAt((i+1)/(float)n);
-            Strand(b,a,e,.082f,i%5==1?splice:cord,.46f);
+            Strand(b,a,e,longSpan?.128f:.082f,i%5==1?splice:cord,.46f);
             Strand(b,a+Up(.143f),e+Up(.143f),.048f,winch);
             if(i%5==1)Strand(b,a,e+Up(.143f),.036f,fastener);
         }
@@ -190,7 +273,7 @@ public partial class Frontline
             }
             b.B(v.x,v.y+2.632f,v.z,.312f,.363f,.312f,lineInk);
         }
-        b.Place(label,default);
+        b.Place(c.label,default);
         AddTrolley(c);cables.Add(c);
     }
     void AddTrolley(Cable line){

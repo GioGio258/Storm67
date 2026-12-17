@@ -93,6 +93,7 @@ public partial class Frontline
             labCenter.y=Height(labCenter);labPitch=Max(49,labPitch);
             labRange=Clamp(labRange,34,90);
         }
+        if(tab==LabTab.Cable)FrameCable();
         if(tab==LabTab.Rules){
             labRange=123;labYaw=arena==0?177:32;labPitch=33;
             labCenter=arena==0?V(-58,6,169):V(98,5,40);
@@ -110,7 +111,8 @@ public partial class Frontline
             if(labVehicle)labType=(labType+vehicles.Length+step)%vehicles.Length;
             else labItem=(FirearmCount+labItem+step)%FirearmCount;
             ModelInLab();
-        }else if(lab==LabTab.Terrain)brushType=(brushType+brushNames.Length+step)%brushNames.Length;
+        }else if(lab==LabTab.Cable)FrameCable(step);
+        else if(lab==LabTab.Terrain)brushType=(brushType+brushNames.Length+step)%brushNames.Length;
         StudioMotion(0);
     }
     void FrameLot(){

@@ -170,20 +170,21 @@ public partial class Frontline
     }
     float away,edgeNotice;
     bool pilotBoundary,evacuationWarning;
-    float boundaryLimit=10,boundaryLeft;
+    float boundaryLimit=TraversalRules67.NormalBoundary,boundaryLeft;
     void BoundaryStep(float dt){
         if(!player.Live){away=0;return;}
         bool air=Seat!=null&&Seat.Air;
         if(InPlay(side,Focus,Seat)){
             if(away>1.3f)edgeNotice=Time.time+1.4f;
-            away=player.evacUntil=0;return;
+            away=player.evacUntil=0;evacuationWarning=false;return;
         }
-        pilotBoundary=air;evacuationWarning=InEvacuation(player);
+        pilotBoundary=air;
+        bool previously=evacuationWarning;
+        evacuationWarning=InEvacuation(player);
         if(!evacuationWarning)player.evacUntil=0;
-        boundaryLimit=evacuationWarning?EvacuationSeconds:10;
+        boundaryLimit=evacuationWarning?EvacuationSeconds:TraversalRules67.NormalBoundary;
         if(away==0)Sound("alarm",.56f);
-        away=evacuationWarning?Max(.001f,EvacuationSeconds-(player.evacUntil-Time.time)):away+dt;
-        boundaryLeft=evacuationWarning?Max(0,player.evacUntil-Time.time):Max(0,10-away);
+        (away,boundaryLeft)=TraversalRules67.BoundaryTime(evacuationWarning,previously,away,player.evacUntil,Time.time,dt);
         if(boundaryLeft>0)return;
         away=edgeNotice=player.evacUntil=0;
         if(Seat!=null)DetachOutside(player);

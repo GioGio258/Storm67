@@ -6,7 +6,7 @@ using static Clay;
 
 public partial class Frontline
 {
-    enum LabTab { Terrain, Structure, Zone, Item, Rules }
+    enum LabTab { Terrain, Structure, Zone, Item, Rules, Cable }
     enum LabAction { None, Lobby, ChangeMap, ChangeMode, Reset, Replace, Play }
     sealed class StudioStep {
         public string before,after;
@@ -92,6 +92,7 @@ public partial class Frontline
             for(int j=0;j<s.corners.Length;j++)PutHeight(s.corners[j],heights[j]);
             RefreshLand();
         }
+        if(lab==LabTab.Cable)FrameCable();
         currentAction=past.Count==0?firstAction:past[past.Count-1].label;
         LabInfo((forward?"已重做  /  ":"已撤销  /  ")+s.title);
     }
@@ -152,8 +153,10 @@ public partial class Frontline
             else EditRules("恢复本页",()=>{
                 if(lab==LabTab.Zone)working.zones.RemoveAll(z=>z.map==arena&&z.game==(int)mode);
                 if(lab==LabTab.Item){if(labVehicle)working.rides.Clear();else working.items.Clear();}
+                if(lab==LabTab.Cable)working.cables.RemoveAll(c=>c.map==arena&&c.game==(int)mode);
                 if(lab==LabTab.Rules)working.tickets=working.spacing=working.endurance=working.haze=100;
             });
+            if(lab==LabTab.Cable)FrameCable();
             LabInfo("本页已恢复默认    ·    可撤销");return;
         }
         if(go==LabAction.Replace){SaveDesign(true);return;}

@@ -148,7 +148,7 @@ public partial class Frontline
         return pick;
     }
     bool Board(Unit a,Rig r){
-        if(a==null||!a.Live||a.cable!=null||a.ride!=null)return false;
+        if(a==null||!a.Live||a.cable!=null||a.ride!=null||a.Submerged)return false;
         int n=FreeSeat(r,a);
         if(n<0)return false;
         if(r.team!=a.team){
@@ -158,7 +158,7 @@ public partial class Frontline
         }
         if(r.Parked)LaunchWing(r);
         a.standby=null;a.ride=r;a.seat=n;r.crew[n]=a;
-        a.go.SetActive(false);a.glide=a.swimming=false;a.speed=0;
+        a.go.SetActive(false);a.glide=a.swimming=a.surfaceGasp=false;a.speed=0;a.breath=1;
         a.target=null;a.thinkAt=0;a.planAt=0;
         if(a==player){
             examineEnd=throwEnd=knifeEnd=0;knifeSince=-1;quickSlot=-1;

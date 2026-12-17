@@ -23,9 +23,9 @@ public partial class Frontline
         BuildRoster();
         elapsed=0;initialTickets=1;order=-1;winner=-1;
         Physics.SyncTransforms();
-        WalkJump(cables.Count>0?0:SiteCount);
+        WalkJump(arena==1&&cables.Count>0?0:cables.Count+SiteCount);
     }
-    void WalkJump(int destination){
+    void WalkJump(int destination,bool farEnd=false){
         if(!walking||transition)return;
         walkIndex=(destination+WalkCount)%WalkCount;
         cableLayer=false;waypoint=null;
@@ -46,11 +46,11 @@ public partial class Frontline
         Rig vehicle=null;
         if(n<0){
             var c=cables[walkIndex];
-            walkLabel=c.label+"    /    "+(c.crossing?"楼间滑索":"升降缆绳");
-            point=c.a+Up(.031f);
-            if(!c.crossing&&SafeSpot(c.a-c.look*1.41f,out var offset)&&
+            walkLabel=c.label+"    /    "+(c.crossing?"滑索":"升降缆绳");
+            point=c.Landing(farEnd)+Up(.031f);
+            if(!farEnd&&!c.crossing&&SafeSpot(c.a-c.look*1.41f,out var offset)&&
                     CableNear(offset,out bool atTop)==c&&!atTop)point=offset;
-            toward=point+c.look*4;
+            toward=point+c.look*(farEnd?-4:4);
         }else if(n<SiteCount){
             var s=sites[n];walkLabel=Letter(n)+"   "+s.name;
             point=Landing(s.pos,side,5.25f,11.02f,false);

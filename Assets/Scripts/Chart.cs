@@ -106,12 +106,12 @@ public partial class Frontline
         float VMap(float v)=>wide?.75f+v/(CH*2):MY(v)*.5f;
         ui.Chart(x-w/2,y-h/2,w,h,U(center.x-w/(2*z)),U(center.x+w/(2*z)),VMap(center.z-h/(2*z)),VMap(center.z+h/(2*z)),C(white,mini?.925f:1));
         Box(x-w/2,y-h/2,w,1,muted,.462f);Box(x-w/2,y+h/2,w,1,muted,.462f);
-        if(!mini&&arena==1&&page==Page.Orders&&cableLayer){CableOverlay(x,y,z,w,h);return;}
+        if(!mini&&cables.Count>0&&page==Page.Orders&&cableLayer){CableOverlay(x,y,z,w,h);return;}
         bool show(Vector2 q)=>Abs(q.x-x)<w/2-5&&Abs(q.y-y)<h/2-5;
         Vector2 At(Vector3 p)=>ChartPoint(p,x,y,z,center);
         if(Seat!=null&&Seat.Air||page==Page.Deploy&&(deployCar==2||deployCar==WingIndex))AirfieldChart(x,y,z,center,w,h,mini);
         else DepotChart(x,y,z,center,w,h,mini);
-        if(arena==1&&(mini||page==Page.Orders))CableChart(x,y,z,center,w,h,mini);
+        if(cables.Count>0&&(mini||page==Page.Orders))CableChart(x,y,z,center,w,h,mini);
         foreach(var span in bridges){
             if(!span.ruin)continue;
             var mark=At(span.origin);if(!show(mark))continue;
@@ -222,16 +222,15 @@ public partial class Frontline
         Box(0,0,W,H,ink,.846f);float w=Min(W-384,(H-124)*1.25f);
         DrawMap(px,py,w,w/1.25f);
         Infrastructure(px+w*.5f+19,py-w*.4f);
-        if(arena==1)CableLegend(px+w*.5f+19,py-w*.4f+247);
+        if(cables.Count>0)CableLegend(px+w*.5f+19,py-w*.4f+247);
         ProtectionPanel(px-w*.5f-188,py-w*.4f);
         if(mapHint!=null)CaptureHint(mapHint,px-w*.5f+178,33);
         else Bold(Location+"  /  "+(walking?"自由试走":ModeName),px-w*.5f,33,24);
         if(Button(walking?"返回试走":"返回战斗","M",px+w*.5f-153,11,153,false,42))PageTo(Page.Play);
-        if(walking){
-            Bold(vr?(arena==0?"右扳机选择据点    B 返回":"右扳机选择    X 缆绳    B 返回"):arena==0?"点击据点    M 返回":cableLayer?"点击缆绳    L 返回":"点击据点    L 缆绳",px,H-31,17,teal,1);
-            return;
-        }
-        Bold(cableLayer&&arena==1?"点击缆绳    L 返回":arena==1?"点击据点    L 缆绳":"点击据点",px,H-31,17,teal,1);
+        string footer=cables.Count==0?(vr?"右扳机选择据点 · B 返回":"点击据点 · M 返回"):
+            cableLayer?(vr?"选择缆绳 · X 返回据点":"点击缆绳 · L 返回据点"):
+            (vr?"选择据点 · X 缆绳 · B 返回":"点击据点 · L 缆绳 · M 返回");
+        Bold(footer,px,H-31,17,teal,1);
     }
     void DeployMenu(){
         Box(0,0,W,H,ink,.976f);

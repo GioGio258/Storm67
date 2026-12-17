@@ -21,6 +21,7 @@ public partial class Frontline
         public List<StudioZone> zones=new List<StudioZone>();
         public List<StudioItem> items=new List<StudioItem>();
         public List<StudioRide> rides=new List<StudioRide>();
+        public List<StudioCable> cables=new List<StudioCable>();
     }
     [System.Serializable] sealed class StudioLot {
         public int map;
@@ -41,7 +42,7 @@ public partial class Frontline
     string fileProblem;
     bool Applied=>profile!=null&&profile.rules.enabled;
     bool HasOverrides(StudioRules s)=>s.tickets!=100||s.endurance!=100||s.spacing!=100||s.haze!=100||
-        s.lots.Count!=0||s.items.Count!=0||s.zones.Count!=0||s.rides.Count!=0;
+        s.lots.Count!=0||s.items.Count!=0||s.zones.Count!=0||s.rides.Count!=0||s.cables.Count!=0;
     bool ModifiedGame=>Applied&&(HasOverrides(profile.rules)||profile.parts.Count>0||profile.wake.Length>0||profile.strip.Length>0);
     float pathSpan=1,rigFactor=1,ticketFactor=1;
     short[] baseHeight;
@@ -79,6 +80,8 @@ public partial class Frontline
             !keys.Add(z.map+"_"+z.game+"_"+z.point)||z.wide<40||z.wide>200||z.deep<40||z.deep>200||
             z.level< -1||z.level>180||z.level>0&&z.level<10)return false;
         keys.Clear();
+        s.cables??=new List<StudioCable>();
+        if(!CableProfileValid(s.cables))return false;
         if(s.rides==null)s.rides=new List<StudioRide>();
         foreach(var r in s.rides)if(r==null||!r.Valid||!keys.Add(r.key.ToString()))return false;
         keys.Clear();

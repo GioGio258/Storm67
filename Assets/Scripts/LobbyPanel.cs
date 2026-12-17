@@ -60,7 +60,7 @@ public partial class Frontline
             return;
         }
         if(page==Page.Orders){
-            if(arena==1&&Key(KeyCode.L))cableLayer=!cableLayer;
+            if(cables.Count>0&&Key(KeyCode.L))cableLayer=!cableLayer;
             if(Key(KeyCode.M)||Click(1))PageTo(Page.Play);return;
         }
         if(active&&Key(KeyCode.M)){cableLayer=false;PageTo(Page.Orders);return;}
@@ -69,7 +69,7 @@ public partial class Frontline
         if(page==Page.Lobby&&Key(KeyCode.Alpha7)){EnterWalk();return;}
         if(page==Page.Lobby&&Key(KeyCode.T)){BeginSurvey(0);return;}
         if(walking){
-            if(active&&arena==1&&Key(KeyCode.L)){cableLayer=true;PageTo(Page.Orders);return;}
+            if(active&&cables.Count>0&&Key(KeyCode.L)){cableLayer=true;PageTo(Page.Orders);return;}
             if(active)WalkKeys();
             if(page==Page.Pause&&Key(KeyCode.Backspace)){WalkJump(walkIndex);return;}
             if(page==Page.Pause&&Key(KeyCode.H)){PageTo(Page.Guide);return;}

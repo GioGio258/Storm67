@@ -6,8 +6,8 @@ using static Clay;
 
 public partial class Frontline
 {
-    static readonly string[] labNames={"地形笔刷","建筑编辑","据点范围","武器参数","对局规则"};
-    static readonly string[] labHelp={"左键拖动绘制","点选场景中的建筑","点选旗标切换据点","右键旋转模型","可切换不同天气"};
+    static readonly string[] labNames={"地形笔刷","建筑编辑","据点范围","武器参数","对局规则","滑索路线"};
+    static readonly string[] labHelp={"左键拖动绘制","点选场景中的建筑","点选旗标切换据点","右键旋转模型","可切换不同天气","点击放置两端"};
     int dragField;
     const int studioInk=0x091820,studioCard=0x102630,studioLine=0x2A414B;
     bool LabButton(string text,float x,float y,float w,float h=34,bool on=false,bool main=false,bool available=true,float font=0){
@@ -170,7 +170,7 @@ public partial class Frontline
         bool activate=pendingLab==LabAction.Play;
         bool damaged=pendingLab==LabAction.Replace;
         string title=reset?"恢复本页默认值":activate?"启用当前方案并试玩":damaged?"覆盖无法读取的方案":"先保存这次修改吗？";
-        string[] pages={"这张地图的地形","这张地图的建筑和强度","当前模式的所有据点范围",labVehicle?"全部载具参数":"全部单兵武器参数","全局对局参数"};
+        string[] pages={"这张地图的地形","这张地图的建筑和强度","当前模式的所有据点范围",labVehicle?"全部载具参数":"全部单兵武器参数","全局对局参数","当前地图和模式的滑索"};
         string detail=reset?"将还原"+pages[(int)lab]+"，可在编辑器内撤销。":activate?"当前方案已关闭。试玩时将启用并保存所有修改。":
             damaged?"原文件格式异常。覆盖会用当前方案替换原文件。":"切换场景或离开后，未保存的修改会丢失。";
         Box(0,0,W,H,ink,.72f);Box(x,y,494,231,studioInk);Box(x,y,494,3,gold);
@@ -192,6 +192,7 @@ public partial class Frontline
             ConstructionInput(scene);
             if(build==BuildMode.Select)LotOutline();
         }else if(lab==LabTab.Zone)LabZones(scene);
+        else if(lab==LabTab.Cable)CableStudioInput(scene);
         if(!focusedBody)Gradient(0,76,W,108,ink,.37f,0,true);
         LabHeader();if(transition)return;
         LabNavigator();
@@ -205,6 +206,7 @@ public partial class Frontline
         if(lab==LabTab.Zone)ZoneInspector();
         if(lab==LabTab.Item){if(labVehicle)VehicleInspector();else ItemInspector();}
         if(lab==LabTab.Rules)RulesInspector();
+        if(lab==LabTab.Cable)CableInspector();
         if(LabButton("恢复本页默认值",InspectorX+22,H-132,283,34))RequestDesign(LabAction.Reset);
         LabFooter();
         if(!HeldClick(0))CompleteGesture();

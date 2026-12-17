@@ -197,11 +197,18 @@ public partial class Frontline
         if(!Reviewing){
             CablePrompts();
             if(player.cable==null){if(!InLink){DepotSigns();SupplyMarkers();PreviewArc(player);}Reticle();CoverPrompt();BadgeToast();}
+            else if(FirearmReady(player))Reticle();
         }Vital();
+        if(player.Submerged){
+            float y=H-184;
+            Box(px-137,y-18,274,34,ink,.89f);
+            Bold(player.surfaceGasp?"换气    /    自动上浮":"屏息    "+CeilToInt(player.breath*TraversalRules67.HoldingBreath)+" 秒",px,y-2,15,player.breath<.21f?coral:teal,1);
+            Box(px-137,y+16,274*player.breath,3,player.breath<.21f?coral:teal);
+        }
         float left=33,bottom=H-35;
         Box(left-3,bottom-192,226,194,ink,.73f);
         DrawMap(left+110,bottom-104,220,170,true);
-        Bold(vr?"左握把 + 扳机   地图 / 标记":walking?(arena==1?"M 地图  L 缆绳":"M 地图"):"M 地图   Q 指令",left+8,bottom-6,13,paper);
+        Bold(vr?"左握把 + 扳机   地图 / 标记":walking?(cables.Count>0?"M 地图  L 缆绳":"M 地图"):"M 地图   Q 指令",left+8,bottom-6,13,paper);
         int row=0;
         if(!(vr&&VrShift))foreach(var u in actors)if(u!=player&&u.team==side&&u.squad==player.squad){
             float y=bottom-17-row*29;row++;

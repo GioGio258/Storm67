@@ -15,9 +15,10 @@ public partial class Frontline
     }
     string GearControl(){
         var v=player;int k=v.Spell;
-        if(v.cable!=null)return "E 反向    空格 跳离";
+        if(v.cable!=null)return v.cable.line.crossing?"开火可用    E 反向    空格 跳离":"E 反向    空格 跳离";
         if(nearbyCable!=null)return nearbyCable.rider!=null?"缆绳占用":"E "+nearbyCable.Action(nearbyTop);
-        if(v.swimming)return "空格 上岸";
+        if(v.swimming)return vr?"右摇杆按下潜水    空格 上浮    仅副武器 / 刀":
+            "Ctrl 潜水    空格 上浮 / 上岸    仅副武器 / 刀";
         if(v.glide)return "WASD 滑翔    空格 降落";
         if(Reviewing)return "I 收起";
         if(k==Pads&&aiding!=null)return "左键 救援 "+aiding.call;

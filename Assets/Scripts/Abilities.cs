@@ -129,7 +129,7 @@ public partial class Frontline
         FlashAt(stand+Up(1),4.59f,0x78F7BC);
     }
     void CastPulse(Unit a,Vector3 direction){
-        if(!a.Live||a.glide||a.swimming||a.cable!=null||a.kit>=2||a.recharge>0||Time.time<a.fireAt)return;
+        if(!a.Live||a.glide||!FirearmReady(a)||a.recharge>0||Time.time<a.fireAt)return;
         if(a.Remaining<=0){Recharge(a);return;}
         int k=a.Spell;
         bool local=a==player;
@@ -151,7 +151,7 @@ public partial class Frontline
             if(kit)origin=kit.position+kit.forward*(k==4?.23f:k==3?.76f:.48f);
         }
         int c=local?lumen[k]:TintOf(a.team);
-        float range=Scope(k)?206:k==6||k==11?52:133;
+        float range=a.Submerged?16:Scope(k)?206:k==6||k==11?52:133;
         TracePulse(a,start,direction,origin,range,k,impact[k],c,null);
         if(a.Remaining==0)Recharge(a);
     }

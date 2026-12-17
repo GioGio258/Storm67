@@ -266,7 +266,7 @@ public partial class Frontline
         }
         vrSlate.localScale=V(2*halfWidth,2*halfWidth/VrAspect,1);
         ui.BindPanel(vrInk);
-        bool visible=VrWalk&&tracking.right&&!hideHud&&!player.swimming&&!player.glide&&player.cable==null&&!Reviewing&&!VrShift;
+        bool visible=VrWalk&&tracking.right&&!hideHud&&!player.glide&&FirearmReady(player)&&!Reviewing&&!VrShift;
         vrDot.gameObject.SetActive(visible);
         if(visible){
             Vector3 diff=vrImpact-vrOrigin;

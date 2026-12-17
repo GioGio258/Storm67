@@ -57,5 +57,21 @@ public partial class Frontline
         PutPlayer(p,p+Vector3.forward);yaw=0;pitch=0;testJump=true;testMove=XZ(0,1);
         yield return new WaitForSeconds(6.6f);testMove=default;testJump=false;
         Check(player.Pos.z>163&&player.Pos.y<WaterY+.16f&&player.swimming,"swam below intact deck "+player.Pos);
+        var depth=V(104,WaterY-.86f,6);
+        PutPlayer(depth,depth+Vector3.forward);testDown=true;
+        yield return new WaitForSeconds(1.55f);
+        Check(player.swimming&&player.Submerged&&Focus.y<WaterY-1.49f&&player.kit==1&&player.breath<1,"dive and sling primary");
+        int before=shots;SelectKit(player,0);
+        CastPulse(player,LookDirection);
+        Check(shots==before,"primary cannot fire underwater");
+        testFire=true;yield return new WaitForSeconds(.55f);testFire=false;
+        Check(shots>before&&player.kit==1,"underwater sidearm is usable");
+        SelectKit(player,4);Swipe(player);
+        Check(knifeEnd>Time.time,"underwater knife is usable");
+        // Exhaustion surfaces the diver even if they continue holding dive.
+        player.breath=.001f;yield return new WaitForSeconds(1.59f);
+        Check(!player.Submerged&&player.surfaceGasp&&player.breath>0,"out of breath triggers ascent");
+        testDown=false;testJump=true;yield return new WaitForSeconds(.55f);testJump=false;
+        Check(!player.Submerged,"space brings the diver to the surface");
     }
 }

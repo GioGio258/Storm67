@@ -19,7 +19,7 @@ public partial class Frontline
     int cableJourneys,botJourneys;
     Cable CableNear(Vector3 p,out bool top,float range=2.41f,bool bot=false){
         top=false;
-        if(arena!=1)return null;
+        if(cables.Count==0)return null;
         Cable result=null;
         float best=range*range;
         foreach(var c in cables){
@@ -51,6 +51,7 @@ public partial class Frontline
         u.go.transform.rotation=Quaternion.LookRotation(ride.facing);
         if(u==player){
             if(quickSlot>=0)u.kit=quickSlot;
+            if(c.crossing&&u.kit>1){u.kit=0;u.fireAt=Max(u.fireAt,Time.time+.213f);}
             examineEnd=throwEnd=knifeEnd=0;quickSlot=-1;knifeSince=-1;
             aiming=toggleDuck=false;nearby=null;nearbyCable=null;aiding=null;HelpFraction=zoom=0;
             yaw=Heading(ride.facing);pitch=top&&!c.crossing?21:c.crossing?8:-13;
@@ -114,7 +115,9 @@ public partial class Frontline
     }
     void SuspendedPose(Unit u){
         var run=u.cable;bool gliding=run.line.crossing;
-        u.mainGear.gameObject.SetActive(false);u.backupGear.gameObject.SetActive(false);
+        bool armed=gliding&&u.kit<2;
+        var weapon=armed?Presented(u):null;
+        u.mainGear.gameObject.SetActive(armed&&u.kit==0);u.backupGear.gameObject.SetActive(armed&&u.kit==1);
         var h=run.line.trolley.position;
         if(gliding)h-=Up(.38f);
         u.rig.localRotation=Quaternion.Euler(gliding?-11:-6,0,Sin(run.cursor*PI*8)*2.8f);
@@ -122,15 +125,21 @@ public partial class Frontline
         Vector3 center=u.rig.InverseTransformPoint(h);
         float swing=Sin(PI*run.cursor*4.77f);
         FindGrip(u.armL,u.handL,center-XZ(gliding?.243f:.154f,0),-1);
-        FindGrip(u.armR,u.handR,center+XZ(gliding?.243f:.154f,0),1);
+        if(armed){
+            float look=Clamp(DeltaAngle(Heading(run.facing),u.yaw),-76,76);
+            weapon.localPosition=V(.238f,1.36f,.308f);
+            weapon.localRotation=Quaternion.Euler(u.pitch+9,look,-18);
+            FindGrip(u.armR,u.handR,weapon.localPosition+weapon.localRotation*V(.022f,-.087f,-.035f),1);
+        }else FindGrip(u.armR,u.handR,center+XZ(gliding?.243f:.154f,0),1);
         u.thighL.localRotation=Quaternion.Euler(-33+12*swing,0,-5);
         u.thighR.localRotation=Quaternion.Euler(-48-13*swing,0,7);
         u.shinL.localRotation=Quaternion.Euler(55-7*swing,0,0);
         u.shinR.localRotation=Quaternion.Euler(65+9*swing,0,0);
     }
-    void ClimbingHands(){
+    void ClimbingHands(bool offHand=false){
         bool visible=active&&!third&&player.cable!=null;
-        hand.gameObject.SetActive(false);glove.SetActive(visible);hold.SetActive(visible);
+        if(!offHand){hand.gameObject.SetActive(false);hold.SetActive(visible);}
+        glove.SetActive(visible);
         if(!visible)return;
         var ride=player.cable;
         var right=Vector3.Cross(Vector3.up,ride.facing);
@@ -141,9 +150,9 @@ public partial class Frontline
         bool near=Vector3.Dot(contact-cam.transform.position,cam.transform.forward)>.095f||
             cross&&Vector3.Dot(ride.facing,cam.transform.forward)>.56f;
         if(!near||fade<.21f||(contact-player.Eye).sqrMagnitude>1.11f){
-            glove.SetActive(false);hold.SetActive(false);return;
+            glove.SetActive(false);if(!offHand)hold.SetActive(false);return;
         }
-        for(int s=-1;s<=1;s+=2){
+        for(int s=-1;s<=(offHand?-1:1);s+=2){
             var obj=(s==1?hold:glove).transform;
             obj.localScale=Vector3.one;
             // The held-gear sleeves have unequal lengths. Aim each elbow back to its shoulder.

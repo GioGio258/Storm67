@@ -172,8 +172,8 @@ public partial class Frontline
     void PoseGloves(float dt,float amount){
         if(cuff<0)return;
         if(active&&cuff!=CurrentViewItem)SetGloves();
-        if(player.cable!=null){ClimbingHands();return;}
-        bool on=active&&!third&&Seat==null&&!player.swimming&&!player.glide&&!GlassView;
+        if(player.cable!=null&&!FirearmReady(player)){ClimbingHands();return;}
+        bool on=active&&!third&&Seat==null&&(!player.swimming||WaterKit(player.kit))&&!player.glide&&!GlassView;
         if(hand.gameObject.activeSelf!=on){hand.gameObject.SetActive(on);glove.SetActive(on);hold.SetActive(on);}
         if(!on)return;
         float start=throwEnd>Time.time?0:Clamp01(1-(Time.time-equipTime)*4.57f);
@@ -195,6 +195,7 @@ public partial class Frontline
         if(cuff==Satchel)rest=V(.119f,-.231f,.516f);
         if(cuff==Pads)rest=V(.116f,-.174f,.463f);
         if(cuff==Rocket||cuff==1)rest=V(.201f,-.201f,.465f);
+        if(player.swimming)rest+=V(.027f,-.034f,.047f);
         var aim=V(0,cuff==4?-.092f:cuff==11?-.117f:-.155f,cuff==4?.299f:.323f);
         float hop=Clamp(player.vy*.0023f,-.027f,.022f)*f;
         Vector3 sway=V(swing*.025f+leanLead*.0024f*f,bob*.013f+breath-hop,.009f*bob);
@@ -220,6 +221,7 @@ public partial class Frontline
         if(spark)spark.localScale=Vector3.one*(1+2.85f*blow);
         if(vr)PicoHand(cycling,start,kick);
         Grasp(cuff,cycling);
+        if(player.cable!=null&&player.recharge<=0)ClimbingHands(true);
     }
     static void FindGrip(Transform arm,Transform fore,Vector3 target,int side){
         // Two-bone pose in the body frame. Keep the elbow on the character's own side.

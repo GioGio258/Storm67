@@ -23,7 +23,7 @@ public partial class Frontline
         if(Reviewing)Sound("equip",.42f);
     }
     void Swipe(Unit a){
-        if(a.ride!=null||a.swimming||a.glide||Time.time<swipeAt||!a.Live)return;
+        if(a.ride!=null||a.cable!=null||a.glide||Time.time<swipeAt||!a.Live)return;
         swipeAt=Time.time+.539f;knifeEnd=Time.time+.401f;
         a.fireAt=knifeEnd;a.invulnerable=0;a.recharge=0;examineEnd=throwEnd=0;
         var p=a.Eye;var d=LookDirection;
@@ -65,8 +65,20 @@ public partial class Frontline
         At("help",b.Pos,.76f);
     }
     void PersonalControls(Unit a,float dt){
-        if(a.swimming||a.glide){
+        if(a.glide){
             examineEnd=0;aiding=null;HelpFraction=0;knifeSince=-1;
+            return;
+        }
+        if(a.swimming){
+            examineEnd=throwEnd=0;aiding=null;HelpFraction=0;
+            if(!WaterKit(a.kit))SelectKit(a,1);
+            if(Key(KeyCode.Alpha2)){quickSlot=-1;knifeSince=-1;SelectKit(a,1);}
+            KnifeKey(a,Key(KeyCode.F),Held(KeyCode.F));
+            if(Key(KeyCode.R)&&a.kit==1)Recharge(a);
+            if(Firing&&knifeSince<0){
+                if(a.kit==1)CastPulse(a,LookDirection);
+                else if(a.kit==4)Swipe(a);
+            }
             return;
         }
         KnifeKey(a,Key(KeyCode.F),Held(KeyCode.F));

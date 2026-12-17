@@ -129,7 +129,7 @@ public partial class Frontline
         bool active=playing&&(Wet(p)||!Land(p+XZ(8,0))||!Land(p-XZ(8,0))||!Land(p+XZ(0,8))||!Land(p-XZ(0,8)))&&p.y<14;
         if(active!=closeSea.gameObject.activeSelf)closeSea.gameObject.SetActive(active);
         if(active)closeSea.position=V(Round(p.x),WaterY,Round(p.z));
-        if(Time.time>wake&&active&&player!=null&&player.Live&&(player.swimming||Seat!=null&&Seat.Boat)&&player.speed>1){
+        if(Time.time>wake&&active&&player!=null&&player.Live&&(player.swimming&&!player.Submerged||Seat!=null&&Seat.Boat)&&player.speed>1){
             wake=Time.time+.083f;bool riding=Seat!=null;
             Vector3 dir=Y(riding?Seat.yaw:yaw)*Vector3.forward;
             var stern=Flat(p-dir*(riding?2.48f:.27f))+Up(WaterY);

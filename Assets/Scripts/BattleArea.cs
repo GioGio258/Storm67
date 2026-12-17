@@ -22,7 +22,7 @@ public partial class Frontline
     FrontPlan liveFront;
     Vector3[] fieldBase=>liveFront.bases;
     byte[] groundMask=>liveFront?.mask;
-    const float EvacuationSeconds=30;
+    const float EvacuationSeconds=TraversalRules67.Evacuation;
     bool frontsReady;
     int frontRevision,botRecalls;
     // Approach groups follow the coast clockwise, then the boulevard uphill.
@@ -104,7 +104,7 @@ public partial class Frontline
                 byte open=f.mask[i];
                 byte joined=i<NX||i>=Area-NX?(byte)0:(byte)(f.mask[i-1+(i%NX==0?1:0)]&
                     f.mask[i+1-(i%NX==NX-1?1:0)]&f.mask[i-NX]&f.mask[i+NX]);
-                pixels[i]=new Color32(TintZone(open,joined,1),TintZone(open,joined,2),0,255);
+                pixels[i]=new Color32(TraversalRules67.TintZone(open,joined,1),TraversalRules67.TintZone(open,joined,2),0,255);
             }
             f.chart=new Texture2D(NX,NZ,TextureFormat.RGBA32,false,true){
                 name="防区 "+(phase+1),filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp
@@ -115,8 +115,6 @@ public partial class Frontline
         }
         MoveFront();
     }
-    static byte TintZone(int open,int joined,int bit)=>(open&bit)==0?(byte)0:
-        (joined&bit)==0?(byte)96:open==3?(byte)255:(byte)176;
     void MoveFront(){
         if(!Assault||fronts==null)return;
         liveFront=fronts[stage];

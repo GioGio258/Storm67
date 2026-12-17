@@ -50,6 +50,9 @@ public partial class Frontline
     static int ItemFor(int role,int primary,int slot)=>slot==0?primary:slot==1?4:slot==2?slot3[role]:slot==3?slot4[role]:Knife;
     static bool Compact(int key)=>key==4||key>=Stim&&key!=Rocket;
     static bool Scope(int key)=>key==3||key==7;
+    static bool WaterKit(int slot)=>TraversalRules67.WaterKit(slot);
+    static bool FirearmReady(Unit a)=>TraversalRules67.CanUseFirearm(a.kit,a.swimming,a.cable!=null,
+        a.cable!=null&&a.cable.line.crossing,a.cable!=null&&a.cable.joining);
     static string PrimaryName(int role)=>marks[picks[role]];
     static int MainChoice(int role,int delta){
         int i=System.Array.IndexOf(choices,picks[role]);

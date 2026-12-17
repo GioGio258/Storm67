@@ -6,11 +6,30 @@ using static Clay;
 
 public partial class Frontline
 {
+    IEnumerator IslandRopesTrial(){
+        foreach(var line in cables){
+            Check(line.crossing&&line.run>120&&Land(line.a)&&Land(line.b),"long safe island link "+line.label);
+            foreach(bool backwards in new[]{false,true}){
+                var p=line.Landing(backwards);var q=line.Landing(!backwards);
+                yield return Dress(0,p+Up(.035f),Vector3.Lerp(p,q,.04f)+Up(1.6f));
+                int before=shots,trips=cableJourneys;
+                Check(CableNear(Focus,out bool top)==line&&top==backwards,"found island rope end");
+                Check(StartCable(player,line,backwards),"grab island rope");
+                testFire=true;yield return new WaitForSeconds(1.4f);testFire=false;
+                Check(shots>before,"firearm works while sliding");
+                float until=Time.time+line.time*1.7f;
+                while(player.cable!=null&&Time.time<until)yield return null;
+                Check(player.cable==null&&cableJourneys==trips+1&&Vector3.Distance(Focus,q)<.85f,
+                    "finished island route each way "+line.label);
+                if(player.cable!=null)StopCable(player);
+            }
+        }
+    }
     IEnumerator CableTrial(){
         Time.captureDeltaTime=1f/(Command("-coarsetick")?21:Command("-fasttick")?60:32);
         QuietTest();
-        Check(arena==1?cables.Count==15:cables.Count==0,"cable network belongs only to the city");
-        if(arena!=1)yield break;
+        Check(cables.Count==(arena==1?15:2),"stock route count by map");
+        if(arena==0){yield return IslandRopesTrial();yield break;}
         bool photos=!Command("-quick");
         bool verbose=Command("-verbose");
         var first=cables[0];
@@ -89,7 +108,8 @@ public partial class Frontline
                 var error=(Focus-goal).magnitude;
                 Check(error<.49f&&TraceGround(Focus,out _,.15f,.19f)&&!Physics.CheckCapsule(Focus+Up(.46f),Focus+Up(1.492f),.294f,Scenery),
                     "solid landing "+c.index+"/"+trip+" error="+error+" at="+Focus);
-                Check(large<=Time.captureDeltaTime*33.8f+.13f&&player.Remaining==stock,"continuous travel and holster "+c.index+"/"+trip+" peak="+large);
+                Check(large<=Time.captureDeltaTime*33.8f+.13f,"continuous travel "+c.index+"/"+trip+" peak="+large);
+                if(!c.crossing)Check(player.Remaining==stock,"vertical lift remains holstered "+c.index+"/"+trip);
                 if(c.drain){
                     Check(rode&&!scored,"suspended rider excluded from capture "+c.index+"/"+trip);
                     bool valid=top&&InFootprint(post,Focus)&&Abs(Focus.y-post.pos.y)<=FloorTolerance;

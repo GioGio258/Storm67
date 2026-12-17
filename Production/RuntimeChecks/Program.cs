@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
-static class Program
+static partial class Program
 {
     const int Infinity = 1 << 27, Width = 305, Height = 239, Area = Width * Height;
     static readonly int[] Directions = { 1, -1, Width, -Width, Width+1, Width-1, 1-Width, -1-Width };
@@ -77,6 +77,7 @@ static class Program
             cursor = 12;
             var heights = new short[cells];
             reader.Heights(heights);
+            var ropes=arena==0&&!vr?new IslandSweep(heights):null;
             Bytes(MemoryMarshal.AsBytes(heights.AsSpan()));
             Bytes(reader.Block(cells * 3));
             Bytes(reader.Block(cells));
@@ -109,6 +110,7 @@ static class Program
                 if (tile.solid > 0)
                 {
                     var contactData = reader.Contacts(tile.solid);
+                    ropes?.Observe(tile,contactData);
                     Bytes(contactData.AsSpan(0, tile.solid * 8));
                     for (int k = 3; k < tile.solid * 8; k += 8)
                         Require(contactData[k] < 6, "unexpected collision direction");
@@ -118,6 +120,7 @@ static class Program
             }
             Require(Int() == -1, "map terminator");
             var shoulders = reader.Finish();
+            ropes?.CheckRoutes();
             Require(Int() == shoulders.Length, "shoulder data length");
             Bytes(shoulders);
             Require(cursor == raw.Length && input.Position == input.Length, "unread map data");
@@ -292,6 +295,7 @@ static class Program
     {
         string folder = args.Length > 0 ? args[0] : Path.Combine("Assets", "StreamingAssets");
         Glyphs();
+        Transit();
         CorruptInput();
         PageBoundaries();
         Paths();

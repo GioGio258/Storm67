@@ -24,9 +24,9 @@ public partial class Frontline
         var tag=SectorKey+"Walk"+(Assault?"Break":"");
         yield return Snap(tag+"Start");
         if(WreckFlag>=0){
-            Check(Seat!=null&&walkIndex==SiteCount,"Wake starts in a vehicle");
+            Check(Seat!=null&&walkIndex==cables.Count+SiteCount,"Wake starts in a vehicle");
             WalkJump(walkIndex-1);yield return new WaitForSeconds(.45f);
-            Check(active&&Seat==null&&walkIndex==WreckFlag&&InFlag(sites[WreckFlag],Focus)&&
+            Check(active&&Seat==null&&walkIndex==cables.Count+WreckFlag&&InFlag(sites[WreckFlag],Focus)&&
                   !player.swimming&&walkLabel.StartsWith("E "),"one step left to E");
             yield return Snap(tag+"Wreck");
         }
