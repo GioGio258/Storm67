@@ -30,7 +30,7 @@ public partial class Frontline
         public bool serviced;
         public bool reserved,blocked,automatic;
         public float hp,max,height,length,width,respawn,yaw,homeYaw,roll,bank,motor,sway,sensor,up,phase,shunt,aim,tilt;
-        public float nextSmokeAt,freeLift;
+        public float nextSmokeAt,freeLift,catapult;
         public float speed,yVel,shotAt,load,gas,wheel,trim,cooldown,heat,reverse,ram,fx,lastHit=-20,repairAt,turnSpeed,unmanned;
         public Vector3 pos,v,pad,actual,forward,swept;
         public float crackle,probeAt;
@@ -40,7 +40,8 @@ public partial class Frontline
         public Vector3 motionStart,shove;
         public Quaternion motionRotation;
         public float kick,impactAt;
-        public AudioSource sound;
+        public AudioSource sound,driveSound;
+        public float reloadNoise;
         public float spotted,crewReady;
         public int homeTeam;
         public Transform crown,lattice,tail,gunner;
@@ -113,7 +114,7 @@ public partial class Frontline
         // Keep the original twenty berth indices stable for the water and route graphs.
         for(int t=0;t<2;t++)for(int k=0;k<2;k++){
             var start=WingSpawn(t,k==1);
-            NewRig(WingIndex,t,start,Heading(Flat(SiteAt(Middle(t))-start)),k==1,k==0);
+            NewRig(WingIndex,t,start,Naval?fleetDecks[t].yaw:Heading(Flat(SiteAt(Middle(t))-start)),k==1,k==0);
         }
     }
     Rig Available(int type,int t){
@@ -157,6 +158,7 @@ public partial class Frontline
             r.source=r.go.GetComponent<MeshFilter>().sharedMesh;
         }
         if(r.Parked)LaunchWing(r);
+        if(n==0&&r.Empty)At(EngineID(r)+"Start",r.pos,.52f);
         a.standby=null;a.ride=r;a.seat=n;r.crew[n]=a;
         a.go.SetActive(false);a.glide=a.swimming=a.surfaceGasp=false;a.speed=0;a.breath=1;
         a.target=null;a.thinkAt=0;a.planAt=0;
@@ -280,7 +282,7 @@ public partial class Frontline
         }
         r.crewReady=Time.time+CrewDelay;ResetBays(r);r.spotted=0;r.shotAt=r.load=r.deepUntil=r.wadeUntil=r.supply=0;
         r.blocked=false;r.hp=r.max;r.pos=r.pad;r.yaw=r.homeYaw;
-        r.freeLift=r.speed=r.yVel=r.bank=r.roll=r.heat=r.cooldown=r.motor=r.shunt=r.reverse=r.unmanned=0;r.v=Vector3.zero;r.slip=r.steerAngle=r.currentTilt=r.turnSpeed=0;r.route=0;
+        r.reloadNoise=r.catapult=r.freeLift=r.speed=r.yVel=r.bank=r.roll=r.heat=r.cooldown=r.motor=r.shunt=r.reverse=r.unmanned=0;r.v=Vector3.zero;r.slip=r.steerAngle=r.currentTilt=r.turnSpeed=0;r.route=0;
         ResetImpact(r);
         r.go.transform.SetPositionAndRotation(r.pos,Y(r.yaw));r.go.SetActive(!r.Wing);RestorePanels(r);
         r.motionRotation=Y(r.yaw);r.motionStart=r.pos;

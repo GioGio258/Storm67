@@ -94,7 +94,7 @@ public partial class Frontline
         if(!active)yield break;
         PageTo(Page.Orders);int goal=1;
         float w=Min(W-384,(H-124)*1.25f);
-        var point=ChartPoint(sites[goal].pos,px,py,w/640f,default);
+        var point=ChartPoint(sites[goal].pos,px,py,OverviewZoom(w,w/1.25f),ChartCenter);
         yield return Tap(point.x,point.y);
         Check(page==Page.Play&&order==goal,"click tactical order");
         if(!active)yield break;

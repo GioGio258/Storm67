@@ -248,7 +248,9 @@ public partial class Frontline
         float phase=Random.Range(0f,360f);
         for(int j=0;j<42;j++){
             var raw=center+Y(phase+j*137.5f)*XZ(Lerp(near,far,j/42f),0);
-            if(Abs(raw.x)>limitX-1||Abs(raw.z)>limitZ-1)continue;
+            if(Offshore(center)){
+                if(AtSea(raw.x,raw.z)<0)continue;
+            }else if(Abs(raw.x)>limitX-1||Abs(raw.z)>limitZ-1)continue;
             raw.y=Height(raw);
             if(!SafeSpot(raw,out var p))continue;
             float score=86-j;
@@ -261,6 +263,6 @@ public partial class Frontline
             if(score>62)break;
         }
         if(top> -1e8f)return best;
-        return spot[Nearest(center,false,12)]+Up(.1f);
+        return Offshore(center)?center:spot[Nearest(center,false,12)]+Up(.1f);
     }
 }

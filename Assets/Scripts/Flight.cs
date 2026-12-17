@@ -9,6 +9,7 @@ public partial class Frontline
     // Initial fixed-wing berth. Later breakthrough phases may update the reserve pad.
     // Parked craft have no visible mesh, minimap marker or collision until deployed.
     Vector3 WingSpawn(int t,bool bot){
+        if(Naval)return fleetDecks[t].At(bot?-6.25f:6.25f,-22,1.05f);
         Vector3 home=InitialHQ(t),inbound=Flat(InitialHQ(1-t)-home).normalized;
         Vector3 entry=home-inbound*11+Y(90)*inbound*(bot?-16:16);
         entry.y=Max(home.y+58,arena==0?68:102)+(bot?27:0);
@@ -16,7 +17,8 @@ public partial class Frontline
     }
     void LaunchWing(Rig r){
         r.go.SetActive(true);
-        r.speed=42;r.yVel=0;r.forward=Y(r.yaw)*Vector3.forward;
+        r.catapult=Naval?2.5f:0;
+        r.speed=Naval?11:42;r.yVel=0;r.forward=Y(r.yaw)*Vector3.forward;
         r.v=r.forward*r.speed;
         r.bank=r.roll=r.turnSpeed=r.unmanned=0;
         ResetImpact(r);
@@ -45,6 +47,17 @@ public partial class Frontline
         var old=r.pos;
         float target=boost&&gas>=0?throttle[r.type]*1.24f:gas<0?Lerp(43,26,-gas):Lerp(43,throttle[r.type],gas);
         r.speed=MoveTowards(r.speed,target,dt*(r.speed>target?32:23));
+        if(r.catapult>0&&!r.Empty){
+            // Launch along the actual runway before the pilot can bank into the island tower.
+            float u=2.5f-r.catapult;
+            r.catapult=Max(0,r.catapult-dt);
+            r.speed=Min(55,11+u*33);r.yaw=r.homeYaw;
+            r.yVel=SmoothStep(0,21,InverseLerp(.61f,1.47f,u));
+            r.forward=Y(r.yaw)*Vector3.forward;r.v=r.forward*r.speed+Up(r.yVel);
+            r.pos+=r.v*dt;r.bank=-Atan2(r.yVel,r.speed)*Rad2Deg;
+            r.go.transform.SetPositionAndRotation(r.pos,Quaternion.Euler(r.bank,r.yaw,0));
+            if(local){yaw=r.yaw;pitch=4;}return;
+        }
         float rate=Lerp(104,62,InverseLerp(26,79,r.speed));
         if(local){
             if(Click(2)){if(ScanView(r))r.bay.scan=Vector2.zero;else{yaw=r.yaw;pitch=4;}}

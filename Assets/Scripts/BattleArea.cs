@@ -8,7 +8,7 @@ public partial class Frontline
 {
     // Navigation retains the complete map. A separate team mask determines
     // where infantry and armour may deploy and remain during a breakthrough.
-    const float SeaMaxX=488,SeaMaxZ=416;
+    const float SeaMaxX=888,SeaMaxZ=819;
     const float BaseRadius=42,RearRadius=25;
     sealed class FrontPlan {
         public readonly Vector3[] bases=new Vector3[2],approach=new Vector3[4],flags=new Vector3[2];
@@ -90,7 +90,7 @@ public partial class Frontline
             var f=fronts[phase]=new FrontPlan{first=phase*2};
             for(int t=0;t<2;t++){
                 bool home=t==0?phase==0:phase==SectorTotal-1;
-                f.bases[t]=home?InitialHQ(t):DryMuster(muster[arena][f.first+t],t,f.first);
+                f.bases[t]=home?ShoreHQ(t):DryMuster(muster[arena][f.first+t],t,f.first);
                 for(int i=0;i<2;i++)f.approach[t*2+i]=Entry(f.first+i,t);
                 f.flags[t]=SiteAt(f.first+t);
                 yield return null;
@@ -129,6 +129,8 @@ public partial class Frontline
         if(fronts!=null)foreach(var plan in fronts)if(plan?.chart)Destroy(plan.chart);
     }
     bool GroundZone(int team,Vector3 p){
+        if(Naval&&p.y> -47&&p.y<247&&(Offshore(p)||Assault&&frontsReady&&SeaCorridor(p,team)))
+            return SeaCorridor(p,team);
         if(!InTheatre(p,false))return false;
         return !Assault||!frontsReady||walking||(groundMask[Cell(p)]&(1<<team))!=0;
     }

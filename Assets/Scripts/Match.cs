@@ -148,11 +148,13 @@ public partial class Frontline
             if(dist<best){best=dist;deployId=i;}
         }
         SelectFront();
+        if(NavalHome(side)&&player.lives==0)deployId=-1;
         PageTo(Page.Deploy);
     }
     void PutPlayer(Vector3 p,Vector3 toward){
         // Boundary time belongs to a continuous trip outside the front.
         // A fresh deployment must not inherit the previous life’s countdown.
+        if(Offshore(p)&&Naval&&AtSea(p.x,p.z)==side)toward=launches[side*2+(p.x>HQ(side).x?0:1)].a;
         away=edgeNotice=0;pilotBoundary=false;
         nearbyCable=null;player.role=selected;Spawn(player,p);
         yaw=Heading(toward-p);pitch=2.2f;
@@ -160,7 +162,8 @@ public partial class Frontline
         SetGloves();PageTo(Page.Play);
         hurt=0;shake=0;cutExpires=0;toggleDuck=false;HelpFraction=0;nearby=null;
         if(!exam&&!walking)SaveSettings();
-        if(player.lives==1)Notify(Assault?(side==0?"突破防线，夺取高亮区域":"守住高亮区域，消耗对方增援"):"控制多数据点，耗尽对方增援",4.4f);
+        if(Offshore(p)&&deployCar<0)Notify("航母出发    靠近橙色滑索按 E，在平台换乘第二段上岸",6);
+        else if(player.lives==1)Notify(Assault?(side==0?"突破防线，夺取高亮区域":"守住高亮区域，消耗对方增援"):"控制多数据点，耗尽对方增援",4.4f);
     }
     Unit SquadAnchor(){
         Unit pick=null;float best=1e6f;

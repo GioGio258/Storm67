@@ -281,7 +281,7 @@ public partial class Frontline
 #if STORM_PCVR
         Text(pcSim?"版本   0.11.0     /     电脑模拟":"版本   0.11.0     /     WINDOWS   ×64     /     OPENXR",x,H-43,13,muted,true);
 #else
-        Text(vr?"版本   0.11.0     /     PICO   4   ULTRA":"版本   0.11.0     /     WINDOWS   ×64",x,H-43,13,muted,true);
+        Text(vr?"版本   0.11.0     /     PICO   4   ULTRA":"版本   0.12.0     /     WINDOWS   ×64",x,H-43,13,muted,true);
 #endif
         Text(vr?"指向选择":"1 – 4   切换",W-87,H-123,14,muted,true,2);
     }

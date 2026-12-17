@@ -39,13 +39,13 @@ public partial class Frontline
             bool pinned=c==waypoint;
             int color=pinned?gold:c.rider!=null?muted:transit;
             var a=ChartPoint(c.a,x,y,zoom,center);var b=ChartPoint(c.b,x,y,zoom,center);
-            if(c.crossing&&(mini||pinned)){
+            if(c.crossing&&(mini||pinned||c.slot<0)){
                 var from=a;var to=b;
                 if(ClipCable(ref from,ref to,x,y,w,h)){
                     Line(from.x,from.y,to.x,to.y,mini?1.64f:2,hoist,pinned?1:.62f);
                 }
             }
-            if(!mini&&!pinned)continue;
+            if(!mini&&!pinned&&c.slot>=0)continue;
             if(InChart(a,x,y,w,h,9)){
                 if(pinned)Ring(a.x,a.y,12,1.91f,gold);
                 CableIcon(a,color,mini?5.36f:8.51f);
@@ -105,10 +105,10 @@ public partial class Frontline
         chartLimit=new Rect(x-w*.5f+6,y-h*.5f+6,w-12,h-12);
         textExclusions.Clear();
         foreach(var c in cables){
-            var a=ChartPoint(c.a,x,y,zoom,default);
+            var a=ChartPoint(c.a,x,y,zoom,ChartCenter);
             ReserveLabel(a,19,21);
             if(c.crossing){
-                var b=ChartPoint(c.b,x,y,zoom,default);
+                var b=ChartPoint(c.b,x,y,zoom,ChartCenter);
                 ReserveLabel(b,19,21);
                 var t=a;var u=b;
                 if(ClipCable(ref t,ref u,x,y,w,h)){
@@ -118,20 +118,20 @@ public partial class Frontline
             }
         }
         foreach(var s in sites)if(!s.closed){
-            var p=ChartPoint(s.pos,x,y,zoom,default);
+            var p=ChartPoint(s.pos,x,y,zoom,ChartCenter);
             Diamond(p.x,p.y,10,TintOf(s.owner));Bold(Letter(s.id),p.x,p.y,11,ink,1);
             ReserveLabel(p,21,21);
         }
-        var mark=ChartPoint(Focus,x,y,zoom,default);Tri(mark.x,mark.y,8.66f,yaw,gold);
+        var mark=ChartPoint(Focus,x,y,zoom,ChartCenter);Tri(mark.x,mark.y,8.66f,yaw,gold);
         foreach(var c in cables){
-            var p=ChartPoint(c.a,x,y,zoom,default);
-            var end=ChartPoint(c.b,x,y,zoom,default);
+            var p=ChartPoint(c.a,x,y,zoom,ChartCenter);
+            var end=ChartPoint(c.b,x,y,zoom,ChartCenter);
             bool top=c.crossing&&Over(end.x-9,end.y-9,18,18);
             bool atStart=Over(p.x-9,p.y-9,18,18);
-            var q=FindLabel(p,c.crossing?143:111,25,false);
+            var q=FindLabel(p,c.slot<0&&c.crossing?173:c.crossing?143:111,25,false);
             // Labels never change hit area when selection changes.
             cableButtons[c.index]=q;
-            float half=c.crossing?71:55;
+            float half=c.slot<0&&c.crossing?86:c.crossing?71:55;
             bool hot=atStart||top||Over(q.x-half,q.y-12,half*2,24);
             bool on=c==waypoint||hot;
             int accent=on?gold:c.crossing?hoist:teal;

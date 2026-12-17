@@ -180,7 +180,7 @@ public partial class Frontline
         if(!first||closing<2.83f||Time.time<a.impactAt||Time.time<b.impactAt)return;
         trafficHits++;a.impactAt=b.impactAt=Time.time+.325f;
         if((Focus-contact).sqrMagnitude<89*89){
-            At("land",contact,.65f);
+            At(fx.ContainsKey("hullHit")?"hullHit":"land",contact,.65f);
             Burst(contact,C(0xFFD393),Min(18,CeilToInt(closing)),4.03f,.034f,.109f);
             if(Seat==a||Seat==b)Jolt(contact,Clamp(closing*.011f,.073f,.312f));
         }

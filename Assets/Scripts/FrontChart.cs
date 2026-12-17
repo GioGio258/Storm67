@@ -9,10 +9,11 @@ public partial class Frontline
     bool WideChart=>Seat!=null&&(Seat.Air||Seat.Boat)||page==Page.Deploy&&deployCar>=2;
     void BuildOuterChart(){
         // The lower half keeps the detailed 2 px/m infantry chart. The upper
-        // atlas covers the entire sea and both original airfields at 1 px/m.
+        // atlas uses 2 m per pixel offshore at Wake, 1 m per pixel in Vegas.
         var outer=new Color32[CW*CH];
         for(int y=0;y<CH;y++)for(int x=0;x<CW;x++){
-            int dx=x-CW/2,dz=y-CH/2;
+            int scale=arena==0?2:1;
+            int dx=(x-CW/2)*scale,dz=(y-CH/2)*scale;
             int i=CW/2+2*dx,j=CH/2+2*dz;
             if(i>=0&&i<CW&&j>=0&&j<CH)outer[x+y*CW]=chartBase[i+j*CW];
             else{
@@ -21,6 +22,12 @@ public partial class Frontline
                 if(dx%56==0||dz%56==0)c=land?0x3D585B:0x19394B;
                 outer[x+y*CW]=C(c);
             }
+        }
+        if(Naval)foreach(var deck in fleetDecks){
+            int x0=RoundToInt(deck.origin.x*.5f)+CW/2,z0=RoundToInt(deck.origin.z*.5f)+CH/2;
+            int r=CeilToInt(deck.radius*.5f);
+            for(int z=z0-r;z<=z0+r;z++)for(int x=x0-r;x<=x0+r;x++)
+                if(deck.Contains((x-CW/2)*2,(z-CH/2)*2))outer[x+z*CW]=C(0x9BAFBA);
         }
         ui.map.SetPixels32(0,CH,CW,CH,outer);
     }
@@ -31,10 +38,10 @@ public partial class Frontline
         ui.frontScale=new Vector4(limitX,limitZ,CW,CH);
     }
     void AirfieldChart(float x,float y,float z,Vector3 center,float width,float height,bool mini){
-        var area=ChartPoint(InitialHQ(side),x,y,z,center);
+        var area=ChartPoint(AirCenter(side),x,y,z,center);
         float dx=area.x-x,dy=area.y-y;
         float s=Min(1,Min((width/2-14)/Max(1,Abs(dx)),(height/2-14)/Max(1,Abs(dy))));
-        float radius=z*AirServiceRadius;
+        float radius=z*AirRange(side);
         // Draw the visible arcs even when the enlarged circle extends beyond the minimap.
         float wx=width*.5f-2,wy=height*.5f-2;
         if(Abs(dx)<wx+radius&&Abs(dy)<wy+radius){
@@ -51,7 +58,7 @@ public partial class Frontline
         if(s>=1){
             if(!mini){
                 float label=area.y+(dy>0?-33:33);
-                Box(area.x-58,label-10,116,20,ink,.9f);Bold("空勤补给   92 m",area.x,label,13,blue,1);
+                Box(area.x-58,label-10,116,20,ink,.9f);Bold("空勤补给   "+RoundToInt(AirRange(side))+" m",area.x,label,13,blue,1);
             }
             if(mini){Diamond(area.x,area.y,9,ink);Cross(area.x,area.y,6,blue);}
         }else if(mini){
@@ -61,7 +68,7 @@ public partial class Frontline
     }
     void AirfieldHUD(){
         if(Seat==null||!Seat.Air||InLink)return;
-        var delta=Flat(InitialHQ(side)-Focus);
+        var delta=Flat(AirCenter(side)-Focus);
         // The return arrow uses the aircraft heading, including when the camera looks down.
         float angle=DeltaAngle(Seat.Wing?Seat.yaw:Heading(cam.transform.forward),Heading(delta));
         int d=RoundToInt(delta.magnitude);

@@ -306,7 +306,7 @@ public partial class Frontline
             a.jolt=MoveTowards(a.jolt,0,dt*11);
             if(a.recharge>0&&Time.time>=a.recharge){
                 FinishCycle(a);
-                if(a==player)Sound("ready",.383f);
+                if(a==player)Sound(a.Spell<boltClips.Length&&a.Spell>=0?boltClips[a.Spell]??"ready":"ready",.383f);
                 if(a==player)Sound("equip",.44f);
             }
         }

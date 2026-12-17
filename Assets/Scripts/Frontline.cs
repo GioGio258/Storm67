@@ -134,9 +134,10 @@ public partial class Frontline : MonoBehaviour
         Daylight();EffectsSetup();SetupFx();progress=.094f;yield return null;
         yield return LoadSector();
         if(sectorProblem!=null)yield break;
-        BuildOutposts();LoadParts();ReadStudioLots();BuildServices();Physics.SyncTransforms();BuildCables();Physics.SyncTransforms();TerrainDecor();
+        yield return BuildCarriers();
+        BuildOutposts();LoadParts();ReadStudioLots();BuildServices();Physics.SyncTransforms();if(arena==1)BuildCables();Physics.SyncTransforms();TerrainDecor();
         progress=.45f;yield return null;
-        SetupSites();SeaSetup();Physics.SyncTransforms();progress=.55f;yield return null;
+        SetupSites();SeaSetup();Physics.SyncTransforms();if(Naval){BuildCables();Physics.SyncTransforms();}progress=.55f;yield return null;
         yield return BakeNavigation();
         yield return PrepareFronts();
         yield return PrepareCableNavigation();

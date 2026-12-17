@@ -93,6 +93,7 @@ public partial class Frontline
             if(Time.realtimeSinceStartup>=until){yield return null;until=Time.realtimeSinceStartup+.0035f;}
         }
         if(exam)Debug.Log($"S67_SOUND redesigned={clips} foley={synth.HasFoley} rate={Rate}");
+        yield return RecordedAudio();
         MotorLibrary();
         airSound=Loop(fx["wind"]);
         var random=new System.Random(716);

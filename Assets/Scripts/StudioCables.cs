@@ -37,7 +37,19 @@ public partial class Frontline
         stockLines[id]?.label??"楼间滑索 "+(id+1):
         "自定义滑索 "+(id-StockCableSlots+1);
     bool TryCustomSpan(StudioCable route,out Cable line){
-        if(!PickSpan(CableName(route.id),route.id,route.A,route.B,out line))return false;
+        string label=CableName(route.id);
+        if(!PickSpan(label,route.id,route.A,route.B,out line)){
+            if(!Naval||Distance(route.A,route.B)<60)return false;
+            // Newly placed structures can block a saved landing. Resolve the
+            // nearest clear approach on the same level without changing the save.
+            for(int ring=1;ring<=4&&line==null;ring++)
+            for(int i=0;i<12&&line==null;i++){
+                var offset=Y(i*30)*XZ(0,ring*.92f);
+                if(PickSpan(label,route.id,route.A+offset,route.B,out line)||
+                    PickSpan(label,route.id,route.A,route.B+offset,out line))break;
+            }
+            if(line==null)return false;
+        }
         line.authored=true;return true;
     }
     int labCable,labCablePick;

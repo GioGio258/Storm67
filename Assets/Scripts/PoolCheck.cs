@@ -21,11 +21,11 @@ public partial class Frontline
             }
             foreach(var r in fleet)if(r.team==t){
                 if(r.Air){
-                    Check(stage==0?Distance(r.pad,InitialHQ(t))<AirServiceRadius:
+                    Check(Naval?AtSea(r.pad.x,r.pad.z)==t:stage==0?Distance(r.pad,InitialHQ(t))<AirServiceRadius:
                         InTheatre(r.pad,true)&&Flat(r.pad-HQ(t)).sqrMagnitude<42*42,"safe air reserve "+r.id);
                     Check(InPlay(t,HQ(1-t),r)&&InPlay(t,XZ(-499,456),r),"aircraft full range "+r.id);
                 }else if(r.Land){
-                    Check(GroundZone(t,r.pad)&&Distance(r.pad,home)<BaseRadius&&Land(r.pad),"vehicle inside own HQ "+r.id+" "+r.pad);
+                    Check(GroundZone(t,r.pad)&&Distance(r.pad,RoadBase(t))<BaseRadius&&Land(r.pad),"vehicle inside own HQ "+r.id+" "+r.pad);
                     bool clear=true;
                     foreach(var other in fleet)if(other!=r&&other.team==t&&(other.Land||other.Rotor&&other.reserved)&&Distance(other.pad,r.pad)<6.71f)clear=false;
                     Check(clear,"separate parking "+r.id);

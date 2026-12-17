@@ -69,7 +69,7 @@ public partial class Frontline
         Check(!directive.Active&&page==Page.Play,"map uses the real whole-order cancellation button");
         int k=Assault?FirstActive:Middle(side);
         PageTo(Page.Orders);
-        var flag=ChartPoint(sites[k].pos,px,py,Min(width/640,(width/1.25f)/512),default);
+        var flag=ChartPoint(sites[k].pos,px,py,OverviewZoom(width,width/1.25f),ChartCenter);
         yield return Tap(flag.x,flag.y);
         Check(order==k&&page==Page.Play,"clicking map flag issues valid standing order");
         if(order==k&&directive.Action==SquadAction67.Capture){

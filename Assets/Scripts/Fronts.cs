@@ -62,13 +62,13 @@ public partial class Frontline
         for(int k=0;k<sites.Length;k++){
             if(sites[k].closed||!Assault&&(k!=Middle(side)||!RallyNeeded(side)))continue;
             bool available=ForwardPoint(k,side,out var pad);
-            var physical=ChartPoint(pad,x,y,zoom,default);
+            var physical=ChartPoint(pad,x,y,zoom,ChartCenter);
             var p=rallyButtons[k]=FindLabel(physical,60,34,false);
             if((physical-p).sqrMagnitude>18*18){
                 Line(physical.x,physical.y,p.x,p.y,1.47f,teal,.88f);
                 Diamond(physical.x,physical.y,3.8f,teal);
             }
-            var q=ChartPoint(sites[k].pos,x,y,zoom,default);
+            var q=ChartPoint(sites[k].pos,x,y,zoom,ChartCenter);
             var v=(q-p).normalized;
             int accent=available?teal:muted;
             bool chosen=pick&&deployId==RallyCode(k)&&deployCar<0;

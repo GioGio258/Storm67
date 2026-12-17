@@ -27,7 +27,7 @@ public partial class Frontline
             }
             int goal=Assault?k%2:arena==0?(k%3==0?HomeFlag(u.team):mid):k%3==0?1:k%3==1?2:3;
             Vector3 point=Assault&&u.team==1&&k%3!=0?SiteAt(goal):Entry(goal,u.team);
-            if(!Assault&&arena==0&&k%4==0)point=HQ(u.team);
+            if(NavalHome(u.team)&&(k==1||k==2||k%5==0))point=HQ(u.team);
             point=SplitStart(u,goal,point);
             Spawn(u,Landing(point,u.team,.86f,6.38f,false));
             u.goal=goal;
@@ -179,6 +179,7 @@ public partial class Frontline
         }
         if(BotBoundary(a,dt))return;
         if(a.cable!=null){StepCable(a,dt);return;}
+        if(BotEmbark(a,dt))return;
         if(Time.time>=a.planAt||a.goal<0||sites[a.goal].closed){
             a.planAt=Time.time+Random.Range(3.43f,6.53f);
             int old=a.goal;a.goal=Plan(a);

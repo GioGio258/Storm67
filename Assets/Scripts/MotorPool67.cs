@@ -16,7 +16,7 @@ public partial class Frontline
         p.y=WaterY;return p;
     }
     Vector3 RearPad(int team,int bay,bool air,out float heading,FrontPlan plan=null){
-        Vector3 home=plan!=null?plan.bases[team]:air?InitialHQ(team):HQ(team);
+        Vector3 home=plan!=null?plan.bases[team]:air?InitialHQ(team):RoadBase(team);
         int first=plan?.first??FirstActive;
         Vector3 goal=SiteAt(Assault?first+bay%2:Middle(team));
         var forward=Flat(goal-home).normalized;
@@ -75,6 +75,7 @@ public partial class Frontline
     }
     void InitPads(int t){
         filledPads.Clear();
+        if(Naval){rotorBase[t]=RotorBerth(t,false);return;}
         rotorBase[t]=RearPad(t,2,true,out _);
         var p=rotorBase[t];Pad(p.x,p.z,t);
         Physics.SyncTransforms();
@@ -97,6 +98,7 @@ public partial class Frontline
         return best;
     }
     Vector3 RotorStart(int t,bool escort){
+        if(Naval)return RotorBerth(t,escort);
         var p=rotorBase[t];
         if(!escort)return p;
         var f=Flat(InitialHQ(1-t)-InitialHQ(t)).normalized;
@@ -123,6 +125,7 @@ public partial class Frontline
         filledPads.Add(answer);return answer;
     }
     Vector3 FrontAir(FrontPlan f,Rig r,out float heading){
+        if(Naval){heading=r.homeYaw;return r.pad;}
         var home=f.bases[r.homeTeam];var target=f.flags[r.homeTeam];
         Vector3 forward=Flat(target-home).normalized;
         if(forward.sqrMagnitude<.1f)forward=Y(r.homeYaw)*Vector3.forward;

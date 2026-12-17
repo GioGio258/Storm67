@@ -7,7 +7,7 @@ using static Clay;
 public partial class Frontline
 {
     IEnumerator IslandRopesTrial(){
-        foreach(var line in cables){
+        foreach(var line in cables.FindAll(v=>v.authored)){
             Check(line.crossing&&line.run>120&&Land(line.a)&&Land(line.b),"long safe island link "+line.label);
             foreach(bool backwards in new[]{false,true}){
                 var p=line.Landing(backwards);var q=line.Landing(!backwards);
@@ -56,12 +56,12 @@ public partial class Frontline
         ChangeHistory(true);
         Check(CableChange(working,0)==null&&studioSpans[0]==null,"redo removes whole route");
         FinishDesign(LabAction.Lobby);
-        Check(!HasOverrides(profile.rules)&&cables.Count==0,"preview-only exercise did not change the saved scheme");
+        Check(!HasOverrides(profile.rules)&&cables.Count==8,"preview-only exercise did not change the saved scheme");
     }
     IEnumerator CheckIslandBots(){
         if(WreckFlag<0)yield break;
         var bot=actors.Find(u=>u!=player&&u.team==side);
-        foreach(var line in cables){
+        foreach(var line in cables.FindAll(v=>v.authored)){
             var far=CableAccessCell(line.b);
             Check(far>0&&CableAccessCell(line.a)>0,"bot has dry navigation access to both ends "+line.label);
             if(far==0)continue;
@@ -80,16 +80,90 @@ public partial class Frontline
         }
         Debug.Log($"S67_BOTCABLE synthetic=true joined={cableBoarded} arrived={cableFinished}");
     }
+    IEnumerator CarrierTrial(){
+        QuietTest();
+        Time.captureDeltaTime=1/32f;
+        Check(Naval&&launches.Length==4&&transfers.Length==4,"carrier fleet ready");
+        Check(recordedCues==110,"only deployed weapon and vehicle cues");
+        for(int slot=0;slot<FirearmCount;slot++)Check(shotSounds[slot]=="fire"+slot&&reloadClips[slot]!=null&&boltClips[slot]!=null,"recorded firearm and reload "+slot);
+        foreach(var key in new[]{"tracks","engine","marine","rotor","turbine","towLaunch","wingFire","tankShot","mortarFire","podLaunch","boatGun","supply","hullHit"})
+            Check(fx.ContainsKey(key)&&fx[key].samples>100,"available audio "+key);
+        for(int t=0;t<2;t++){
+            var ship=fleetDecks[t];
+            Check(Distance(InitialHQ(t),ship.origin)<ship.radius&&Land(InitialHQ(t)),"HQ on deck "+t);
+            for(int j=0;j<12;j++){
+                Vector3 p=RegisteredLanding(InitialHQ(t),t);
+                Check(AtSea(p.x,p.z)==t&&GroundZone(t,p)&&TraceGround(p,out _),"dry HQ spawn "+t);
+            }
+            var wing=fleet.Find(r=>r.homeTeam==t&&r.Wing&&r.reserved);
+            var rotor=fleet.Find(r=>r.homeTeam==t&&r.Rotor&&r.reserved);
+            foreach(var craft in fleet)if(craft.Air&&craft.homeTeam==t){
+                var p=craft.pad;
+                Check(AtSea(p.x,p.z)==t&&Abs(p.y-ship.origin.y)<1.6f&&TraceGround(p,out _,.4f,1.6f),"deck pad "+craft.id);
+            }
+            var old=rotor.pos;
+            rotor.pos=ship.origin+XZ(AirRange(t)-.15f,0)+Up(115);
+            Check(InGarage(rotor),"resupply inside circle");
+            rotor.pos+=XZ(.3f,0);
+            Check(!InGarage(rotor),"resupply stops at circle");
+            rotor.pos=old;
+            if(Command("-photos")){
+                var camPos=ship.At(-103,-144,71);
+                Observe(camPos,ship.origin);
+                yield return Snap("Carrier"+t,false);autoView=false;
+            }
+            for(int j=2*t;j<2*t+2;j++){
+                foreach(var line in new[]{launches[j],transfers[j]}){
+                    Check(CableCorridorClear(line)&&Land(line.a)&&Land(line.b),"clear span "+line.label);
+                    for(int k=0;k<=32;k++)Check(GroundZone(t,line.Foot(k/32f)),"route in zone "+j+" "+k);
+                    foreach(bool back in new[]{false,true}){
+                        var a=line.Landing(back);var b=line.Landing(!back);
+                        yield return Dress(0,a+Up(.045f),b+Up(1.5f));
+                        Check(CableNear(Focus,out var top)==line&&top==back,"can reach "+line.label+" "+back);
+                        Check(StartCable(player,line,back),"attach "+line.label);
+                        int count=cableJourneys;
+                        for(int k=0;k<1150&&player.cable!=null;k++)StepCable(player,1/32f);
+                        Check(cableJourneys==count+1&&Distance(player.Pos,b)<.6f,"exit "+line.label+" "+back+" at "+player.Pos);
+                        if(player.cable!=null)StopCable(player);
+                    }
+                }
+            }
+            var bot=actors.Find(u=>u!=player&&u.team==t);
+            Spawn(bot,RegisteredLanding(InitialHQ(t),t));bot.goal=CurrentFocus(t);
+            int completed=botJourneys;
+            for(int k=0;k<1700&&botJourneys<completed+2;k++){
+                if(bot.cable!=null)StepCable(bot,1/32f);
+                else{
+                    bot.cableAfter=0;
+                    if(!BotEmbark(bot,1/32f))break;
+                }
+            }
+            Check(botJourneys==completed+2&&!Offshore(bot.Pos)&&Land(bot.Pos),"AI connects at transfer platform "+t+" "+bot.Pos);
+            Retire(bot);
+            if(t==side){
+                OpenDeploy();deployCar=2;Deploy();testJump=true;
+                yield return new WaitForSeconds(1.8f);testJump=false;
+                Check(Seat==rotor&&rotor.pos.y>ship.origin.y+4,"rotor launch "+rotor.pos);
+                if(Seat!=null)Leave(player,true);
+                OpenDeploy();deployCar=WingIndex;Deploy();
+                Check(Seat==wing&&wing.catapult>0,"board deck jet");
+                yield return new WaitForSeconds(2.8f);
+                Check(Seat==wing&&!wing.blocked&&wing.pos.y>ship.origin.y+15&&Distance(wing.pos,wing.pad)>80,"takeoff "+wing.pos);
+            }
+        }
+        Debug.Log("S67_CARRIER_TEST traversals="+cableJourneys);
+    }
     IEnumerator CableTrial(){
         Time.captureDeltaTime=1f/(Command("-coarsetick")?21:Command("-fasttick")?60:32);
-        Check(cables.Count==(arena==1?15:0),"default route count by map");
+        Check(cables.Count==(arena==1?15:8),"default route count by map");
         if(arena==0){
+            if(Command("-carrier")){yield return CarrierTrial();yield break;}
             if(!Command("-customroutes"))yield break;
             var fixture=WakeCableFixture();
             Check(CableProfileValid(fixture.cables),"previous slot IDs 0 and 1 and legacy hidden record open normally");
             if(!Assault)yield return CheckCableEditor(fixture);
             InstallSavedCables(fixture);Physics.SyncTransforms();
-            Check(cables.Count==2&&cables.TrueForAll(c=>c.authored),"only saved custom routes spawn");
+            Check(cables.Count==10&&cables.FindAll(c=>c.authored).Count==2,"custom routes coexist with deck routes");
             yield return PrepareCableNavigation();
             QuietTest();
             yield return IslandRopesTrial();

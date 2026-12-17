@@ -329,7 +329,8 @@ public partial class Frontline
         bolts.Add(o);
         GunSmoke(r,p+dir*.48f,dir,true);
         FlashAt(p+dir*.97f,3.98f*MuzzleDim,o.color);
-        At(kind==CursorType||kind==TrackedType||kind==TeleType?"rocketLaunch":kind==PodType?"podLaunch":"tubeShot",
+        At(kind==CursorType&&fx.ContainsKey("towLaunch")?"towLaunch":kind==DeckType&&fx.ContainsKey("mortarFire")?"mortarFire":
+            kind==CursorType||kind==TrackedType||kind==TeleType?"rocketLaunch":kind==PodType?"podLaunch":"tubeShot",
             p,local?.798f:.438f);
         if(local){blow=1.07f;Jolt(p,.064f);}
     }

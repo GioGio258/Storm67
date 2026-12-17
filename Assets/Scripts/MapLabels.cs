@@ -22,13 +22,13 @@ public partial class Frontline
     void LabelSheet(float x,float y,float zoom,float w,float h){
         chartLimit=new Rect(x-w*.5f+2,y-h*.5f+2,w-4,h-4);
         textExclusions.Clear();
-        for(int i=0;i<2;i++)ReserveLabel(ChartPoint(HQ(i),x,y,zoom,default),i==side?69:45,34);
+        for(int i=0;i<2;i++)ReserveLabel(ChartPoint(HQ(i),x,y,zoom,ChartCenter),i==side?69:45,34);
         foreach(var s in sites){
-            var v=ChartPoint(s.pos,x,y,zoom,default);
+            var v=ChartPoint(s.pos,x,y,zoom,ChartCenter);
             if(Assault&&s.closed&&s.owner!=0)ReserveLabel(v,14,14);
             else ReserveLabel(v,45,46);
         }
-        foreach(var g in garages)if(g[3]==2)ReserveLabel(ChartPoint(Mark(g),x,y,zoom,default),20,20);
+        foreach(var g in garages)if(g[3]==2)ReserveLabel(ChartPoint(Mark(g),x,y,zoom,ChartCenter),20,20);
     }
     Vector2 FindLabel(Vector2 at,float w,float h,bool tag){
         Vector2 choice=at;
@@ -52,7 +52,7 @@ public partial class Frontline
     }
     void RenderHQ(float x,float y,float z,bool interactive){
         for(int t=0;t<2;t++){
-            var p=ChartPoint(HQ(t),x,y,z,default);
+            var p=ChartPoint(HQ(t),x,y,z,ChartCenter);
             bool mine=t==side;
             if(mine&&interactive&&deployId==-1&&deployCar<0)Box(p.x-24,p.y-18,68,36,gold);
             Box(p.x-21,p.y-15,42,30,TintOf(t));Bold("HQ",p.x,p.y-1,16,ink,1);

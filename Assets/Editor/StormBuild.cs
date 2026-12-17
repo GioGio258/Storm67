@@ -23,7 +23,7 @@ public static class StormBuild
         PlayerSettings.companyName="Block World";
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Standalone,"com.blockworld.storm67");
         PlayerSettings.productName="67风云";
-        PlayerSettings.bundleVersion="0.11.0";
+        PlayerSettings.bundleVersion="0.12.0";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth=1440;
         PlayerSettings.defaultScreenHeight=810;

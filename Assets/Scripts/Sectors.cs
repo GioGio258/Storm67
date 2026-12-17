@@ -20,6 +20,7 @@ public partial class Frontline
     readonly List<Transform> buoys=new List<Transform>();
     static int Corner(int x,int z)=>Clamp(x+Center,0,1088)+TerrainSize*Clamp(z+Center,0,1088);
     static float Soil(float x,float z){
+        if(arena==0&&(Abs(x)>543||Abs(z)>543))return WaterY-22;
         int a=FloorToInt(x),b=FloorToInt(z);
         int k=Clamp(a+Center,0,1087)+TerrainSize*Clamp(b+Center,0,1087);
         var h=region.elevations;
@@ -27,6 +28,10 @@ public partial class Frontline
     }
     static bool OnDeck(float x,float z,out float top){
         top=0;
+        if(arena==0&&(x< -445||z>385)){
+            int deck=AtSea(x,z);
+            if(deck>=0){top=region.fleetDecks[deck].origin.y;return true;}
+        }
         if(arena!=0||x< -155||x>126||(Abs(z-215)>4&&Abs(z-156.15f)>5&&Abs(z+48)>4.1f&&Abs(z-32)>4))return false;
         foreach(var h in region.bridges){
             if(!h.ruin&&h.floors>0&&Abs(x-h.origin.x)<=h.width*.5f+.045f&&Abs(z-h.origin.z)<h.depth*.5f){
@@ -39,12 +44,12 @@ public partial class Frontline
     static float Height(Vector3 p)=>Height(p.x,p.z);
     static Vector3 AtGround(float x,float z,float lift=0)=>V(x,Height(x,z)+lift,z);
     static Vector3 Mark(float[] point,float h=0)=>AtGround(point[0],point[1],h);
-    static Vector3 HQ(int t)=>Assault&&region.frontsReady?region.fieldBase[t]:InitialHQ(t);
-    static Vector3 InitialHQ(int t){var h=region.layout.headquarters[t];return AtGround(h.x,h.z);}
+    static Vector3 HQ(int t)=>NavalHome(t)?InitialHQ(t):RoadBase(t);
+    static Vector3 InitialHQ(int t)=>Naval?region.fleetDecks[t].At(-1,48,.075f):ShoreHQ(t);
     static Vector3 SiteAt(int k){var f=region.layout.points[k];return AtGround(f.x,f.z);}
     static bool Land(Vector3 p)=>arena==1||Height(p)>WaterY-.27f;
     static bool Wet(Vector3 p)=>!Land(p);
-    static bool Sailable(Vector3 p)=>arena==0&&Soil(p.x,p.z)<WaterY-.254f&&(!OnDeck(p.x,p.z,out var h)||h-WaterY>3.1f);
+    static bool Sailable(Vector3 p)=>arena==0&&AtSea(p.x,p.z)<0&&Soil(p.x,p.z)<WaterY-.254f&&(!OnDeck(p.x,p.z,out var h)||h-WaterY>3.1f);
     static bool RoadAt(float x,float z)=>region.routes[Corner(RoundToInt(x),RoundToInt(z))]!=0;
     sealed class Square {
         public int x,z,spacing,count;

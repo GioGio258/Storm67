@@ -32,6 +32,7 @@ public partial class Frontline
         Check(wing!=null&&wing.Wing&&wing.driver==player&&wing.Seats==1&&wing.go.activeInHierarchy,"deploy directly into single-seater");
         if(wing==null||!wing.Wing)yield break;
         Check(CompassY+42+11<py-177&&CompassY-18>=117,"airfield guide, compass and boundary prompts have separate rows");
+        if(Naval)yield return new WaitForSeconds(3.3f);
         float firstAltitude=wing.pos.y;
         var start=wing.pos;
         var ally=actors.Find(a=>a!=player&&a.team==side);
@@ -39,7 +40,7 @@ public partial class Frontline
         Check(player.Driver&&wing.passenger==null&&!Board(ally,wing)&&Mounted(wing,1)==MountMode.Transport,"airframe rejects all other seats");
         Retire(ally);
         yield return new WaitForSeconds(.48f);
-        Check(wing.pos.y>41&&Abs(wing.pos.y-firstAltitude)<1.5f&&Distance(start,wing.pos)>13,"air start and level cruise");
+        Check(wing.pos.y>41&&Abs(wing.pos.y-firstAltitude)<1.5f&&Distance(start,wing.pos)>13,"launch and level cruise");
         float startSpeed=wing.speed,initial=yaw;
         testRun=true;testGas=1;testTurn=.53f;testJump=true;
         yield return new WaitForSeconds(.58f);
@@ -141,11 +142,11 @@ public partial class Frontline
         Check(dropsLanded==1&&dropsReleased==1,"one payload hit");
         LocateTestRig(wing,InitialHQ(1-side)+Up(88),0,27);yield return null;
         Check(!wing.serviced&&wing.bay.drop==0,"no supply at other airbase");
-        var home=InitialHQ(side);
-        LocateTestRig(wing,home+V(93,88,0),0,27);yield return null;
-        Check(!wing.serviced&&wing.bay.drop==0,"93m is outside air base");
-        LocateTestRig(wing,home+V(91,88,0),0,27);yield return null;
-        Check(wing.serviced&&wing.bay.drop==1,"91m is inside extended air base");
+        var home=AirCenter(side);float supply=AirRange(side);
+        LocateTestRig(wing,home+V(supply+1,88,0),0,27);yield return null;
+        Check(!wing.serviced&&wing.bay.drop==0,"1m outside air base");
+        LocateTestRig(wing,home+V(supply-1,88,0),0,27);yield return null;
+        Check(wing.serviced&&wing.bay.drop==1,"1m inside extended air base");
         LocateTestRig(wing,home+Up(88),0,27);yield return null;
         Check(wing.serviced&&wing.bay.drop==1&&StoresFull(wing),"own airbase restores single payload");
         Check(Leave(player)&&player.glide&&Seat==null,"eject to parachute");

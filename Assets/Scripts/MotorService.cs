@@ -72,8 +72,8 @@ public partial class Frontline
     static bool StationAllows(float[] g,int team)=>g[3]>1||g[3]==team;
     static float StationRange(Rig r)=>ServiceRadius*(r.Empty||r.Air?2f:1f);
     bool InGarage(Rig r){
-        if(r.Air)return !r.Parked&&Distance(InitialHQ(r.team),r.pos)<=AirServiceRadius;
-        if(Assault&&r.Land&&Distance(r.pos,HQ(r.team))<=ServiceRadius)return true;
+        if(r.Air)return !r.Parked&&Distance(AirCenter(r.team),r.pos)<=AirRange(r.team);
+        if(Assault&&r.Land&&Distance(r.pos,RoadBase(r.team))<=ServiceRadius)return true;
         foreach(var g in garages)if(StationAllows(g,r.team)){
             var at=Mark(g);
             if(Distance(at,r.pos)<=StationRange(r))return true;
@@ -81,7 +81,12 @@ public partial class Frontline
         return false;
     }
     void GarageTick(Rig r,float dt){
-        r.serviced=InGarage(r);
+        bool supplied=InGarage(r);
+        if(!r.serviced&&supplied&&r==Seat)Sound("supply",.34f);
+        r.serviced=supplied;
+        if(r.reloadNoise>0&&Time.time>=r.reloadNoise){
+            r.reloadNoise=0;At(r.Heavy?"reloadTank":"reloadAuto",r.pos,r==Seat?.47f:.18f);
+        }
         ServicePools(r,dt);
     }
     void DepotChart(float x,float y,float zoom,Vector3 center,float w,float h,bool mini){
@@ -164,11 +169,11 @@ public partial class Frontline
     static float RegularVsRig(Rig r,float damage)=>r.Air?Min(2.13f,damage*.038f):0;
     void FireMain(Rig r,Unit who,Vector3 p,Vector3 dir,bool local){
         if(Time.time<r.shotAt||r.shells<=0)return;
-        r.shells--;r.shotAt=Time.time+r.period;
+        r.shells--;r.shotAt=Time.time+r.period;r.reloadNoise=r.shotAt-.28f;
         if(!local)dir=(dir+Random.insideUnitSphere*Random.Range(.01f,.058f)).normalized;
         float power=(r.Heavy?112:r.Boat?74:r.Air?66:72)*(local?1:.66f)*r.mainScale;
         TracePulse(who,p,dir,p+dir*(r.Heavy?2.416f:1.113f),243,90,power,TintOf(r.team),r);
-        At(r.Heavy?"tankShot":"heavy",p,local?.892f:.518f);r.sway=1;
+        At(r.Heavy?"tankShot":r.Boat&&fx.ContainsKey("boatGun")?"boatGun":"heavy",p,local?.892f:.518f);r.sway=1;
         if(local){blow=r.Heavy?2.2f:1.28f;Jolt(p,r.Heavy?.223f:.11f);}
         else botShots++;
     }

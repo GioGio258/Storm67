@@ -97,8 +97,8 @@ public partial class Frontline
         PageTo(Page.Options);yield return Snap("Settings");PageTo(Page.Lobby);
         Check(models.Count==66&&blocks.Count>=SiteCount&&fleet.Count==24&&shelters.Count==SiteCount*3,"map and Blender kit");
         for(int i=0;i<SiteCount;i++){
-            int left=feet[i][Cell(HQ(0))],right=feet[i][Cell(HQ(1))];
-            int a=wheels[i][Cell(HQ(0))],b=wheels[i][Cell(HQ(1))];
+            int left=feet[i][Cell(ShoreHQ(0))],right=feet[i][Cell(ShoreHQ(1))];
+            int a=wheels[i][Cell(ShoreHQ(0))],b=wheels[i][Cell(ShoreHQ(1))];
             Check(left<INF&&right<INF,"both teams reach "+Letter(i)+"  foot="+left+"/"+right+" vehicle="+a+"/"+b);
         }
         EnterRound();yield return Snap("Deploy");

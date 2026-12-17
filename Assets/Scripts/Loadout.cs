@@ -123,8 +123,9 @@ public partial class Frontline
             return;
         }
         a.recharge=Time.time+cycleTime[a.Spell];a.chain=0;
-        if(a==player){Sound("flux",.43f);examineEnd=0;}
-        else if((Focus-a.Pos).sqrMagnitude<15*15)At("flux",a.Pos,.22f);
+        string cue=reloadClips[a.Spell]??"flux";
+        if(a==player){Sound(cue,.43f);examineEnd=0;}
+        else if((Focus-a.Pos).sqrMagnitude<15*15)At(cue,a.Pos,.22f);
     }
     float dryNotice;
     string CrowdModel(int key){

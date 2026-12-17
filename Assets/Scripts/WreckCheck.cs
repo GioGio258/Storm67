@@ -46,7 +46,7 @@ public partial class Frontline
         // Verify the exact spawn and map commands independently of the two test approaches.
         Teleport(player,HQ(side));s.balance=0;
         PageTo(Page.Orders);yield return Snap("WakeWreckMap"+side);
-        var q=ChartPoint(s.pos,px,py,Min(W-384,(H-124)*1.25f)/640f,default);
+        var q=ChartPoint(s.pos,px,py,OverviewZoom(W-384,H-124),ChartCenter);
         yield return Tap(q.x,q.y);
         Check(order==k&&active&&CurrentFocus(side)==k,"issue E order by clicking the chart");
         if(!active)yield break;
@@ -62,7 +62,7 @@ public partial class Frontline
         Check(s.Contested&&!CanDeploy(k),"enemy in E blocks deployment");
         Retire(foe);yield return new WaitForSeconds(2.31f);
         Recall();yield return null;
-        var mark=ChartPoint(s.pos,px-626+411,py-354+343,Min(822f/640,548f/512),default);
+        var mark=ChartPoint(s.pos,px-626+411,py-354+343,OverviewZoom(822,548),ChartCenter);
         yield return Tap(mark.x,mark.y);
         Check(CanDeploy(k)&&deployId==k,"click E on the deployment screen");
         yield return Snap("WakeWreckDeploy"+side);

@@ -37,7 +37,7 @@ public partial class Frontline
     const float curbLift=4.46f;
     static Vector3 Curb(int sign)=>arcade+laneHeading*XZ(sign*curbLift,sign*12.01f);
     void BuildCables(){
-        if(arena==1)CityCables();
+        if(arena==1)CityCables();else if(Naval)CarrierRoutes();
         if(Applied)InstallSavedCables(profile.rules);
         if(exam)Debug.Log($"S67_CABLES {Location} lifts={cables.FindAll(c=>!c.crossing).Count} spans={cables.FindAll(c=>c.crossing).Count}");
     }
@@ -95,14 +95,20 @@ public partial class Frontline
             pick.clearance=lift;
             if(CableCorridorClear(pick)){c=pick;return true;}
         }
+        // Previously saved long crossings may now have trees under their route.
+        if(Naval&&gap>60)for(float lift=4;lift<=19;lift+=1.5f){
+            pick.clearance=lift;
+            if(CableCorridorClear(pick)){c=pick;return true;}
+        }
         return false;
     }
     bool CableCorridorClear(Cable c){
-        int count=Max(4,CeilToInt(c.run/3.4f));
+        bool offshore=c.slot<0;
+        int count=Max(4,CeilToInt(c.run/(offshore?.88f:3.4f)));
         Vector3 previous=c.Foot(0);
         for(int i=1;i<=count;i++){
             Vector3 next=c.Foot(i/(float)count),d=next-previous;
-            if(Physics.CapsuleCast(previous+Up(.397f),previous+Up(1.51f),.30f,d.normalized,out _,d.magnitude,Scenery,QueryTriggerInteraction.Ignore))
+            if(Physics.CapsuleCast(previous+Up(.397f),previous+Up(1.51f),offshore?.392f:.30f,d.normalized,out _,d.magnitude,Scenery,QueryTriggerInteraction.Ignore))
                 return false;
             previous=next;
         }

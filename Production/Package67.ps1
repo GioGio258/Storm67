@@ -101,6 +101,7 @@ if ($PlayerOnly) { return }
 New-Storm67Package $root '67风云-工程' '67风云-工程源码.zip' @(
     'Assets','Packages','ProjectSettings','README.md','工作日志.md','CONTRIBUTING.md','.gitignore','.gitattributes','.github',
     'Art\67风云.blend','Art\Check67.py','Art\Forge67.py','Art\Outfit67.py','Art\Transport67.py','Art\Cut67.py','Art\Preview67.py',
+    'Art\ReadCarriers67.py','Art\BakeCarriers67.py','Art\Arsenal67.py','Production\Carriers',
     'Art\Atlas67.py','Art\ReadKits67.py','Art\KitBlocks67.py','Art\Fit67.json','Art\FieldKit67.py','Art\Tune67.py',
     'Art\Setbacks67.py','Art\PicoType67.py','Art\WebAssets','Production\Pico67.ps1','Production\Pico',
     'PICO\游玩说明.txt','Production\PCVR67.ps1','Production\PCVRTest67.ps1','Production\PCVR',

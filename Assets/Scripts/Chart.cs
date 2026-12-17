@@ -88,30 +88,36 @@ public partial class Frontline
         string range=!a.layered?"露天    高度不限":Drain(a.id)&&a.tolerance==3?"多层    隧道内占领":"多层    旗点地面 ±"+a.tolerance.ToString("0.#")+" m";
         Bold(range,x+161,y,15,c,2);
     }
+    Vector3 ChartCenter=>Naval?(WideChart?XZ(-144,208):XZ(-200,210)):default;
+    float ChartWidth=>Naval?(WideChart?1640:1380):WideChart?1180:640;
+    float ChartHeight=>Naval?ChartWidth*.8f:WideChart?944:512;
+    float OverviewZoom(float w,float h)=>Min(w/ChartWidth,h/ChartHeight);
     void DrawMap(float x,float y,float w,float h,bool mini=false,bool interactive=false){
         if(!mini)mapHint=null;
         bool dropMap=mini&&ShowDropCue;
         bool mortarMap=mini&&mortarArc&&active&&Seat!=null&&player.seat==1&&Seat.passenger==player&&Mounted(Seat,1)==MountMode.Mortar;
-        var center=mini?(mortarMap?arcEnd:Focus):default;
-        bool wide=WideChart;
-        float mapSpan=wide?1180:640,depth=wide?944:512;
-        float z=mini?(wide?(Seat!=null&&Seat.Air?.54f:.831f):1.375f):Min(w/mapSpan,h/depth);
+        var center=mini?(mortarMap?arcEnd:Focus):ChartCenter;
+        bool wide=WideChart||Naval&&(!mini||Offshore(center));
+        float z=mini?(wide?(Seat!=null&&Seat.Air?.54f:.831f):1.375f):OverviewZoom(w,h);
         if(dropMap){
             // Keep both icons visible without moving the player's minimap origin.
             var delta=dropPreviewPoint-center;
             z=Min(z,Min((w*.5f-14)/Max(1,Abs(delta.x)),(h*.5f-14)/Max(1,Abs(delta.z))));
         }
-        if(!mini){w=z*mapSpan;h=z*depth;}
-        float U(float u)=>wide?.5f+u/CW:MX(u);
-        float VMap(float v)=>wide?.75f+v/(CH*2):MY(v)*.5f;
+        if(!mini){w=z*ChartWidth;h=z*ChartHeight;}
+        float U(float u)=>wide?.5f+u/(Naval?CW*2:CW):MX(u);
+        float VMap(float v)=>wide?.75f+v/(Naval?CH*4:CH*2):MY(v)*.5f;
         ui.Chart(x-w/2,y-h/2,w,h,U(center.x-w/(2*z)),U(center.x+w/(2*z)),VMap(center.z-h/(2*z)),VMap(center.z+h/(2*z)),C(white,mini?.925f:1));
+        // Keep the island's high-resolution front mask on the offshore atlas.
+        if(Naval&&wide&&!mini&&!WideChart)
+            ui.Chart(x-(320+center.x)*z,y-(256-center.z)*z,640*z,512*z,0,1,0,.5f,C(white));
         Box(x-w/2,y-h/2,w,1,muted,.462f);Box(x-w/2,y+h/2,w,1,muted,.462f);
         if(!mini&&cables.Count>0&&page==Page.Orders&&cableLayer){CableOverlay(x,y,z,w,h);return;}
         bool show(Vector2 q)=>Abs(q.x-x)<w/2-5&&Abs(q.y-y)<h/2-5;
         Vector2 At(Vector3 p)=>ChartPoint(p,x,y,z,center);
         if(Seat!=null&&Seat.Air||page==Page.Deploy&&(deployCar==2||deployCar==WingIndex))AirfieldChart(x,y,z,center,w,h,mini);
         else DepotChart(x,y,z,center,w,h,mini);
-        if(cables.Count>0&&(mini||page==Page.Orders))CableChart(x,y,z,center,w,h,mini);
+        if(cables.Count>0&&(mini||page==Page.Orders||Naval&&page==Page.Deploy))CableChart(x,y,z,center,w,h,mini);
         foreach(var span in bridges){
             if(!span.ruin)continue;
             var mark=At(span.origin);if(!show(mark))continue;
@@ -212,7 +218,7 @@ public partial class Frontline
             var v=At(Focus);
             if(show(v)){Tri(v.x,v.y,13,yaw,ink);Tri(v.x,v.y,10,yaw,gold);}
         }
-        if(!mini&&Assault&&!walking&&!wide){
+        if(!mini&&Assault&&!walking&&!WideChart){
             Box(x-w*.5f+8,y+h*.5f-30,207,23,ink,.92f);
             Bold("可通行 / 脱战",x-w*.5f+112,y+h*.5f-19,14,teal,1);
         }

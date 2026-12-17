@@ -86,7 +86,7 @@ public partial class Frontline
         var used=new List<Vector3>();
         for(int idx=0;idx<garages.Length;idx++){
             var g=garages[idx];float x=g[0],z=g[1],yaw=g[2];int team=(int)g[3];
-            bool home=team<2;Vector3 hq=home?HQ(team):default;
+            bool home=team<2;Vector3 hq=home?ShoreHQ(team):default;
             float best=1e9f,bx=x,bz=z;bool found=false;
             const int MaxShift=26;
             for(int dx=-MaxShift;dx<=MaxShift;dx++)for(int dz=-MaxShift;dz<=MaxShift;dz++){
@@ -147,6 +147,7 @@ public partial class Frontline
     // Candidates are ranked against real collision, current occupants and travel costs after damage.
     int registeredLandings;
     Vector3 RegisteredLanding(Vector3 center,int team){
+        if(Offshore(center))return Landing(center,team,1.1f,5.8f);
         FlagInfo r=null;
         foreach(var a in sites)if(Distance(a.pos,center)<.35f&&a.owner==team){r=layout.points[a.id];break;}
         if(r==null&&Distance(center,InitialHQ(team))<.35f)r=layout.headquarters[team];
@@ -165,7 +166,8 @@ public partial class Frontline
         return Landing(center,team);
     }
     static bool InTheatre(Vector3 p,bool air){
-        float x=air?512:limitX,z=air?470:limitZ;
+        if(!air&&Offshore(p)&&p.y> -47&&p.y<247)return region.SeaCorridor(p);
+        float x=air?(arena==0?1040:512):limitX,z=air?(arena==0?982:470):limitZ;
         return Abs(p.x)<=x&&Abs(p.z)<=z&&p.y> -47&&p.y<(air?208:247);
     }
     float away,edgeNotice;

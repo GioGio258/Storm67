@@ -132,17 +132,18 @@ public partial class Frontline
         int expected=Assault?(arena==0?10:6):5;
         Check(SiteCount==expected&&layout.points.Length==expected,"layout selected "+prefix+" "+SiteCount);
         if(arena==0&&!Assault){
-            Check(Distance(HQ(0),XZ(-64.519f,199.34f))<.055f&&Distance(HQ(1),XZ(-229.804f,-4.716f))<.055f,"Wake onshore HQ A and F");
+            Check(AtSea(HQ(0).x,HQ(0).z)==0&&AtSea(HQ(1).x,HQ(1).z)==1,"Wake carrier headquarters");
         }
         Check(garages.Length==(arena==0?7:6),"vehicle stations "+garages.Length);
         for(int team=0;team<2;team++){
             var hq=HQ(team);
             Check(Land(hq)&&InTheatre(hq,false)&&SafeSpot(hq,out _,.324f,false),"HQ is dry and safe "+team+" "+hq);
             bool supplied=false;
-            foreach(var g in garages)if(g[3]==team&&Distance(Mark(g),InitialHQ(team))<=ServiceRadius)supplied=true;
+            foreach(var g in garages)if(g[3]==team&&Distance(Mark(g),ShoreHQ(team))<=ServiceRadius)supplied=true;
             Check(supplied,"service point at base "+team);
             for(int j=0;j<SiteCount;j++){
-                int f=feet[j][Nearest(hq)],w=wheels[j][Nearest(hq,true,12)];
+                var road=ShoreHQ(team);
+                int f=feet[j][Nearest(road)],w=wheels[j][Nearest(road,true,12)];
                 Check(f<INF&&w<INF,"HQ "+team+" to "+Letter(j)+" foot "+f+" road "+w);
             }
         }
@@ -196,7 +197,7 @@ public partial class Frontline
                 var flag=System.Array.Find(sites,a=>layered?(arena==1?Drain(a.id):a.layered):!a.layered);
                 Check(flag!=null,"both terrain types on map");
                 if(flag==null)continue;
-                hoverPoint=ChartPoint(flag.pos,px-626+411,py-354+343,548f/512,default);
+                hoverPoint=ChartPoint(flag.pos,px-626+411,py-354+343,OverviewZoom(822,548),ChartCenter);
                 yield return Snap(SectorKey+(layered?"FloorHint":"SkyHint"));
                 Check(mapHint==flag,"map hover reveals capture conditions for "+flag.name);
                 hoverPoint=new Vector2(-1,-1);
@@ -207,7 +208,7 @@ public partial class Frontline
             PageTo(Page.Orders);cableLayer=false;
             var s=sites[arena==0?1:2];
             float mapWidth=Min(W-384,(H-124)*1.25f);
-            hoverPoint=ChartPoint(s.pos,px,py,mapWidth/640,default);
+            hoverPoint=ChartPoint(s.pos,px,py,OverviewZoom(mapWidth,mapWidth/1.25f),ChartCenter);
             yield return Snap(SectorKey+"OrderHint");
             Check(mapHint==s&&page==Page.Orders,"orders map shows floor without changing orders");
             hoverPoint=new Vector2(-1,-1);PageTo(Page.Play);
