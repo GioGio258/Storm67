@@ -112,6 +112,8 @@ $cases = [ordered]@{
     WreckOrange='-s67-wreck -amber'
     NoCablesWake='-s67-cables'
     CablesWake='-s67-cables -customroutes -quick'
+    SquadWake='-s67-squad -full'
+    SquadStrip='-s67-squad -strip -breach -amber'
     Reloads='-s67-reloads -fine'
     CablesStrip21='-s67-cables -strip -coarsetick -quick'
     CablesStrip60='-s67-cables -strip -fasttick -quick'
@@ -253,7 +255,7 @@ foreach ($item in $cases.GetEnumerator()) {
     if ($Suite -eq 'Lanes' -and $id -notmatch '^Lane') { continue }
     if ($Suite -eq 'Upgrade' -and $id -notmatch '^(Last|Radar|Studio|Garden|Street|Wind|Lane|Wing)') { continue }
     if ($Suite -eq 'Vehicles' -and $id -notmatch '^(Last|Radar|Pool|Reports|Wing|Contact|Lock|Drive|Seats|Crew|Fleet|Hangar|Motor|Channel)') { continue }
-    if ($Suite -eq 'Smoke' -and $id -notin @('LastWake','RadarWake','StudioPartsWake','StudioCityStrip','GardenWake','StreetStrip','Menu','StudioWake','LaneStrip','WindWake','PoolWake','ReportsStrip','WingWake','ContactWake','LockStrip','GroundWake','GlassWake','DriveStrip','SeatsWake','ToolsStrip','FrontWake','LobbyStrip','Reset','WalkStrip','WreckBlue','DistrictWake','CoverStrip','TourWake','DrainStrip','CablesStrip','MotorWake','ArenaWake','LayoutWake','LayoutBreakStrip')) { continue }
+    if ($Suite -eq 'Smoke' -and $id -notin @('LastWake','RadarWake','StudioPartsWake','StudioCityStrip','GardenWake','StreetStrip','Menu','StudioWake','LaneStrip','WindWake','PoolWake','ReportsStrip','WingWake','ContactWake','LockStrip','GroundWake','GlassWake','DriveStrip','SeatsWake','ToolsStrip','FrontWake','LobbyStrip','Reset','WalkStrip','WreckBlue','DistrictWake','CoverStrip','TourWake','DrainStrip','CablesStrip','SquadWake','MotorWake','ArenaWake','LayoutWake','LayoutBreakStrip')) { continue }
     if ($Suite -eq 'Loadouts' -and $id -notmatch '^(Last|Reloads|Glass|Tools|Wing|Lock|Drive|Seats|Arena|Crew|Fleet|Motor|Menu|Tour)') { continue }
     if ($Suite -eq 'Spawns' -and $id -notmatch '^(Pool|Layout|Wreck|Cables|NoCables|Walk|Drain|Front|Rally|Sky)') { continue }
     if ($Suite -eq 'Physics' -and $id -notmatch '^(Last|Garden|Radar|Wind|Damage|Wing|Contact|Drive|Seats|Tools|Motor|Cables|Drain|Cover|District|Channel|Surge)') { continue }

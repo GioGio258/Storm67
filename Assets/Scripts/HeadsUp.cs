@@ -41,7 +41,8 @@ public partial class Frontline
 #endif
         Text(ModeName+"    /    "+Location,33,38,16,paper,true);
         if(!sites[sector].closed){
-            string q=(order>=0?"指令  ":"目标  ")+(sites[sector].owner==side?"守 ":"攻 ")+Letter(sector)+"  "+sites[sector].name;
+            string q=order>=0?"指令  "+OrderName()+" "+Letter(sector)+"  "+sites[sector].name:
+                "目标  "+(sites[sector].owner==side?"守 ":"攻 ")+Letter(sector)+"  "+sites[sector].name;
             Bold(q,33,69,20,order>=0?gold:paper);
         }
         int row=0;
@@ -189,7 +190,7 @@ public partial class Frontline
         else{
             if(!Reviewing){
                 ReadSight();
-                if(!InLink)FieldMarks();
+                if(!InLink){FieldMarks();MusterWorld();}
                 IffMarks();
             }
             Header();
@@ -208,13 +209,8 @@ public partial class Frontline
         float left=33,bottom=H-35;
         Box(left-3,bottom-192,226,194,ink,.73f);
         DrawMap(left+110,bottom-104,220,170,true);
-        Bold(vr?"左握把 + 扳机   地图 / 标记":walking?(cables.Count>0?"M 地图  L 缆绳":"M 地图"):"M 地图   Q 指令",left+8,bottom-6,13,paper);
-        int row=0;
-        if(!(vr&&VrShift))foreach(var u in actors)if(u!=player&&u.team==side&&u.squad==player.squad){
-            float y=bottom-17-row*29;row++;
-            Gradient(left+227,y-12,106,26,ink,.831f,0);
-            RoleGlyph(u.role,left+241,y,7.372f,u.down?coral:u.Live?green:muted);Bold(u.call,left+256,y,14,u.Live?paper:muted);
-        }
+        Bold(vr?"左握把 + 扳机   地图 / 标记":walking?(cables.Count>0?"M 地图  L 缆绳":"M 地图"):"M 地图   Q 标记   B 集结",left+8,bottom-6,13,paper);
+        SquadStatusHUD(left+227,bottom);
         if(!Reviewing&&Time.time<meritEnd){
             Gradient(px-154,py+105,154,38,ink,0,.719f);Gradient(px,py+105,154,38,ink,.719f,0);
             Bold(earned,px-14,py+123,17,paper,2);Bold("+"+meritStreak,px+12,py+123,23,gold);
@@ -263,6 +259,7 @@ public partial class Frontline
         }
         Bold("个人拆解  "+personalCells.ToString("N0")+" 格     /     全场坍塌  "+collapseCount+" 层",px-584,y+641,17,teal);
         if(end){
+            if(Button("战后简报","",px-75,y+636,145))resultTable=false;
             if(Button("返回主界面","ESC",px+91,y+636,225))Restart(false);
             if(Button("再来一局","ENTER",px+340,y+636,232,true))Restart(true);
             int earnedCount=RankCount(honors&~medalStart);

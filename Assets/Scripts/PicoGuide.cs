@@ -36,5 +36,6 @@ public partial class Frontline
             }
         }
         Bold("同时按住两个摇杆约一秒，重新居中。菜单中按 A 确认，按 B 返回。",px,my+594,18,paper,1);
+        Bold("战术地图：右扳机点「在此集结」或选择要夺取、固守的据点。",px,my+629,16,teal,1);
     }
 }

@@ -21,7 +21,7 @@ public partial class Frontline
         foreach(var s in sites)s.closed=false;
         ApplyClimate();
         BuildRoster();
-        elapsed=0;initialTickets=1;order=-1;winner=-1;
+        elapsed=0;initialTickets=1;ClearSquadOrder();winner=-1;
         Physics.SyncTransforms();
         WalkJump(arena==1&&cables.Count>0?0:cables.Count+SiteCount);
     }

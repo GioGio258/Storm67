@@ -202,7 +202,8 @@ public partial class Frontline
     }
     void BotMarch(Unit a,float dt){
         if(a.cable!=null){StepCable(a,dt);return;}
-        if(RouteByCable(a,dt))return;
+        bool muster=MusterSteer(a,out var musterDirection);
+        if(!muster&&RouteByCable(a,dt))return;
         int k=a.goal;
         Vector3 p=a.Pos;
         var site=sites[k];
@@ -216,18 +217,18 @@ public partial class Frontline
             patrol.held=k;patrol.heldLife=a.lives;patrol.heldFront=frontRevision;
             patrol.watchAt=Time.time+1.5f+.27f*(a.id%5);
         }
-        bool watching=Assault&&teamSize>12&&a.team==1&&slot(a)%3==2&&site.owner==1&&
+        bool watching=!muster&&Assault&&teamSize>12&&a.team==1&&slot(a)%3==2&&site.owner==1&&
             arrived&&Time.time>=patrol.watchAt&&site.bodies[1]>Max(5,site.bodies[0]+2)&&
             dist<20.5f&&dist>1&&Abs(site.pos.y-p.y)<3.15f;
-        Vector3 dir=default;
-        if(!watching&&!SeparateApproach(a,contest,out dir)){
+        Vector3 dir=musterDirection;
+        if(!muster&&!watching&&!SeparateApproach(a,contest,out dir)){
             Vector3 flank=Y(a.id*137.56f)*XZ(2+a.id%6,0);
             var end=site.pos+flank;
             dir=Flat(NextTile(p,k,false,Sin(a.id)*2.817f,1)-p).normalized;
             if(dist<11&&InFlag(site,end)&&FreeLine(a.Aim,end+Up(1)))dir=Flat(end-p).normalized;
             if(contest&&Distance(p,end)<1.86f)dir=Vector3.zero;
         }
-        float desired=a.swimming?4.7f:contest?3.7f:6.14f+Sin(a.id*31.4f)*.38f;
+        float desired=muster?5.1f:a.swimming?4.7f:contest?3.7f:6.14f+Sin(a.id*31.4f)*.38f;
         bool leap=false;
         Unit aid=null;
         if(!a.swimming&&!a.glide&&a.role==1){
@@ -248,7 +249,7 @@ public partial class Frontline
             var v=a.target.Aim-a.Eye;float range=v.magnitude;
             facing=Flat(v).normalized;
             a.pitch=-Asin(Clamp(v.normalized.y,-1,1))*Rad2Deg;
-            if(aid==null){
+            if(aid==null&&(!muster||range<22)){
                 if(Time.time>a.nextDodge){
                     a.nextDodge=Time.time+Random.Range(.71f,2.38f);
                     a.sideStep=-a.sideStep;a.bracing=Random.value<.285f;
@@ -257,7 +258,7 @@ public partial class Frontline
                 bool pressing=Assault&&a.team==0&&!contest&&dist<24;
                 if((range<19&&!pressing)||contest){
                     dir=Vector3.ClampMagnitude(dir*.32f+cross*.82f+(range<7?-facing*.652f:default),1);
-                    if(contest&&dist>site.radius-2)dir=toZone.normalized;
+                    if(!muster&&contest&&dist>site.radius-2)dir=toZone.normalized;
                     desired=3.138f;
                 }else dir=Vector3.ClampMagnitude(dir+cross*.324f,1);
                 if(a.bracing&&range>14&&Time.time>=a.boost&&(contest||a.hp<42)){a.duck=true;desired=2.721f;}
@@ -284,7 +285,7 @@ public partial class Frontline
             else dir=Vector3.Cross(Vector3.up,toZone.normalized)*(slot(a)%2==0?.33f:-.33f);
             desired=3.63f;
             if(a.target==null)facing=-toZone.normalized;
-        }else if(aid==null)RestAtWall(a,k,dist,ref dir,ref desired);
+        }else if(!muster&&aid==null)RestAtWall(a,k,dist,ref dir,ref desired);
         if(Time.time>=a.gadgetAt&&a.role!=2&&!a.swimming&&!a.glide){
             if(a.role==1&&(a.hp<57||aid!=null)||a.role==3&&dist<38||a.role==0&&a.target!=null&&dist>13&&dist<44&&Land(p+dir*6))
                 Talent(a);
@@ -323,7 +324,7 @@ public partial class Frontline
             leap=!Physics.Raycast(p+Up(1.734f),dir,1.28f,Scenery);
         }
         // Scoring on the boulevard does not end an assigned trip down to the tunnel.
-        if(a.target==null&&aid==null&&arena==1){
+        if(!muster&&a.target==null&&aid==null&&arena==1){
             if(SeekDrainCable(a,k,ref dir)){
                 if(a.cable!=null)return;
                 desired=6.21f;facing=dir;leap=false;
@@ -337,7 +338,7 @@ public partial class Frontline
             var target=a.hasExit?a.touchdown:site.pos;
             dir=Vector3.ClampMagnitude(Flat(target-p)*.308f,1);
             facing=dir;
-        }else if(!contest&&StepOffRoof(a,k,ref dir,ref desired,ref leap))facing=dir;
+        }else if(!muster&&!contest&&StepOffRoof(a,k,ref dir,ref desired,ref leap))facing=dir;
         float targetYaw=facing.sqrMagnitude>.01f?Heading(facing):a.yaw;
         a.yaw=MoveTowardsAngle(a.yaw,targetYaw,dt*396);
         a.go.transform.rotation=Y(a.yaw);
@@ -420,23 +421,5 @@ public partial class Frontline
         if(Abs(angle)>32)speed=Abs(angle)>64?2.16f:5.86f;
         gas=speed/throttle[r.type];brake=r.speed>speed+1.42f;
         if(Time.time<r.reverse){gas=-.263f;turn=-turn;brake=false;}
-    }
-    void CallOrder(){
-        var v=LookDirection;var origin=player.Eye;
-        float best=9999;int k=-1;
-        foreach(var a in sites){
-            if(a.closed)continue;
-            var delta=a.pos+Up(3)-origin;
-            float cost=Vector3.Angle(v,delta)+delta.magnitude*.024f;
-            if(cost<best){best=cost;k=a.id;}
-        }
-        if(k==-1)return;
-        MarkSite(k);
-    }
-    void MarkSite(int k){
-        if(k<0||k>=SiteCount||sites[k].closed)return;
-        order=k;orderTime=Time.time+62;
-        foreach(var a in actors)if(a.team==side&&a.squad==player.squad&&a!=player){a.planAt=0;a.goal=k;}
-        Sound("mark",.583f);Notify("小队指令    /    "+(sites[k].owner==side?"守住 ":"夺取 ")+Letter(k)+"  "+sites[k].name);
     }
 }

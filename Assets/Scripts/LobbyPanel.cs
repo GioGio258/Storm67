@@ -61,9 +61,15 @@ public partial class Frontline
         }
         if(page==Page.Orders){
             if(cables.Count>0&&Key(KeyCode.L))cableLayer=!cableLayer;
+            if(!vr&&!walking&&!cableLayer&&Key(KeyCode.B)){
+                if(MusterLive){ClearSquadOrder(true);PageTo(Page.Play);}
+                else if(CallMuster())PageTo(Page.Play);
+                return;
+            }
             if(Key(KeyCode.M)||Click(1))PageTo(Page.Play);return;
         }
         if(active&&Key(KeyCode.M)){cableLayer=false;PageTo(Page.Orders);return;}
+        if(active&&!vr&&!walking&&Key(KeyCode.B))ToggleMuster();
         if(Key(KeyCode.P)&&active)hideHud=!hideHud;
         if(page==Page.Deploy&&Key(KeyCode.Space)&&InputReady)ChooseLift();
         if(page==Page.Lobby&&Key(KeyCode.Alpha7)){EnterWalk();return;}
@@ -126,7 +132,7 @@ public partial class Frontline
                 if(!walking&&(Held(KeyCode.Tab)||forceScores))Scores(false);
                 else if(!hideHud||page==Page.Down)Hud();
                 break;
-            case Page.Results:Scores(true);break;
+            case Page.Results:if(resultTable)Scores(true);else Debrief();break;
         }
         if(vr)PicoOverlay();
         else if(ready&&!exam&&!transition&&showFrameStats&&statsLabel.Length!=0&&
@@ -371,8 +377,8 @@ public partial class Frontline
     void GuideMenu(){
         if(vr){PicoGuide();return;}
         ShellMenu("操作指南","FIELD GUIDE     /     67");
-        string[] labels={"W A S D","Shift  /  空格","Ctrl  /  C  /  Z","鼠标左  /  右","1  /  2  /  R","3  /  4  /  G","F  /  I","Q  /  M  /  Tab","E  /  F","V  /  P  /  F12","空格  /  Ctrl","X   /   Esc"};
-        string[] lines={"移动 / 驾驶","冲刺 / 跳跃","蹲伏 / 卧倒","射击 / 瞄准","武器 / 换弹","装备 / 投掷","出刀 / 检视","标记 / 地图 / 战绩","上下车 / 缆绳 / 换座","视角 / 界面 / 截图","制动 / 升降","风暴 / 暂停"};
+        string[] labels={"W A S D","Shift  /  空格","Ctrl  /  C  /  Z","鼠标左  /  右","1  /  2  /  R","3  /  4  /  G","F  /  I","Q  /  M  /  Tab","E  /  F","V  /  P  /  F12","空格  /  Ctrl","X   /   Esc","B"};
+        string[] lines={"移动 / 驾驶","冲刺 / 跳跃","蹲伏 / 卧倒","射击 / 瞄准","武器 / 换弹","装备 / 投掷","出刀 / 检视","标记 / 地图 / 战绩","上下车 / 缆绳 / 换座","视角 / 界面 / 截图","制动 / 升降","风暴 / 暂停","小队集结 / 取消集结"};
         for(int i=0;i<labels.Length;i++){
             float y=my+133+i*40.75f;
             Bold(labels[i],mx+43,y,16,teal);Text(lines[i],mx+210,y,16);

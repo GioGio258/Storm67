@@ -29,8 +29,7 @@ public partial class Frontline
     float initialTickets,remaining,elapsed,duration,scorePulse,phaseTime,stageDelay;
     float creditTotal,perkCost=530,meritEnd;
     int credits,meritStreak,totalCaptures,losses,held,revivalCount,stage,winner=-1;
-    int order=-1,deployId=-1,deployCar=-1;
-    float orderTime;
+    int deployId=-1,deployCar=-1;
     string earned="",endReason="";
     int playerCaptures;
     const int skyLite=0x9DEFFF;
@@ -269,7 +268,8 @@ public partial class Frontline
             if(u==player){playerCaptures++;if(a.id==order)orderCaps++;Merit(a.id==order?265:210,"夺取 "+Letter(a.id)+"  "+a.name);}
             else u.score+=190;
         }
-        if(a.id==order&&now==side)order=-1;
+        if(!ChangeSquadObjective(a,now))
+            battleNotes.Add(now==side?BattleEvent67.Captured:BattleEvent67.Lost,a.id,elapsed);
         NoticeTeam(now,Letter(a.id)+"   "+a.name);
         Sound(now==side?"claim":"lost",.62f);
         if(Assault&&now==0)a.closed=true;
@@ -284,7 +284,8 @@ public partial class Frontline
     void NextStage(){
         bool extended=overtime;
         lastStand=grace=0;
-        stage++;phaseTime=Time.time;order=-1;
+        stage++;phaseTime=Time.time;ClearSquadOrder();
+        battleNotes.Add(BattleEvent67.Sector,stage,elapsed);
         if(stage>=SectorTotal){Finish(0,"全部防区已突破");return;}
         stageDelay=Time.time+4;
         if(extended&&remaining<60){duration=elapsed+60;remaining=60;}
@@ -320,7 +321,7 @@ public partial class Frontline
             return;
         }
         elapsed+=dt;remaining=Max(0,duration-elapsed);ReviewService();
-        if(order>=0&&Time.time>=orderTime)order=-1;
+        SquadCommandFrame();
         if(Time.time>=stageDelay)foreach(var a in sites)SiteTick(a,dt);
         CountSites();
         if(Assault){

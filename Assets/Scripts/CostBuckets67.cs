@@ -42,6 +42,12 @@ internal sealed class CostBuckets67
         if (score < first) first = score;
     }
 
+    internal void Reset()
+    {
+        Array.Clear(heads,0,heads.Length);
+        first=int.MaxValue;count=0;
+    }
+
     internal bool TryTake(out int cell)
     {
         if (count == 0)

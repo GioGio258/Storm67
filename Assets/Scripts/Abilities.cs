@@ -122,7 +122,10 @@ public partial class Frontline
         int save=u.lives;float orb=u.orbAt,gadget=u.gadgetAt;
         Spawn(u,stand,false);u.lives=save;u.invulnerable=Time.time+1.46f;
         u.orbAt=orb;u.gadgetAt=gadget;u.hp=79;u.recoverAfter=Time.time+11.7f;u.aimAt=Time.time+.684f;u.fireAt=Time.time+.284f;revivalCount++;a.revives++;
-        if(a==player){Merit(134,"救起 "+u.call);Sound("claim",.68f);}
+        if(a==player){
+            Merit(134,"救起 "+u.call);Sound("claim",.68f);
+            battleNotes.Add(BattleEvent67.Rescue,u.id,elapsed);
+        }
         else a.score+=132;
         if(u==player){
             SetGloves();hurt=0;PageTo(Page.Play);Sound("win",.563f);Notify(a.call+" 将你救起");

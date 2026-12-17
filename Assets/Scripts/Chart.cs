@@ -125,13 +125,18 @@ public partial class Frontline
                 Line(mark.x-half,mark.y-j*half,mark.x+half,mark.y+j*half,mini?1.87f:2.56f,c);
             }
         }
-        if(order>=0&&player.Live){
-            var v=At(sites[order].pos);var p=At(Focus);
+        if((order>=0||MusterLive)&&player.Live){
+            var v=At(MusterLive?MusterPoint:sites[order].pos);var p=At(Focus);
+            bool inView=show(v);
             if(mini){
                 float f=Min((w*.49f)/Max(.001f,Abs(v.x-x)),(h*.49f)/Max(.001f,Abs(v.y-y)));
                 if(f<1)v=Vector2.Lerp(p,v,f);
             }
-            Line(p.x,p.y,v.x,v.y,2,gold,.75f);
+            if(mini||inView&&show(p))Line(p.x,p.y,v.x,v.y,2,MusterLive?teal:gold,.75f);
+            if(MusterLive&&(mini||inView)){
+                MusterIcon(v.x,v.y,mini?8:12);
+                if(!mini)Bold("小队集结",v.x,v.y-22,15,teal,1);
+            }
         }
         foreach(var a in actors){
             Vector2 v=At(a.Pos);if(!show(v))continue;
@@ -230,6 +235,19 @@ public partial class Frontline
         string footer=cables.Count==0?(vr?"右扳机选择据点 · B 返回":"点击据点 · M 返回"):
             cableLayer?(vr?"选择缆绳 · X 返回据点":"点击缆绳 · L 返回据点"):
             (vr?"选择据点 · X 缆绳 · B 返回":"点击据点 · L 缆绳 · M 返回");
+        if(!walking&&!cableLayer){
+            float x=Max(20,px-w*.5f-174),r=Min(W-170,px+w*.5f+20);
+            if(CanCallMuster||MusterLive){
+                if(Button(MusterLive?"取消集结":"在此集结",vr?"":"B",x,H-54,153,true,39)){
+                    if(MusterLive){ClearSquadOrder(true);PageTo(Page.Play);}
+                    else if(CallMuster())PageTo(Page.Play);
+                }
+            }else{
+                Box(x,H-54,153,39,panel,.73f);
+                Bold("需站在干地上",x+12,H-35,15,muted);
+            }
+            if(order>=0&&Button("取消据点指令","",r,H-54,154,false,39))ClearSquadOrder(true);
+        }
         Bold(footer,px,H-31,17,teal,1);
     }
     void DeployMenu(){
