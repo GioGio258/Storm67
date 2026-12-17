@@ -168,6 +168,7 @@ public partial class Frontline
             HideGloves();inputBrake=Time.time+.186f;
             Sound("board",.71f);Notify(vehicles[r.type]+"  /  "+SeatTitle(r,n),2.37f);
         }
+        UpdateActorCell(a);
         return true;
     }
     float inputBrake;

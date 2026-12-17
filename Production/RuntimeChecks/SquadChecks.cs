@@ -107,4 +107,54 @@ static partial class Program
         }
         Console.WriteLine($"PASS command intent / bounded battle report / safe dry rally through 2 team masks and {compared} independent reachability checks");
     }
+
+    static void CrowdNeighbors()
+    {
+        const int total=ActorCells67.Limit;
+        const float r=4.243f;
+        var crowd=new ActorCells67();
+        var x=new float[total];var y=new float[total];var z=new float[total];var live=new bool[total];
+        var rng=new Random(67);
+        int oldScans=0,newScans=0,denseScans=0,checks=0;
+        var actual=new List<int>(total);var wanted=new List<int>(total);
+        for(int frame=0;frame<360;frame++){
+            crowd.Clear();
+            bool dense=frame%9==0;
+            float range=dense?11:420;
+            float Get()=>range*((float)rng.NextDouble()-.5f);
+            for(int i=0;i<total;i++){
+                x[i]=Get();y[i]=Get()*.27f;z[i]=Get();
+                live[i]=rng.Next(13)!=0;
+                crowd.Put(i,x[i],z[i],live[i]);
+            }
+            // Match the real frame: some units already moved before others
+            // request avoidance; others were revived or removed mid-frame.
+            for(int i=0;i<total;i++){
+                if(frame%5==0)live[i]=!live[i];
+                x[i]+=i%2==0?3.3f:-.21f;
+                crowd.Put(i,x[i],z[i],live[i]);
+                actual.Clear();wanted.Clear();
+                bool exact(int j)=>live[j]&&j!=i&&MathF.Abs(y[i]-y[j])<=2.05f&&
+                    MathF.Pow(x[i]-x[j],2)+MathF.Pow(z[i]-z[j],2)<=18;
+                for(int j=0;j<total;j++)if(exact(j))wanted.Add(j);
+                ulong mask=crowd.Nearby(x[i],z[i],r);
+                int used=0;
+                while(mask!=0){
+                    int index=ActorCells67.Pop(ref mask);
+                    Require(live[index],"stale cell member");
+                    used++;
+                    if(exact(index))actual.Add(index);
+                }
+                Require(actual.SequenceEqual(wanted),"moving near candidates or stable order mismatch");
+                if(dense)denseScans+=used;
+                else {oldScans+=total;newScans+=used;}
+                checks++;
+            }
+        }
+        crowd.Clear();crowd.Put(63,-5,-.00001f,true);crowd.Put(0,.25f,0,true);
+        var corner=crowd.Nearby(-2.6f,0,r);
+        Require(ActorCells67.Pop(ref corner)==0&&ActorCells67.Pop(ref corner)==63&&corner==0,"bit 63, negative cell and stable tie order");
+        Require(newScans*8<oldScans,"fixture is not exercising spatial rejection");
+        Console.WriteLine($"PASS short-range avoidance: {checks} ordered scan comparisons, sparse fixture candidates {oldScans}->{newScans}, dense candidates {denseScans}");
+    }
 }

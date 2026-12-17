@@ -146,45 +146,62 @@ public partial class Frontline
             a.bracing=Random.value<.32f;
         }
     }
+    readonly ActorCells67 actorCells=new ActorCells67();
+    bool actorFrame;
+    void UpdateActorCell(Unit a){
+        if(!actorFrame)return;
+        var p=a.Live?a.Pos:default;
+        actorCells.Put(a.id,p.x,p.z,a.Live);
+    }
     void BrainFrame(float dt){
         if(exam&&freezeAI)return;
         FleetDispatch();
         ObserveTraffic();
-        foreach(var a in actors){
-            if(a==player)continue;
-            if(!a.Live){
-                if(!a.down&&Time.time>=a.respawnAt)BotReturn(a);
-                continue;
-            }
-            if(BotBoundary(a,dt))continue;
-            if(a.cable!=null){StepCable(a,dt);continue;}
-            if(Time.time>=a.planAt||a.goal<0||sites[a.goal].closed){
-                a.planAt=Time.time+Random.Range(3.43f,6.53f);
-                int old=a.goal;a.goal=Plan(a);
-                if(a.goal!=old){a.path=default;a.stuck=0;botShifts++;}
-            }
-            if(Time.time>=a.thinkAt||a.target!=null&&!a.target.Live)FindEnemy(a);
-            if(a.ride!=null){
-                if(!a.Driver&&a.ride.driver!=player&&a.ride.Land&&a.ride.Speed<4.2f&&Distance(a.Pos,SiteAt(a.goal))<15.7f){
-                    Leave(a,true);continue;
-                }
-    
-                continue;
-            }
-            if(!ApproachMotorPool(a,dt))BotMarch(a,dt);
+        actorFrame=actors.Count>=32&&actors.Count<=ActorCells67.Limit;
+        if(actorFrame){
+            actorCells.Clear();
+            foreach(var a in actors)UpdateActorCell(a);
         }
+        try{
+            foreach(var a in actors)if(a!=player){
+                StepBrain(a,dt);
+                // Earlier units have already moved this frame. Later queries
+                // see their live position exactly as in the original scan.
+                UpdateActorCell(a);
+            }
+        }finally {actorFrame=false;}
         botFrames++;
+    }
+    void StepBrain(Unit a,float dt){
+        if(!a.Live){
+            if(!a.down&&Time.time>=a.respawnAt)BotReturn(a);
+            return;
+        }
+        if(BotBoundary(a,dt))return;
+        if(a.cable!=null){StepCable(a,dt);return;}
+        if(Time.time>=a.planAt||a.goal<0||sites[a.goal].closed){
+            a.planAt=Time.time+Random.Range(3.43f,6.53f);
+            int old=a.goal;a.goal=Plan(a);
+            if(a.goal!=old){a.path=default;a.stuck=0;botShifts++;}
+        }
+        if(Time.time>=a.thinkAt||a.target!=null&&!a.target.Live)FindEnemy(a);
+        if(a.ride!=null){
+            if(!a.Driver&&a.ride.driver!=player&&a.ride.Land&&a.ride.Speed<4.2f&&Distance(a.Pos,SiteAt(a.goal))<15.7f)
+                Leave(a,true);
+            return;
+        }
+        if(!ApproachMotorPool(a,dt))BotMarch(a,dt);
     }
     Vector3 Separation(Unit a,Vector3 desired){
         Vector3 away=default;
         var here=a.Pos;
         var lateral=Vector3.Cross(Vector3.up,desired);
-        foreach(var other in actors){
-            if(other==a||!other.Live)continue;
+        void Add(Unit other){
+            if(other==a||!other.Live)return;
             var d=other.Pos-here;
-            if(Abs(d.y)>2.05f)continue;
+            if(Abs(d.y)>2.05f)return;
             d.y=0;float sq=d.sqrMagnitude;
-            if(sq>18)continue;
+            if(sq>18)return;
             bool nearFriend=a.team==other.team&&other.ride==null;
             float r=other.ride!=null?3.71f:other==player?2.25f:nearFriend?2.5f:1.7f;
             if(sq<r*r){
@@ -198,6 +215,10 @@ public partial class Frontline
                     (.45f-.29f*Abs(cross))*Clamp01((18-sq)/8);
             }
         }
+        if(actorFrame){
+            ulong mask=actorCells.Nearby(here.x,here.z,4.243f);
+            while(mask!=0)Add(actors[ActorCells67.Pop(ref mask)]);
+        }else foreach(var other in actors)Add(other);
         return Vector3.ClampMagnitude(desired+Vector3.ClampMagnitude(away,.92f),1);
     }
     void BotMarch(Unit a,float dt){

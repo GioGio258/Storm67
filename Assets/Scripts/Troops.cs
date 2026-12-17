@@ -106,12 +106,12 @@ public partial class Frontline
         u.cc.height=1.872f;u.cc.center=Up(.953f);u.cc.enabled=true;
         u.rig.gameObject.SetActive(u!=player||third);
         if(u.wing)u.wing.SetActive(false);
-        Pose(u,0);
+        Pose(u,0);UpdateActorCell(u);
     }
     void Teleport(Unit u,Vector3 p){
         bool enabled=u.cc.enabled;
         u.cc.enabled=false;u.go.transform.position=p;
-        u.cc.enabled=enabled;u.vy=0;u.speed=0;u.v=Vector3.zero;u.lastPos=p;
+        u.cc.enabled=enabled;u.vy=0;u.speed=0;u.v=Vector3.zero;u.lastPos=p;UpdateActorCell(u);
     }
     void Pose(Unit u,float dt){
         if(!u.go.activeSelf||!u.rig||!u.rig.gameObject.activeSelf)return;
