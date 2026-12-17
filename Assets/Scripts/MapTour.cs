@@ -77,7 +77,7 @@ public partial class Frontline
         SurveyMotion(0);
     }
     void HideExhibit(){
-        if(tourTab==3)ApplyClimate();
+        if(tourTab==3){ApplyClimate();WeatherChange(0,true);SetTime();}
         if(exhibit){exhibit.gameObject.SetActive(false);Destroy(exhibit.gameObject);}
         exhibit=displayRotor=displayTail=null;
         if(stagePanel)stagePanel.SetActive(false);

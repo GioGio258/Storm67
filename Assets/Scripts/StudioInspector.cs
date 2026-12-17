@@ -200,10 +200,13 @@ public partial class Frontline
         working.endurance=LabSlider(21,"载具耐久",working.endurance,25,300,5,271);
         working.spacing=LabSlider(22,"人机分路宽度",working.spacing,20,170,5,331);
         working.haze=LabSlider(23,"动态烟尘浓度",working.haze,0,200,5,391);
-        LabCaption("天气预览",459);
-        for(int j=0;j<4;j++)if(LabButton(weatherNames[j],x+72*j,480,67,34,weather==j)){
-            WeatherChange(j,true);SetTime();labReload=true;
+        LabCaption("本地图天气",459);
+        for(int j=0;j<weatherPresets.Length;j++)if(LabButton(weatherPresets[j],x+72*j,480,67,34,StudioWeather(working)==j)){
+            int choice=j;
+            EditRules("修改地图天气",()=>{if(arena==0)working.wakeWeather=choice;else working.stripWeather=choice;});
+            manualWeather=false;LabInfo("保存方案后用于正式对局");
         }
+        Text(arena==0?"默认：暴雨强弱交替":"默认：晚霞，间歇降雨",x,542,13,muted);
         
         
         

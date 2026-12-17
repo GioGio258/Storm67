@@ -64,9 +64,8 @@ public partial class Frontline
         yield return Tap(mx+324,my+294);
         yield return Tap(mx+378,my+393);
         yield return Tap(mx+371,my+452);
-        yield return Tap(mx+967,my+515);
         yield return Tap(mx+391,my+589);
-        Check(mode==Battle.Conquest&&side==1&&scale==0&&challenge==0&&length==0&&climate==3&&selected==2,"apply all match fields");
+        Check(mode==Battle.Conquest&&side==1&&scale==0&&challenge==0&&length==0&&selected==2,"apply all match fields");
         yield return Tap(mx+858,my+589);
         Check(page==Page.Deploy&&actors.Count==24&&Time.timeScale==0,"menu enters deployment");
         if(page!=Page.Deploy||transition)yield break;

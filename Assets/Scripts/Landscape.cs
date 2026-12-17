@@ -110,12 +110,5 @@ public partial class Frontline
         for(int i=0;i<buoys.Count;i++){var b=buoys[i];var p=b.position;p.y=WaterY+.088f*Sin(Time.time*1.94f+i*.939f);b.position=p;b.rotation=Quaternion.Euler(5*Sin(Time.time*1.51f+i),0,3*Cos(Time.time*2.15f+i));}
         AnimateSites(dt);
         if(!playing&&page!=Page.Survey)PoseDisplay(dt);
-        if(playing&&!walking)Forecast();
     }
-    void ApplyClimate(){
-        clockHour=climate==0?(arena==0?14.24f:17.65f):climate==1?17.39f:climate==2?13.5f:20.8f;
-        WeatherChange(climate==2?3:0,true);SetTime();
-    }
-
-
 }

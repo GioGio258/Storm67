@@ -53,7 +53,7 @@ public partial class Frontline
                 }
             }
         }
-        Check(forecastStage==0&&!mast.ruin&&weather==(climate==2?3:0),"free walk keeps selected weather and does not auto-collapse landmarks");
+        Check(!mast.ruin&&Abs(rain-WeatherCycle67.Sample(arena,climate,0).rain)<.02f,"free walk shows the map starting weather and keeps landmarks");
         for(int i=0;i<SiteCount;i++){
             PageTo(Page.Orders);OrderFromMap(i);yield return new WaitForSeconds(.47f);
             Check(active&&Distance(player.Pos,SiteAt(i))<15.2f&&!player.swimming&&TraceGround(player.Pos,out _,.16f,.21f),"flag stop "+Letter(i)+" p="+player.Pos);

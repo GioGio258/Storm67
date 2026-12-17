@@ -365,21 +365,4 @@ public partial class Frontline
         PageTo(Page.Results);Sound(result==side?"win":"lost",.86f);
         Debug.Log($"S67_END winner={result} reason={why} time={elapsed:F1} tickets={tickets[0]:F1}/{tickets[1]:F1} caps={totalCaptures} sector={stage} losses={losses} revives={revivalCount} damage={drilled} collapsed={collapseCount} nav={changes}");
     }
-    int forecastStage;
-    // Dynamic climate has no gameplay callback into scenery or objective damage.
-    void Forecast(){
-        if(winner>=0||!playing||climate!=0||walking)return;
-        float progress=Assault?Max(.241f*stage+.53f*(1-tickets[0]/initialTickets),elapsed/duration*1.35f):
-            Max(1-Min(tickets[0],tickets[1])/initialTickets,elapsed/duration*1.22f);
-        if(forecastStage==0&&(progress>.31f||elapsed>78)){
-            forecastStage=1;WeatherChange(1);nextForecast=Time.time+7;
-        }else if(forecastStage==1&&Time.time>=nextForecast){
-            forecastStage=2;WeatherChange(3);nextForecast=Time.time+39;
-        }else if(forecastStage==2&&Time.time>=nextForecast){
-            forecastStage=3;WeatherChange(2);nextForecast=Time.time+14;
-        }else if(forecastStage==3&&Time.time>=nextForecast){
-            forecastStage=4;WeatherChange(0);
-        }
-    }
-    float nextForecast;
 }

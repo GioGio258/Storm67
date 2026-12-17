@@ -17,6 +17,7 @@ public partial class Frontline
     [System.Serializable] sealed class StudioRules {
         public bool enabled=true;
         public int tickets=100,endurance=100,spacing=100,haze=100;
+        public int wakeWeather,stripWeather;
         public List<StudioLot> lots=new List<StudioLot>();
         public List<StudioZone> zones=new List<StudioZone>();
         public List<StudioItem> items=new List<StudioItem>();
@@ -41,7 +42,7 @@ public partial class Frontline
     bool profileUnreadable;
     string fileProblem;
     bool Applied=>profile!=null&&profile.rules.enabled;
-    bool HasOverrides(StudioRules s)=>s.tickets!=100||s.endurance!=100||s.spacing!=100||s.haze!=100||
+    bool HasOverrides(StudioRules s)=>s.tickets!=100||s.endurance!=100||s.spacing!=100||s.haze!=100||s.wakeWeather!=0||s.stripWeather!=0||
         s.lots.Count!=0||s.items.Count!=0||s.zones.Count!=0||s.rides.Count!=0||s.cables.Count!=0;
     bool ModifiedGame=>Applied&&(HasOverrides(profile.rules)||profile.parts.Count>0||profile.wake.Length>0||profile.strip.Length>0);
     float pathSpan=1,rigFactor=1,ticketFactor=1;
@@ -71,7 +72,7 @@ public partial class Frontline
         var s=doc.rules;
         if(s.lots==null||s.lots.Count>4000||s.zones==null||s.zones.Count>128||s.items==null||s.items.Count>FirearmCount)return false;
         if(s.haze<0||s.haze>200||s.tickets<25||s.tickets>300||s.endurance<25||s.endurance>300||
-           s.spacing<20||s.spacing>170)return false;
+           s.spacing<20||s.spacing>170||(uint)s.wakeWeather>3||(uint)s.stripWeather>3)return false;
         var keys=new HashSet<string>();
         foreach(var b in s.lots)if(b==null||b.map<0||b.map>1||string.IsNullOrEmpty(b.key)||b.key.Length>80||
             !keys.Add(b.map+"_"+b.key)||b.strength!=0&&(b.strength<25||b.strength>400))return false;

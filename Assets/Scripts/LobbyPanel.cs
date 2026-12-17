@@ -12,15 +12,15 @@ public partial class Frontline
     float W,H,px,py,hoverStart;
     bool pressed,confirm,forceScores;
     int confirmWhat,tempArena;
-    int lobbyScale,lobbySide,lobbySkill,lobbyLength,lobbyClimate,lobbySuit;
+    int lobbyScale,lobbySide,lobbySkill,lobbyLength,lobbySuit;
     Battle lobbyMode;
     void DiscardSetup(){
         mode=lobbyMode;scale=lobbyScale;side=lobbySide;
-        challenge=lobbySkill;length=lobbyLength;climate=lobbyClimate;selected=lobbySuit;
+        challenge=lobbySkill;length=lobbyLength;selected=lobbySuit;
     }
     Vector2 pointer;
     bool MayPress=>pressed&&Time.unscaledTime-lastChange>.11f;
-    string[] presets={"流畅","均衡","精细"},climates={"动态风暴","晚霞","雷阵雨","蓝夜"},modes={"全域征服","逐区突破"};
+    string[] presets={"流畅","均衡","精细"},modes={"全域征服","逐区突破"};
     const int DefaultLimit=2;
     static readonly int[] frameLimits={60,90,120,144,165,240,-1};
     static readonly string[] limitLabels={"60","90","120","144","165","240","不限"};
@@ -297,7 +297,7 @@ public partial class Frontline
     }
     void ShowSetup(){
         lobbyScale=scale;lobbySide=side;lobbySkill=challenge;lobbyLength=length;
-        lobbyClimate=climate;lobbySuit=selected;lobbyMode=mode;
+        lobbySuit=selected;lobbyMode=mode;
         tempArena=arena;PageTo(Page.Setup);
     }
     void ConfirmSetup(){
@@ -332,7 +332,7 @@ public partial class Frontline
         side=Tabs("阵营",side,Assault?breachChoices:baseChoices,my+323,828);
         challenge=Tabs("电脑强度",challenge,skillChoices,my+380,828);
         length=Tabs("对局时长",length,lengthChoices,my+437,828);
-        climate=Tabs("天气",climate,climates,my+494,828);
+        Text("天气采用地图设定；可在开发者模式的「全局规则」中更改。",mx+44,my+513,16,muted);
         for(int i=0;i<4;i++){
             float x=mx+41+i*147,y=my+565;
             Box(x,y,138,48,i==selected?mid:panel);RoleGlyph(i,x+26,y+24,10,i==selected?gold:muted);

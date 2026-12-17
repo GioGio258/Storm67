@@ -69,9 +69,9 @@ public partial class Frontline
             Teleport(player,p);MarkSite(k);
             if(k==4){
                 Observe(mast.origin+V(-28,12,-32),mast.origin+Up(15),61);
-                float watch=Time.time+13;
-                while(forecastStage<2&&Time.time<watch)yield return null;
-                Check(!mast.ruin&&forecastStage>=2&&mast.floors==mast.baseline.Length&&mast.permanent,"changing weather leaves array intact");
+                float beforeRain=rain,watch=Time.time+15f;
+                while(Abs(rain-beforeRain)<.074f&&Time.time<watch)yield return null;
+                Check(!mast.ruin&&mast.floors==mast.baseline.Length&&mast.permanent,"continuous rain leaves the radar intact");
                 yield return new WaitForSeconds(.71f);yield return Snap(area+"Storm",false);
             }
             float stop=Time.time+21;

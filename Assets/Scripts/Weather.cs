@@ -7,6 +7,9 @@ public partial class Frontline
 {
     readonly string[] weatherNames={"晴朗","阵雨","海雾","雷雨"};
     int weather;
+    bool manualWeather;
+    static readonly string[] weatherPresets={"地图默认","固定晚霞","固定暴雨","蓝夜"};
+    int StudioWeather(StudioRules rules)=>arena==0?rules.wakeWeather:rules.stripWeather;
     float rain,seaMist,flash,thunderTime,weatherStep,wetness;
     float overcast=>Clamp01(.829f*rain+.58f*seaMist);
     float lightsOn=>Max(night,Clamp01(.094f+overcast*.87f));
@@ -31,21 +34,35 @@ public partial class Frontline
         var em=drizzle.emission;em.enabled=true;em.rateOverTime=0;drizzle.Play();
         var sound=fx["rain"];
         rainSound=gameObject.AddComponent<AudioSource>();rainSound.clip=sound;rainSound.loop=true;rainSound.volume=0;rainSound.Play();
-        WeatherChange(0,true);
+        ApplyClimate();
     }
     void WeatherChange(int id,bool instant=false){
-        weather=id;thunderTime=Time.time+4.758f;
-        if(!instant)Notify("气象变化    /    "+weatherNames[weather],2.65f);
+        manualWeather=true;weather=id;thunderTime=Time.time+4.758f;
         WeatherFrame(instant);
+    }
+    void ApplyClimate(){
+        manualWeather=false;
+        thunderTime=Time.time+4.758f;
+        WeatherFrame(true);SetTime();
+    }
+    WeatherCycle67.State WeatherTarget(){
+        if(manualWeather)return new WeatherCycle67.State(clockHour,weather==1?.69f:weather==3?1:0,
+            weather==2?1:weather==3?.62f:0,weather==3);
+        int preset=exam&&climate!=0?climate:page==Page.Studio&&working!=null?StudioWeather(working):
+            Applied?StudioWeather(profile.rules):0;
+        return WeatherCycle67.Sample(arena,preset,playing&&!walking?elapsed:0);
     }
     void WeatherFrame(bool instant=false){
         float dt=Time.deltaTime;
-        float rate=instant?1:dt*.49f;
-        rain=MoveTowards(rain,weather==1?.69f:weather==3?1:0,rate);
-        seaMist=MoveTowards(seaMist,weather==2?1:weather==3?.62f:0,rate);
+        var target=WeatherTarget();
+        float rate=instant?1:dt*(manualWeather?.49f:.25f);
+        if(!manualWeather)weather=target.rain>.80f?3:target.rain>.07f?1:0;
+        clockHour=instant?target.hour:MoveTowards(clockHour,target.hour,dt*.38f);
+        rain=MoveTowards(rain,target.rain,rate);
+        seaMist=MoveTowards(seaMist,target.fog,rate);
         wetness=MoveTowards(wetness,Clamp01(rain*1.62f),instant?1:dt*(rain>0?.36f:.117f));
         flash=MoveTowards(flash,0,dt*2.65f);
-        if(weather==3&&Time.time>=thunderTime){
+        if(target.thunder&&rain>.81f&&Time.time>=thunderTime){
             flash=.796f;thunderTime=Time.time+Random.Range(6.7f,14.5f);Sound("storm",.537f);
         }
         Shader.SetGlobalFloat("AM_Rain",rain);
