@@ -124,6 +124,11 @@ public partial class Frontline
         }
         return null;
     }
+    bool StageReserve(Rig v){
+        if(!Assault||stage==0||!v.reserved||!v.Parked)return true;
+        if(Physics.CheckBox(v.pad+Up(1.35f),V(v.width*.49f,.671f,v.length*.5f),Y(v.homeYaw),AllRigs|AllMen))return false;
+        v.pos=v.pad;v.yaw=v.homeYaw;return true;
+    }
     bool RideLocked(Rig r)=>lockVehicle&&player!=null&&player.ride==r;
     int FreeSeat(Rig r,Unit a){
         if(r==null||r.blocked||a==null||a!=player&&RideLocked(r))return -1;

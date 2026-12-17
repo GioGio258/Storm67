@@ -113,7 +113,7 @@ public partial class Frontline
         teamSize=new[]{12,20,32}[scale];
         ApplyClimate();
         BuildRoster();
-        elapsed=0;stage=0;
+        elapsed=0;stage=0;stageDelay=0;
         initialTickets=(Assault?166:265)*new[]{.61f,1,1.64f}[length]*(.54f+teamSize*.023f);
         // Scale breakthrough reserves with crowd size so the short 64-player match can span more than one wave.
         if(Assault&&teamSize>20)initialTickets=Round(initialTickets*Lerp(1,1.27f,InverseLerp(20,32,teamSize)));
@@ -186,7 +186,7 @@ public partial class Frontline
         if(page!=Page.Deploy||Time.time<recallReady)return;
         if(deployCar>=0){
             var v=Available(deployCar,side);
-            if(v==null){Notify("载具正在整备");return;}
+            if(v==null||!StageReserve(v)){Notify("载具正在整备");return;}
             PutPlayer(v.pos+Up(1.2f),v.pos+Y(v.yaw)*Vector3.forward);
             if(Board(player,v)&&player.lives==1)LoadTeam(v);return;
         }
@@ -293,10 +293,23 @@ public partial class Frontline
             a.closed=a.id<FirstActive||a.id>=stageEnd;
             if(!a.closed){a.owner=1;a.balance=-1;a.alert=0;a.bodies[0]=a.bodies[1]=0;}
         }
+        var oldMask=groundMask;
         MoveFront();
-        foreach(var u in actors){u.outTime=0;u.planAt=0;u.goal=-1;}
+        foreach(var u in actors){
+            // Only soldiers displaced by the new front get the full evacuation
+            // clock. Crossing an unchanged boundary still uses the normal 10 s.
+            if(u.Live&&(u.ride==null||u.ride.Land)&&InTheatre(u.Pos,false)){
+                if(GroundZone(u.team,u.Pos)){u.evacUntil=u.outTime=0;}
+                else if(oldMask!=null&&(oldMask[Cell(u.Pos)]&(1<<u.team))!=0){
+                    u.evacUntil=Time.time+EvacuationSeconds;u.outTime=0;
+                    if(u==player)away=0;
+                }
+            }
+            u.planAt=0;u.goal=-1;
+        }
         if(page==Page.Deploy&&deployId<=-4){deployId=-1;SelectFront();}
-        Notify("防线推进    /    第 "+(stage+1)+" 防区    "+(Letter(FirstActive)+"  +  "+Letter(FirstActive+1)),4.3f);
+        Notify("第 "+(stage+1)+" 防区     "+Letter(FirstActive)+" + "+Letter(FirstActive+1)+
+            "     原战区撤离 30 秒",5.4f);
         Sound("start",.75f);
     }
     void RoundFrame(float dt){

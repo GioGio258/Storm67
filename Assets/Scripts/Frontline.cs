@@ -138,7 +138,9 @@ public partial class Frontline : MonoBehaviour
         progress=.45f;yield return null;
         SetupSites();SeaSetup();Physics.SyncTransforms();progress=.55f;yield return null;
         yield return BakeNavigation();
-        MoveFront();AssembleFleet();SetupGloves();Showcase();progress=.861f;yield return null;
+        yield return PrepareFronts();
+        AssembleFleet();yield return PrepareMotorPools();
+        SetupGloves();Showcase();progress=.901f;yield return null;
         AudioSetup();WeatherSetup();SetupCharts();ApplyClimate();
         Physics.SyncTransforms();progress=1;yield return null;
         cam.clearFlags=CameraClearFlags.Skybox;ready=true;PageTo(Page.Lobby);
@@ -212,7 +214,7 @@ public partial class Frontline : MonoBehaviour
         if(ashTexture)Destroy(ashTexture);
         if(wrist)Destroy(wrist);
         if(pulseMesh)Destroy(pulseMesh);
-        ReleaseAtmosphere();FreeSector();
+        ClearFronts();ReleaseAtmosphere();FreeSector();
         Time.timeScale=1;AudioListener.pause=false;
         if(transition)Resources.UnloadUnusedAssets();
     }

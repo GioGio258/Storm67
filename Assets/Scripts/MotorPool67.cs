@@ -7,7 +7,7 @@ using static Clay;
 public partial class Frontline
 {
     // The numbered docks stay stable for saved UI selections and patrols. A team
-    // owns a fixed airfield, while the motor pool follows its current ground HQ.
+    // owns a fixed supply airfield. Respawn plans follow the advancing battle line.
     readonly List<Vector3> filledPads=new List<Vector3>(12);
     readonly Vector3[] rotorBase=new Vector3[2];
     const float CrewDelay=10f;
@@ -15,24 +15,28 @@ public partial class Frontline
         var p=t==0?(escort?XZ(-77,291):XZ(-49,276)):(escort?XZ(-269,-98):XZ(-295,-91));
         p.y=WaterY;return p;
     }
-    Vector3 RearPad(int team,int bay,bool air,out float heading){
-        Vector3 home=air?InitialHQ(team):HQ(team);
-        Vector3 goal=SiteAt(Assault?FirstActive+bay%2:Middle(team));
+    Vector3 RearPad(int team,int bay,bool air,out float heading,FrontPlan plan=null){
+        Vector3 home=plan!=null?plan.bases[team]:air?InitialHQ(team):HQ(team);
+        int first=plan?.first??FirstActive;
+        Vector3 goal=SiteAt(Assault?first+bay%2:Middle(team));
         var forward=Flat(goal-home).normalized;
         var right=Y(90)*forward;
         Vector3 anchor=home+right*((bay%3-1)*10)+(air?-forward*13:forward*(bay>=5?5:-7));
         int cell=Cell(home),winner=-1;
+        int cx=cell%NX,cz=cell/NX;
         float cost=1e8f;
         heading=Heading(forward);
         for(int pass=0;pass<3&&winner<0;pass++){
             float reach=pass==0?29:pass==1?36:40;
-            for(int i=-20;i<=20;i++)for(int j=-20;j<=20;j++){
-                int k=cell+i+j*NX;
-                if(k<0||k>=Area||carCost[k]==0||footCost[k]==0||footCost[k]>20||EdgeCell(k))continue;
+            for(int x=Max(1,cx-20);x<=Min(NX-2,cx+20);x++)
+            for(int z=Max(1,cz-20);z<=Min(NZ-2,cz+20);z++){
+                int k=x+z*NX;
+                if(carCost[k]==0||footCost[k]==0||footCost[k]>20)continue;
                 var p=spot[k];
                 float d=Flat(p-home).sqrMagnitude;
                 if(d>reach*reach||d<(air?10*10:5*5)||OnDeck(p.x,p.z,out _))continue;
-                if(!air&&(!GroundZone(team,p)||pass==0&&wheels[Assault?FirstActive+1:Middle(team)][k]>=INF))continue;
+                bool open=plan==null?GroundZone(team,p):(plan.mask[k]&(1<<team))!=0&&InTheatre(p,false);
+                if(!air&&(!open||pass==0&&wheels[Assault?first+1:Middle(team)][k]>=INF))continue;
                 float rank=Flat(anchor-p).sqrMagnitude+Max(0,Vector3.Dot(p-home,forward))*3+(RoadAt(p.x,p.z)?0:air?0:64);
                 if(rank>=cost)continue;
                 bool taken=false;
@@ -43,7 +47,7 @@ public partial class Frontline
                 if(taken)continue;
                 var direction=forward;
                 if(!air){
-                    var next=NextTile(p,Assault?FirstActive+1:Middle(team),true,0,4);
+                    var next=NextTile(p,Assault?first+1:Middle(team),true,0,4);
                     if(Distance(next,p)>1)direction=Flat(next-p).normalized;
                 }
                 var rot=Y(Heading(direction));
@@ -61,6 +65,7 @@ public partial class Frontline
             }
         }
         if(winner<0){
+            if(plan!=null)return new Vector3(float.NaN,0,0);
             Debug.LogWarning($"S67_PAD_FALLBACK stage={stage} t={team} bay={bay} center={home}");
             winner=Nearest(anchor,true,13);
         }
@@ -100,18 +105,65 @@ public partial class Frontline
         if(TraceGround(at,out var roof,106,40))at.y=Max(at.y,roof.point.y+12);
         return at;
     }
-    void ShiftMotorPool(){
-        for(int t=0;t<2;t++){
-            filledPads.Clear();filledPads.Add(rotorBase[t]);
-            foreach(var r in fleet){
-                if(!r.Land||r.homeTeam!=t)continue;
-                r.pad=RearPad(t,r.id%10,false,out r.homeYaw);
-                // Occupied vehicles continue driving. Vacant reserves redeploy
-                // with the new motor pool after a short clearance check.
-                if(!r.Empty||r.blocked)continue;
-                r.blocked=true;r.go.SetActive(false);r.respawn=Time.time+.21f;
-                RestoreRig(r);
+    Vector3 FrontBoat(FrontPlan f,Rig r,out float direction){
+        var home=f.bases[r.homeTeam];float best=1e8f;
+        Vector3 answer=r.pad;direction=r.homeYaw;
+        for(int x=-144;x<=144;x+=6)for(int z=-144;z<=144;z+=6){
+            var p=V(home.x+x,WaterY,home.z+z);
+            float distance=x*x+z*z;
+            if(distance>=best||!InPlay(r.homeTeam,p,r)||!Sailable(p)||Soil(p.x,p.z)>WaterY-1.21f)continue;
+            var aim=Flat(f.flags[1]-p).normalized;
+            if(aim.sqrMagnitude<.1f)aim=Vector3.forward;
+            bool busy=false;
+            foreach(var previous in filledPads)if((p-previous).sqrMagnitude<14*14){busy=true;break;}
+            if(busy||Physics.CheckBox(p+Up(.88f),V(2,1.15f,4.4f),Quaternion.LookRotation(aim),Scenery))continue;
+            if(!Sailable(p+aim*7)||!Sailable(p-aim*6))continue;
+            best=distance;answer=p;direction=Heading(aim);
+        }
+        filledPads.Add(answer);return answer;
+    }
+    Vector3 FrontAir(FrontPlan f,Rig r,out float heading){
+        var home=f.bases[r.homeTeam];var target=f.flags[r.homeTeam];
+        Vector3 forward=Flat(target-home).normalized;
+        if(forward.sqrMagnitude<.1f)forward=Y(r.homeYaw)*Vector3.forward;
+        heading=Heading(forward);
+        // The reserve and its escort use separate air lanes. Airfield service
+        // remains at the original HQ; this is only the future insertion point.
+        Vector3 pos=home-forward*(r.Wing?13:4)+Y(90)*forward*(r.automatic?-17:17);
+        pos.y=Max(home.y+45,arena==0?45:82)+(r.Wing?23:0)+(r.automatic?21:0);
+        if(TraceGround(pos,out var roof,112,176))pos.y=Max(pos.y,roof.point.y+24);
+        return InTheatre(pos,true)?pos:r.pad;
+    }
+    IEnumerator PrepareMotorPools(){
+        if(fronts==null)yield break;
+        for(int phase=1;phase<fronts.Length;phase++){
+            var f=fronts[phase];
+            f.pads=new Vector3[fleet.Count];f.headings=new float[fleet.Count];
+            for(int t=0;t<2;t++){
+                filledPads.Clear();
+                foreach(var r in fleet){
+                    if(r.homeTeam!=t)continue;
+                    float angle=r.homeYaw;
+                    Vector3 place=r.Land?RearPad(t,r.id%10,false,out angle,f):
+                        r.Boat?FrontBoat(f,r,out angle):FrontAir(f,r,out angle);
+                    if(float.IsNaN(place.x)){
+                        // No safe authored bay alongside this front: retain a
+                        // known berth instead of spawning into geometry.
+                        place=r.pad;angle=r.homeYaw;
+                        if(exam)Debug.Log($"S67_PAD_KEEP stage={phase} t={t} rig={r.id}");
+                    }
+                    f.pads[r.id]=place;f.headings[r.id]=angle;
+                    yield return null;
+                }
             }
+        }
+    }
+    void ShiftMotorPool(FrontPlan f){
+        foreach(var r in fleet){
+            r.pad=f.pads[r.id];r.homeYaw=f.headings[r.id];
+            // An empty visible vehicle is still a vehicle in use by the world.
+            // Never hide it or move its transform as a side effect of capture.
+            // The next genuine respawn (or parked reserve launch) uses the plan.
         }
     }
     bool DeployReserve(Rig r)=>r.reserved||page==Page.Deploy&&r.team==side&&deployCar==r.type&&Available(r.type,side)==r;

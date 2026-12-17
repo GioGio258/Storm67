@@ -169,19 +169,23 @@ public partial class Frontline
         return Abs(p.x)<=x&&Abs(p.z)<=z&&p.y> -47&&p.y<(air?208:247);
     }
     float away,edgeNotice;
-    bool pilotBoundary;
+    bool pilotBoundary,evacuationWarning;
+    float boundaryLimit=10,boundaryLeft;
     void BoundaryStep(float dt){
         if(!player.Live){away=0;return;}
         bool air=Seat!=null&&Seat.Air;
         if(InPlay(side,Focus,Seat)){
             if(away>1.3f)edgeNotice=Time.time+1.4f;
-            away=0;return;
+            away=player.evacUntil=0;return;
         }
-        pilotBoundary=air;
+        pilotBoundary=air;evacuationWarning=InEvacuation(player);
+        if(!evacuationWarning)player.evacUntil=0;
+        boundaryLimit=evacuationWarning?EvacuationSeconds:10;
         if(away==0)Sound("alarm",.56f);
-        away+=dt;
-        if(away<10)return;
-        away=0;edgeNotice=0;
+        away=evacuationWarning?Max(.001f,EvacuationSeconds-(player.evacUntil-Time.time)):away+dt;
+        boundaryLeft=evacuationWarning?Max(0,player.evacUntil-Time.time):Max(0,10-away);
+        if(boundaryLeft>0)return;
+        away=edgeNotice=player.evacUntil=0;
         if(Seat!=null)DetachOutside(player);
         if(walking){WalkJump(walkIndex);return;}
         Recall();Notify("已离开交战区  /  请重新部署",3.1f);
@@ -194,12 +198,12 @@ public partial class Frontline
         const float span=422;
         float y=py-177;
         Box(px-span/2,y,span,99,ink,.945f);
-        Box(px-span/2,y,span,4,coral);Box(px-span/2,y+95,span*(1-Clamp01(away*.1f)),4,gold);
-        Bold(pilotBoundary?"离开飞行区":"离开交战区",px-58,y+29,25,paper,1);
+        Box(px-span/2,y,span,4,coral);Box(px-span/2,y+95,span*Clamp01(boundaryLeft/boundaryLimit),4,gold);
+        Bold(evacuationWarning?"防线推进 · 撤离黑区":pilotBoundary?"离开飞行区":"离开交战区",px-58,y+29,25,paper,1);
         var back=ReturnDirection();
         Tri(px-177,y+49,14,Heading(back)-yaw,gold);
         Text("返回区域，否则强制重新部署",px-132,y+67,16,muted);
-        Bold(CeilToInt(10-away).ToString("00"),px+147,y+47,42,away>7?coral:gold,1);
+        Bold(CeilToInt(boundaryLeft).ToString("00"),px+147,y+47,42,boundaryLeft<=3?coral:gold,1);
     }
 
 }

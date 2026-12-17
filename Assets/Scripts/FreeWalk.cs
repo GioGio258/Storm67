@@ -15,7 +15,7 @@ public partial class Frontline
     void EnterWalk(){
         if(playing||transition)return;
         HideExhibit();cleanView=false;
-        walking=playing=true;
+        walking=playing=true;ShowFrontMask();
         exhibition.SetActive(false);
         ConfigureSites();
         foreach(var s in sites)s.closed=false;

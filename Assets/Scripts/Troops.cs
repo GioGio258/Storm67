@@ -23,7 +23,7 @@ public partial class Frontline
         public GameObject go,wing;
         public Transform rig,head,armL,armR,handL,handR,thighL,thighR,shinL,shinR;
         public Vector3 v,anchor,previous,path,avoid,lastPos,home,dash,touchdown;
-        public float exitTime,reportAt,outTime;
+        public float exitTime,reportAt,outTime,evacUntil;
         public bool hasExit;
         public Unit target,lastEnemy,helper,assisting;
         public CharacterController cc;
@@ -90,7 +90,7 @@ public partial class Frontline
         u.route.obstacle=-1;u.route.retry=0;u.route.held=u.route.goal=-1;u.route.stop=u.route.at=-1;
         u.hasExit=false;u.exitTime=0;u.touchdown=default;
         u.lastHurt=-100;u.recoverAfter=0;u.loadAt=u.recharge=u.charge=u.low=u.zoom=u.stuck=u.panic=u.stagger=u.jolt=0;
-        u.outTime=u.reportAt=u.slideUntil=u.respawnAt=u.spotted=u.detour=u.boost=u.thinkAt=u.planAt=u.brake=u.progressAt=0;
+        u.evacUntil=u.outTime=u.reportAt=u.slideUntil=u.respawnAt=u.spotted=u.detour=u.boost=u.thinkAt=u.planAt=u.brake=u.progressAt=0;
         u.gadgetAt=u.orbAt=Time.time+(u==player?.12f:Random.Range(2f,9f));
         u.chain=0;
         u.invulnerable=Time.time+2.724f;u.fireAt=Time.time+.193f;u.grounded=Time.time;

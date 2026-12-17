@@ -10,8 +10,19 @@ public partial class Frontline
     // where infantry and armour may deploy and remain during a breakthrough.
     const float SeaMaxX=488,SeaMaxZ=416;
     const float BaseRadius=42,RearRadius=25;
-    readonly Vector3[] fieldBase=new Vector3[2];
-    readonly byte[] groundMask=new byte[Area];
+    sealed class FrontPlan {
+        public readonly Vector3[] bases=new Vector3[2],approach=new Vector3[4],flags=new Vector3[2];
+        public readonly byte[] mask=new byte[Area];
+        public Vector3[] pads;
+        public float[] headings;
+        public Texture2D chart;
+        public int first;
+    }
+    FrontPlan[] fronts;
+    FrontPlan liveFront;
+    Vector3[] fieldBase=>liveFront.bases;
+    byte[] groundMask=>liveFront?.mask;
+    const float EvacuationSeconds=30;
     bool frontsReady;
     int frontRevision,botRecalls;
     // Approach groups follow the coast clockwise, then the boulevard uphill.
@@ -23,22 +34,24 @@ public partial class Frontline
         new[]{XZ(-218,-127),XZ(48,-72), XZ(-37,-8),XZ(165,69),
               XZ(45,99),XZ(167,218)}
     };
-    Vector3 DryMuster(Vector3 seed,int t){
+    Vector3 DryMuster(Vector3 seed,int t,int first){
         // Select a reachable dry road cell in the indicated area. Reject steep
         // shoulders, covered alleys without headroom and the actual capture core.
         int c=Cell(seed);float best=1e7f;
         Vector3 result=seed;
-        for(int j=-18;j<=18;j++)for(int k=-18;k<=18;k++){
-            int i=c+j*NX+k;
-            if(i<0||i>=Area||carCost[i]==0||footCost[i]==0||footCost[i]>20||EdgeCell(i))continue;
-            if(feet[FirstActive][i]>=INF||wheels[FirstActive+1][i]>=INF)continue;
+        int cx=c%NX,cz=c/NX;
+        for(int z=Max(1,cz-18);z<=Min(NZ-2,cz+18);z++)
+        for(int x=Max(1,cx-18);x<=Min(NX-2,cx+18);x++){
+            int i=z*NX+x;
+            if(carCost[i]==0||footCost[i]==0||footCost[i]>20)continue;
+            if(feet[first][i]>=INF||wheels[first+1][i]>=INF)continue;
             var p=spot[i];
             float d=Flat(p-seed).sqrMagnitude+(RoadAt(p.x,p.z)?0:53);
-            if(d>=best||Distance(SiteAt(FirstActive),p)<34||Distance(SiteAt(FirstActive+1),p)<34||
+            if(d>=best||Distance(SiteAt(first),p)<34||Distance(SiteAt(first+1),p)<34||
                 !SafeSpot(p,out _,.35f,false))continue;
             best=d;result=p;
         }
-        if(best==1e7f)result=spot[Nearest(Entry(FirstActive,t),false,10)];
+        if(best==1e7f)result=spot[Nearest(Entry(first,t),false,10)];
         return result;
     }
     static Vector3 ClosestFlat(Vector3 p,Vector3 a,Vector3 b){
@@ -47,44 +60,75 @@ public partial class Frontline
     }
     static bool Corridor(Vector3 p,Vector3 a,Vector3 b,float radius)=>
         Flat(ClosestFlat(p,a,b)-p).sqrMagnitude<=radius*radius;
-    readonly Vector3[] liveApproaches=new Vector3[4],liveFlags=new Vector3[2];
-    byte ZoneFor(Vector3 p){
-        float da=Flat(p-liveFlags[0]).sqrMagnitude,db=Flat(p-liveFlags[1]).sqrMagnitude;
-        bool shared=Min(da,db)<41*41||Corridor(p,liveFlags[0],liveFlags[1],32);
+    byte ZoneFor(FrontPlan f,Vector3 p){
+        float da=Flat(p-f.flags[0]).sqrMagnitude,db=Flat(p-f.flags[1]).sqrMagnitude;
+        bool shared=Min(da,db)<41*41||Corridor(p,f.flags[0],f.flags[1],32);
         for(int i=0;i<2&&!shared;i++){
-            if((i==0?da:db)<92*92&&InFootprint(sites[FirstActive+i],p))shared=true;
+            if((i==0?da:db)<92*92&&InFootprint(sites[f.first+i],p))shared=true;
         }
         if(Min(da,db)<27*27)return 3;
         byte zone=0;
         for(int t=0;t<2;t++){
-            float d=Flat(p-fieldBase[t]).sqrMagnitude;
+            float d=Flat(p-f.bases[t]).sqrMagnitude;
             if(d<RearRadius*RearRadius)return (byte)(1<<t);
             bool ok=shared||d<=BaseRadius*BaseRadius;
             for(int i=0;i<2&&!ok;i++){
-                var entry=liveApproaches[t*2+i];
-                ok=Corridor(p,fieldBase[t],entry,28)||Corridor(p,entry,liveFlags[i],32);
+                var entry=f.approach[t*2+i];
+                ok=Corridor(p,f.bases[t],entry,28)||Corridor(p,entry,f.flags[i],32);
             }
             if(ok)zone|=(byte)(1<<t);
         }
         return zone;
     }
+    IEnumerator PrepareFronts(){
+        if(!Assault)yield break;
+        fronts=new FrontPlan[SectorTotal];
+        // During loading, not on the capture frame. Use the same authored
+        // footprints / physics and slice work above a small frame budget.
+        var pixels=new Color32[Area];
+        for(int phase=0;phase<fronts.Length;phase++){
+            var f=fronts[phase]=new FrontPlan{first=phase*2};
+            for(int t=0;t<2;t++){
+                bool home=t==0?phase==0:phase==SectorTotal-1;
+                f.bases[t]=home?InitialHQ(t):DryMuster(muster[arena][f.first+t],t,f.first);
+                for(int i=0;i<2;i++)f.approach[t*2+i]=Entry(f.first+i,t);
+                f.flags[t]=SiteAt(f.first+t);
+                yield return null;
+            }
+            float deadline=Time.realtimeSinceStartup+.0025f;
+            for(int i=0;i<Area;i++){
+                f.mask[i]=ZoneFor(f,XZ(((i%NX)-NX/2)*2,((i/NX)-NZ/2)*2));
+                if((i&255)==255&&Time.realtimeSinceStartup>=deadline){yield return null;deadline=Time.realtimeSinceStartup+.0025f;}
+            }
+            for(int i=0;i<Area;i++){
+                byte open=f.mask[i];
+                byte joined=i<NX||i>=Area-NX?(byte)0:(byte)(f.mask[i-1+(i%NX==0?1:0)]&
+                    f.mask[i+1-(i%NX==NX-1?1:0)]&f.mask[i-NX]&f.mask[i+NX]);
+                pixels[i]=new Color32(TintZone(open,joined,1),TintZone(open,joined,2),0,255);
+            }
+            f.chart=new Texture2D(NX,NZ,TextureFormat.RGBA32,false,true){
+                name="防区 "+(phase+1),filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp
+            };
+            f.chart.SetPixels32(pixels);f.chart.Apply(false,true);
+            progress=.805f+.04f*(phase+1)/fronts.Length;
+            yield return null;
+        }
+        MoveFront();
+    }
+    static byte TintZone(int open,int joined,int bit)=>(open&bit)==0?(byte)0:
+        (joined&bit)==0?(byte)96:open==3?(byte)255:(byte)176;
     void MoveFront(){
-        if(!Assault)return;
-        for(int t=0;t<2;t++){
-            bool home=t==0?stage==0:stage==SectorTotal-1;
-            fieldBase[t]=home?InitialHQ(t):DryMuster(muster[arena][FirstActive+t],t);
-            for(int i=0;i<2;i++)liveApproaches[t*2+i]=Entry(FirstActive+i,t);
-            liveFlags[t]=SiteAt(FirstActive+t);
-        }
+        if(!Assault||fronts==null)return;
+        liveFront=fronts[stage];
         frontsReady=true;frontRevision++;
-        for(int i=0;i<Area;i++){
-            var p=XZ(((i%NX)-NX/2)*2,((i/NX)-NZ/2)*2);
-            groundMask[i]=ZoneFor(p);
-        }
-        if(fleet.Count>0)ShiftMotorPool();
-        if(chartBase!=null){ShadeFront();RefreshCharts();}
-        away=0;
+        ShowFrontMask();
+        if(liveFront.pads!=null)ShiftMotorPool(liveFront);
         if(exam)Debug.Log($"S67_SECTOR phase={stage+1} home={HQ(0)} rear={HQ(1)} air={InitialHQ(0)} / {InitialHQ(1)}");
+    }
+    bool InEvacuation(Unit u)=>u.evacUntil>0&&Assault&&!walking&&
+        (u.ride==null||u.ride.Land)&&InTheatre(u.Pos,false);
+    void ClearFronts(){
+        if(fronts!=null)foreach(var plan in fronts)if(plan?.chart)Destroy(plan.chart);
     }
     bool GroundZone(int team,Vector3 p){
         if(!InTheatre(p,false))return false;
@@ -100,13 +144,19 @@ public partial class Frontline
         if(Seat!=null&&Seat.Boat)return XZ(Clamp(Focus.x,-SeaMaxX+12,SeaMaxX-12),Clamp(Focus.z,-SeaMaxZ+12,SeaMaxZ-12))-Focus;
         if(!Assault||walking)return XZ(Clamp(Focus.x,-limitX+8,limitX-8),Clamp(Focus.z,-limitZ+8,limitZ-8))-Focus;
         var back=HQ(side);
-        foreach(var p in liveFlags)if(Distance(p,Focus)<Distance(back,Focus))back=p;
-        foreach(var e in new[]{liveApproaches[2*side],liveApproaches[2*side+1]})
+        foreach(var p in liveFront.flags)if(Distance(p,Focus)<Distance(back,Focus))back=p;
+        for(int j=0;j<2;j++){
+            var e=liveFront.approach[2*side+j];
             if(Distance(e,Focus)<Distance(back,Focus))back=e;
+        }
         return back-Focus;
     }
     bool BotBoundary(Unit a,float dt){
-        if(InPlay(a.team,a.Pos,a.ride)){a.outTime=0;return false;}
+        if(InPlay(a.team,a.Pos,a.ride)){a.outTime=a.evacUntil=0;return false;}
+        if(InEvacuation(a)){
+            if(Time.time<a.evacUntil)return false;
+            a.evacUntil=0;a.outTime=10;
+        }
         a.outTime+=dt;
         if(a.outTime<10)return false;
         a.outTime=0;botRecalls++;

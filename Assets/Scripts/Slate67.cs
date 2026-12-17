@@ -17,7 +17,8 @@ public sealed class Slate67 {
     struct Run { public string s;public int face,start;public float x,y,size,slant;public int align; }
     readonly List<Run> runs=new List<Run>(128);
     readonly CharacterInfo[] buffer=new CharacterInfo[512];
-    public Texture2D map;
+    public Texture2D map,front;
+    public Vector4 frontParams,frontScale;
     public float w,h;
     public Slate67(){
         mesh.MarkDynamic();mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
@@ -100,8 +101,13 @@ public sealed class Slate67 {
     public Mesh PanelMesh=>mesh;
     public void BindPanel(Material sheet){
         sheet.SetTexture("_A",type[0].material.mainTexture);sheet.SetTexture("_B",type[1].material.mainTexture);
-        sheet.SetTexture("_C",type[2].material.mainTexture);sheet.SetTexture("_Chart",map);
+        sheet.SetTexture("_C",type[2].material.mainTexture);
+        ChartMaterial(sheet);
         sheet.SetVector("_Extent",new Vector4(1/w,1/h,w,h));
+    }
+    void ChartMaterial(Material sheet){
+        sheet.SetTexture("_Chart",map);sheet.SetTexture("_FrontMask",front);
+        sheet.SetVector("_Front",frontParams);sheet.SetVector("_FrontScale",frontScale);
     }
     public void Release(){
         if(mesh)Object.Destroy(mesh);
@@ -116,7 +122,8 @@ public sealed class Slate67 {
         if(!mat||mesh.vertexCount==0)return;
         Graphics.SetRenderTarget(dest);
         mat.SetTexture("_A",type[0].material.mainTexture);mat.SetTexture("_B",type[1].material.mainTexture);
-        mat.SetTexture("_C",type[2].material.mainTexture);mat.SetTexture("_Chart",map);
+        mat.SetTexture("_C",type[2].material.mainTexture);
+        ChartMaterial(mat);
         mat.SetVector("_Extent",new Vector4(2/w,2/h,w,h));
         GL.Viewport(new Rect(0,0,dest.width,dest.height));
         bool ok=mat.SetPass(0);

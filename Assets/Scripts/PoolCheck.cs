@@ -21,14 +21,16 @@ public partial class Frontline
             }
             foreach(var r in fleet)if(r.team==t){
                 if(r.Air){
-                    Check(Distance(r.pad,InitialHQ(t))<AirServiceRadius,"stationary airfield "+r.id);
+                    Check(stage==0?Distance(r.pad,InitialHQ(t))<AirServiceRadius:
+                        InTheatre(r.pad,true)&&Flat(r.pad-HQ(t)).sqrMagnitude<42*42,"safe air reserve "+r.id);
                     Check(InPlay(t,HQ(1-t),r)&&InPlay(t,XZ(-499,456),r),"aircraft full range "+r.id);
                 }else if(r.Land){
                     Check(GroundZone(t,r.pad)&&Distance(r.pad,home)<BaseRadius&&Land(r.pad),"vehicle inside own HQ "+r.id+" "+r.pad);
                     bool clear=true;
                     foreach(var other in fleet)if(other!=r&&other.team==t&&(other.Land||other.Rotor&&other.reserved)&&Distance(other.pad,r.pad)<6.71f)clear=false;
                     Check(clear,"separate parking "+r.id);
-                }else Check(InPlay(t,r.pad,r)&&Sailable(r.pad)&&(t==0?r.pad.z>255:r.pad.z< -70),"outer shore berth "+r.id);
+                }else Check(InPlay(t,r.pad,r)&&Sailable(r.pad)&&
+                    (stage>0||(t==0?r.pad.z>255:r.pad.z< -70)),"valid shore berth "+r.id);
             }
         }
     }
@@ -75,12 +77,28 @@ public partial class Frontline
         if(Assault){
             foreach(var u in actors)if(u!=player)Retire(u);
             foreach(var r in fleet)if(!r.reserved){r.blocked=true;r.go.SetActive(false);r.respawn=1e6f;}
+            if(Seat!=null)Leave(player,true);
             for(int n=1;n<SectorTotal;n++){
                 var before=HQ(0);var rear=HQ(1);
+                var oldCamp=Landing(HQ(side),side,1,4);
+                Teleport(player,oldCamp);
+                var empty=fleet.Find(r=>r.team==side&&r.Land&&r.reserved&&r.Empty&&!r.blocked);
+                Vector3 emptyPos=empty!=null?empty.pos:default,emptyPad=empty!=null?empty.pad:default;
                 for(int j=FirstActive;j<FirstActive+2;j++){sites[j].closed=true;sites[j].owner=0;}
                 NextStage();
                 Check(stage==n&&Distance(HQ(0),before)>24&&Distance(HQ(1),rear)>24,"both HQs move with phase "+n);
                 CheckBases();
+                if(empty!=null){
+                    Check(empty.Empty&&!empty.blocked&&empty.pos==emptyPos,"empty vehicle stays physically parked");
+                    Check(Distance(empty.pad,emptyPad)>6,"future ground berth moves");
+                }
+                if(!GroundZone(side,oldCamp)){
+                    Check(player.evacUntil-Time.time>29.96f,"full 30 second transition allowance");
+                    if(n==1){
+                        yield return new WaitForSeconds(10.7f);
+                        Check(player.Live&&away>10&&boundaryLeft>18&&evacuationWarning,"old front remains escapable after normal timeout");
+                    }
+                }
                 yield return new WaitForSeconds(.37f);
                 Teleport(player,Landing(HQ(side),side,1,4));
                 yield return null;

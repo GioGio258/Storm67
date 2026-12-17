@@ -6,7 +6,6 @@ using static Clay;
 
 public partial class Frontline
 {
-    Color32[] unshaded;
     bool WideChart=>Seat!=null&&(Seat.Air||Seat.Boat)||page==Page.Deploy&&deployCar>=2;
     void BuildOuterChart(){
         // The lower half keeps the detailed 2 px/m infantry chart. The upper
@@ -25,22 +24,11 @@ public partial class Frontline
         }
         ui.map.SetPixels32(0,CH,CW,CH,outer);
     }
-    void ShadeFront(){
-        if(!Assault||!frontsReady||walking)return;
-        if(unshaded==null)unshaded=(Color32[])chartBase.Clone();
-        var mutedZone=C(0x06131F);var stripe=C(0x433341);
-        int bit=1<<side;
-        for(int j=0;j<CH;j++)for(int i=0;i<CW;i++){
-            float x=(i-CW/2)*.5f,z=(j-CH/2)*.5f;
-            int k=i+j*CW,at=Cell(XZ(x,z));
-            bool open=Abs(x)<=limitX&&Abs(z)<=limitZ&&(groundMask[at]&bit)!=0;
-            Color c=unshaded[k];
-            if(!open)c=Color.Lerp(c,(i+j)%32<4?stripe:mutedZone,.72f);
-            else if(((groundMask[at+1]&groundMask[at-1]&groundMask[at+NX]&groundMask[at-NX])&bit)==0)
-                c=Color.Lerp(c,C(0x5DDEE1),.86f);
-            else if(groundMask[at]!=3)c=Color.Lerp(c,C(0x226CA1),.29f);
-            chartBase[k]=c;
-        }
+    void ShowFrontMask(){
+        if(ui==null)return;
+        ui.front=Assault&&frontsReady&&!walking?liveFront.chart:null;
+        ui.frontParams=new Vector4(side,NX,NZ,ui.front?1:0);
+        ui.frontScale=new Vector4(limitX,limitZ,CW,CH);
     }
     void AirfieldChart(float x,float y,float z,Vector3 center,float width,float height,bool mini){
         var area=ChartPoint(InitialHQ(side),x,y,z,center);

@@ -6,8 +6,8 @@ using static Clay;
 
 public partial class Frontline
 {
-    // Fixed-wing spawns remain over the initial bases in every phase. Parked craft have no
-    // visible mesh, minimap marker or collision until a pilot is assigned.
+    // Initial fixed-wing berth. Later breakthrough phases may update the reserve pad.
+    // Parked craft have no visible mesh, minimap marker or collision until deployed.
     Vector3 WingSpawn(int t,bool bot){
         Vector3 home=InitialHQ(t),inbound=Flat(InitialHQ(1-t)-home).normalized;
         Vector3 entry=home-inbound*11+Y(90)*inbound*(bot?-16:16);

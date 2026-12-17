@@ -25,7 +25,7 @@ public partial class Frontline
             }
             site.mesh.colors32=colours;
         }
-        if(Assault){ShadeFront();RefreshCharts();}
+        ShowFrontMask();
         foreach(var r in fleet){
             Paint(r.go,chassis[r.type],Coat(r.team));
             r.source=r.go.GetComponent<MeshFilter>().sharedMesh;

@@ -32,7 +32,7 @@ public partial class Frontline
             if(i%56==0||j%56==0)baseCol=Color.Lerp(baseCol,C(0x95BECE),.117f);
             chartBase[t]=baseCol;
         }
-        BuildOuterChart();ShadeFront();RefreshCharts();
+        BuildOuterChart();ShowFrontMask();RefreshCharts();
     }
     void ChartShell(Shell a,int col){
         if(a.ruin)return;
