@@ -73,9 +73,13 @@ public partial class Frontline
         }
 
         if(Command("-districts")){
-            Check(districtRooms.Count>=DistrictRooms(arena).Length*3/4,"stock refits stay clear of reserved areas");
-            foreach(var h in districtRooms){
-                var spec=System.Array.Find(surveyedRooms,r=>r.name==h.label);
+            Check(districtRooms.Count>5&&districtRooms.Count+wakeRooms.Count==buildingSurvey.Count,
+                "all admitted rooms were built, including catalog entries beyond five");
+            foreach(var spec in buildingSurvey.Rooms){
+                if(spec.OriginalHangar)continue;
+                var h=districtRooms.Find(shell=>shell.label==spec.name);
+                Check(h!=null,spec.name+" was built");
+                if(h==null)continue;
                 float sign=spec.Opens(-1)?-1:1;
                 var p=h.origin;
                 PutPlayer(p+V(0,.085f,sign*(spec.depth*.5f+.62f)),p);
@@ -84,8 +88,9 @@ public partial class Frontline
                 if(h.floors>=2){
                     yield return WalkPiece(p+XZ(0,StairBottom-.54f),h.label+" clears lower aisle");
                     yield return WalkPiece(p+XZ(StairX,StairBottom-.54f),h.label+" reaches staircase");
-                    yield return WalkPiece(p+XZ(StairX,StairHead+.69f),h.label+" reaches upper floor",4.1f);
+                    yield return WalkPiece(p+V(StairX,Storey,StairHead+.69f),h.label+" reaches upper floor",4.1f);
                     Check(Abs(player.Pos.y-p.y-Storey)<.24f,h.label+" stands on the loft");
+                    yield return WalkPiece(p+V(-.36f,Storey,StairHead+.69f),h.label+" crosses upper landing");
                 }
                 Displace(p+Up(1.51f),4.5f,6.3f,false);
                 Check(h.damaged&&!h.ruin&&h.pieces.Exists(p=>p.role==Role.Core&&p.solid),h.label+" retains physical frame");

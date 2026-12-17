@@ -265,7 +265,7 @@ internal static partial class BuildingGeometry67
     }
 
     // Packed runs are immutable. Edits preserve run order and all cells
-    // outside the five survey boxes (including paving below the rooms).
+    // outside the selected survey boxes (including paving below the rooms).
     internal static byte[] FilterRuns(byte[] runs,float x,float y,float z,int roomMask)=>
         FilterRuns(WakeRooms,runs,x,y,z,(ulong)roomMask);
     internal static byte[] FilterRuns(Room[] rooms,byte[] runs,float x,float y,float z,ulong roomMask){
