@@ -16,8 +16,9 @@ dotnet run -c Release --project Production/RuntimeChecks
 - 直接编译游戏使用的 `SectorReader67`、`CostBuckets67` 和 `FrameGlyphs67`。
 - 每张地图先检查原始散列，再在文件流与不可回退短读流两种方式下检查高度、地表、图集、分块、LOD、面片顺序、碰撞数据、体素段与尾数据。另测错误输入、旧尾格式、超大块及恰好填满一页的情况。
 - 用固定种子生成 64 张 305 × 239 网格，比较整数桶队列和 .NET 优先队列算出的每格代价。覆盖重复起点、降权、平局、障碍、非对称边、扩容及复用 A* 暂存区。此项不模拟场景中的物理采样和玩家行为。
-- 原威克岛两条新线路按每约 0.25 游戏单位采样，检查双端干地、沿线地形净空和导入的静态碰撞矩形。动态场景与真实角色胶囊另在 Unity 检验。
+- 构造两条威克岛旧槽位的**自定义测试路线**，按约 0.25 游戏单位检查双端干地、沿线净空及地图静态碰撞。还通过合成水域回归两岸乘索、两段串联、双向、删一条不影响另一条、阵营边界、短途步行和 5,760 个独立参考代价。
 - 验证 21、60、120 Hz 下的 30 秒撤离与普通越界、两队遮罩编码、游泳装备限制、滑索挂接和乘坐判定、潜水深度及换气边界。
+- 以正式音效生成器验证 98 个事件在威克岛、城区及缺少拟音时的覆盖；核对峰值、近远版本、交替样本、循环边界与素材缺失回退。试听、空间声像和主机扬声器表现留给 Unity 实跑。
 - HUD 验证重复字符去重、字序变化、空帧清理、复用与扩容。字体本身、材质和屏幕输出要在 Unity 中核对。
 
 输出中的 `stagingBytes` 只指一个面片上传数组：旧值用旧版数组长度表达式与原地图字节数计算，新值取本轮最大的上传数组容量。它不含其余读取缓冲、常驻数据、显存或驱动开销。单个自制分块超过页长时，会扩容到能容纳这一整个分块及其全部 LOD。
@@ -45,14 +46,15 @@ Smoke 包含菜单、场景和固定翼用例，Vehicles 包含两图和不同�
 在 Windows 重新构建后，运行 EXE 并指定独立日志（把文件名改成你方便区分的名字）。例如：
 
 ```powershell
-.\Windows7风云.exe -s67-pool -breach -logFile Breakthrough-Wake.log
-.\Windows7风云.exe -s67-pool -breach -strip -amber -logFile Breakthrough-Strip.log
-.\Windows7风云.exe -s67-cables -quick -logFile WakeRopes.log
-.\Windows7风云.exe -s67-cables -strip -quick -logFile CityRopes.log
-.\Windows7风云.exe -s67-sea -logFile Dive.log
-.\Windows7风云.exe -s67-reloads -logFile ReloadAndBlade.log
+& '.\Windows\67风云.exe' -s67-pool -breach -logFile Breakthrough-Wake.log
+& '.\Windows\67风云.exe' -s67-pool -breach -strip -amber -logFile Breakthrough-Strip.log
+& '.\Windows\67风云.exe' -s67-cables -customroutes -quick -logFile WakeRopes.log
+& '.\Windows\67风云.exe' -s67-cables -strip -quick -logFile CityRopes.log
+& '.\Windows\67风云.exe' -s67-sea -logFile Dive.log
+& '.\Windows\67风云.exe' -s67-reloads -logFile ReloadAndBlade.log
 ```
 
 - **突破**：两个阵营各跑一回。检查防区推进那帧的主线程和纹理上传；迁出黑区清空撤离计时；停留到期强制重新部署。记录两队地面、空中和水面载具真正复活的位置；不要把旧空车的位置当作复活点。
-- **滑索与潜水**：分别从两条长索四端起乘；沿正/逆方向开火，查看地图端点、跳离和水域恢复。去开发者模式加一条路线，确认禁用内置、保存、重新进场、撤销与重做均有效。
+- **滑索与潜水**：另运行一次 `-s67-cables`（不带 `-customroutes`）确认默认威克岛没有两条长索。带 `-customroutes` 会注入隔离的两条合成方案，不读取正常存档；检查删除/撤销/重做、四端起乘、滑行开火，以及机器人不用下水即可从两岸到中岛（日志 `S67_BOTCABLE`）。用自己的方案时先备份，再确认旧坐标保留、编辑器点线选择、保存后载入。
+- **战斗声画**：运行 `& '.\Windows\67风云.exe' -s67-seats -logFile AudioAndRounds.log`。查看 `S67_SOUND`、机枪微闪、各类在途模型及陶氏红尾光；补做夜间/精细和低画质对比。实听第一人称连发、远处枪声、换弹、机枪和炮声有无明显区别；暂停与切图后检查环境循环。
 - **表现**：在不同视距查看所有换弹动作、SVCh 的两种模型与爪刀钩圈。按三档画质和雨天/晴天对比水上、雾带边缘和水下面；低画质仍保留水下颜色，不启用新的空气雾层。PICO 和 PC VR 必须用实机单独检查。

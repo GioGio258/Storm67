@@ -115,7 +115,7 @@ if ($LASTEXITCODE -ne 0) { throw '检查 Logs\Build.log' }
 - `Production/Kits67.ps1 -Stage Verify` 只读检查现有模型库、游戏参数与音频。Blender 中的 `Check67.py` 逐一比较方块的几何、六面材质与关节枢轴，结果以 `S67_BLEND_OK` 表示。检查范围为导出字段。
 - `-Stage Rebuild` 从现有 `Fit67.json` 和项目脚本生成整个模型库并覆盖 `.blend` 与 `Storm.json`。如有手工修改，请先另存。
 - `-Stage Import -Source 'C:\ACG Blender'` 从指定目录重新读取提供的模型和参数。原始 Blender 文件由 `ReadKits67.py` 在后台读取，`KitBlocks67.py` 将表面颜色与几何转换为不同精度的积木。输出会覆盖项目里的转换结果。只更新游戏参数与声音可单独用 `-Stage Audio`。
-- `Tune67.py` 将本地游戏参数转成独立的 `Speeds.json`，其中 8 组使用匹配条目，4 组按对应类型做了游戏内变体。9 段局部声音保存为 `Voices.bytes`，其余效果由 `Acoustics.cs` 和 `Soundscape.cs` 合成。没有装入原始场景文件和整套音效目录。
+- `Tune67.py` 将本地游戏参数转成独立的 `Speeds.json`，其中 8 组使用匹配条目，4 组按对应类型做了游戏内变体。音效改由 `SoundForge67.cs` 合成；旧枪声文件和导入逻辑已退役，短截的 CC0 拟音层由 `Production/BuildFoley67.py` 校验并生成。详见[声音素材](声音素材.md)。
 
 `Loadout.cs` 管理 11 件可选主武器、1 件副武器、四种职业的两个专用装备位，以及投掷物和近身动作。`Hands.cs`、`Spectacle.cs` 管理切换、检视和手部姿态。`Support.cs`、`Abilities.cs` 处理区域补给、救援、扫描、烟雾和计时效果。
 
@@ -146,6 +146,7 @@ if ($LASTEXITCODE -ne 0) { throw '检查 Logs\Build.log' }
 ## 人机与动态烟尘
 
 - `Approaches.cs` 在共享距离场上为队员分配不同进点方向和可站立位置。搜索对邻近队员和预定路径增加代价，检查边缘通道和当前战区。步行、水面与登岸接续同一条个人路径，遇到持续阻塞会临时绕开受阻位置。共享距离场仍用于可达性和回退。每帧限制搜索次数与节点数。
+- `BotCables67.cs` 仅为通过陆地接近检测的自定义滑索添加双向通路。独立步兵距离场分帧更新，原普通步行、游泳和载具距离场不变。接近入口时排队；占用、边界或阻挡持续时可退回原路径。
 - `Windborne.cs` 与 `Particles67.shader` 使用独立随机流和单个动态网格。流畅画质上限 320 个，其余画质 640 个。开火、行驶、爆裂、碎片下落、碰地和水面使用不同初速度和材质。烟尘接受现场光源、风、雨和雾的影响。视觉效果独立于战术烟雾和战斗随机数。
 
 ## 预览与试走
