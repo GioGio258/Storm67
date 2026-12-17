@@ -22,6 +22,7 @@ public partial class Frontline
         if(shoreMesh)Destroy(shoreMesh);
         if(seaMesh)Destroy(seaMesh);
         if(shoreMat)Destroy(shoreMat);
+        Shader.SetGlobalVector("AM_Volume67",Vector4.zero);
         if(coast){Mat("Sea").SetTexture("_Coast",null);Destroy(coast);}
     }
     void Daylight(){
@@ -61,7 +62,12 @@ public partial class Frontline
         Shader.SetGlobalVector("AM_Sky",sky);Shader.SetGlobalVector("AM_Haze",haze);
         Shader.SetGlobalVector("AM_Ambient",amb);Shader.SetGlobalVector("AM_Sun",sun);
         Shader.SetGlobalVector("AM_SunDir",direction);Shader.SetGlobalFloat("AM_Night",night);
-        Shader.SetGlobalFloat("AM_WaterY",WaterY);Shader.SetGlobalFloat("AM_Far",Lerp(viewRange+36,104,seaMist));Shader.SetGlobalFloat("AM_Dusk",dusk*(1-night));
+        Shader.SetGlobalFloat("AM_WaterY",WaterY);
+        float volume=.0035f+overcast*.0032f+seaMist*.013f;
+        Shader.SetGlobalVector("AM_Volume67",new Vector4(detail==0?0:volume,arena==0?WaterY+3.7f:2.2f,detail,arena==0?1:0));
+        Shader.SetGlobalFloat("AM_SeaLine67",WaterY);
+        Shader.SetGlobalVector("AM_Scatter67",direction);
+        Shader.SetGlobalFloat("AM_Far",Lerp(viewRange+36,104,seaMist));Shader.SetGlobalFloat("AM_Dusk",dusk*(1-night));
     }
     void Atmosphere(){
         if(Time.time>=frameStep){SetTime();frameStep=Time.time+.066f;}
@@ -94,7 +100,7 @@ public partial class Frontline
             bytes[j*1024+k]=(byte)Clamp(255+99*(y-WaterY),0,255);
         }
         coast.LoadRawTextureData(bytes);coast.Apply(false,true);
-        var oceanMat=Mat("Sea");oceanMat.SetTexture("_Coast",coast);
+        var oceanMat=Mat("Sea");oceanMat.SetTexture("_Coast",coast);oceanMat.SetFloat("_Cull",0);
         var m=new Batch();m.Tile(0,WaterY-.082f,0,2300,2300,0x55BBD6);
         var farSea=m.Place("外海",default,false,null,oceanMat);farSea.layer=14;
         seaMesh=farSea.GetComponent<MeshFilter>().sharedMesh;
@@ -106,7 +112,7 @@ public partial class Frontline
             m.B(a,-.127f,b,resolution,.254f,resolution,0x21C9D0);
             for(int k=0;k<24;k++)anchors.Add(new Vector2(a,b));
         }
-        shoreMat=new Material(oceanMat);shoreMat.SetFloat("_Close",1);
+        shoreMat=new Material(oceanMat);shoreMat.SetFloat("_Close",1);shoreMat.SetFloat("_Cull",2);
         var sea=m.Place("近岸波面",Up(WaterY),false,null,shoreMat);
         sea.layer=14;
         shoreMesh=sea.GetComponent<MeshFilter>().sharedMesh;
@@ -127,6 +133,7 @@ public partial class Frontline
         var e=cam.transform.position;
         lens.nearBay=e.y>5||!Land(e)||Abs(e.x)<64||Abs(e.z)>78||Abs(e.x)>142;
         bool active=playing&&(Wet(p)||!Land(p+XZ(8,0))||!Land(p-XZ(8,0))||!Land(p+XZ(0,8))||!Land(p-XZ(0,8)))&&p.y<14;
+        if(player!=null&&player.Submerged)active=false;
         if(active!=closeSea.gameObject.activeSelf)closeSea.gameObject.SetActive(active);
         if(active)closeSea.position=V(Round(p.x),WaterY,Round(p.z));
         if(Time.time>wake&&active&&player!=null&&player.Live&&(player.swimming&&!player.Submerged||Seat!=null&&Seat.Boat)&&player.speed>1){

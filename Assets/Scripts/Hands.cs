@@ -119,7 +119,13 @@ public partial class Frontline
     void PoseBodyItem(Transform kit){
         if(Reviewing){
             float f=InspectPulse();kit.localPosition+=V(-.032f,.121f,.046f)*f;
-            kit.localRotation*=Quaternion.Euler(-14*f,-41*f,21*f*Sin((examineEnd-Time.time)*3.2f));
+            float t=2.74f-(examineEnd-Time.time);
+            if(player.Spell==Knife){
+                var before=kit.localRotation;
+                var pose=before*Quaternion.Euler(5,-54,21)*HookSpin(t);
+                kit.localPosition+=f*(before*bladeRing-pose*bladeRing);
+                kit.localRotation=Quaternion.Slerp(before,pose,f);
+            }else kit.localRotation*=Quaternion.Euler(-14*f,-41*f,21*f*Sin((examineEnd-Time.time)*3.2f));
         }
         if(knifeEnd>Time.time&&player.Spell==Knife){
             float f=Clamp01((knifeEnd-Time.time)*2.5f);
@@ -151,6 +157,7 @@ public partial class Frontline
         }
         if(Reviewing){
             float f=InspectPulse(),t=2.74f-(examineEnd-Time.time);
+            if(k==Knife){Flourish(t,ref translation,ref rotation);return;}
             bool compact=Compact(k);
             float pan=Sin(t*2.52f-.73f);
             var position=V(compact?.067f:.102f,-.045f+.017f*Cos(t*4.77f),compact?.342f:k==3?.662f:.585f);
@@ -160,7 +167,7 @@ public partial class Frontline
                  k==Knife?-11+19*pan:-8+31*pan),f);
         }
     }
-    void Grasp(int k,float cycling){
+    void Grasp(int k,float cycling,bool feeding,ReloadPose film){
         bool small=Compact(k);
         Vector3 lead=small?V(-.042f,-.095f,.078f):V(k==1||k==Rocket?-.072f:-.047f,-.041f,k==5||k==8?.187f:.236f);
         Vector3 right=V(.028f,-.085f,-.042f);
@@ -173,14 +180,23 @@ public partial class Frontline
         if(k==Probe)right=V(.082f,-.144f,0);
         var left=glove.transform;var rt=hold.transform;
         var to=pack?pack.localPosition:V(0,-.071f-.137f*cycling,.059f);
-        left.localPosition=hand.localPosition+hand.localRotation*Vector3.Lerp(lead,to+V(-.034f,-.006f,.02f),cycling);
-        left.localRotation=hand.localRotation*Quaternion.Euler(-4+cycling*39,-7-12*cycling,-22+21*cycling);
-        bool show=!small||k==4||k==Pads||k==Satchel;
+        var grip=feeding?Vector3.Lerp(lead,film.left+V(-.041f,-.008f,.014f),Clamp01(cycling*1.35f)):
+            Vector3.Lerp(lead,to+V(-.034f,-.006f,.02f),cycling);
+        left.localPosition=hand.localPosition+hand.localRotation*grip;
+        left.localRotation=hand.localRotation*Quaternion.Euler(V(-4+cycling*39,-7-12*cycling,-22+21*cycling)+
+            film.feedTurn*.32f);
+        bool show=feeding||!small||k==4||k==Pads||k==Satchel;
         if(k==Stim&&useEnd>Time.time){
             left.localPosition=V(-.12f,-.144f,.327f);left.localRotation=Quaternion.Euler(12,21,32);show=true;
         }
         glove.SetActive(show&&(!Reviewing||k==Pads||k==Satchel));
-        rt.localPosition=hand.localPosition+hand.localRotation*right;
+        bool spin=k==Knife&&Reviewing;
+        if(spin){
+            float t=2.74f-(examineEnd-Time.time);
+            var ring=hand.localPosition+hand.localRotation*bladeRing;
+            rt.localPosition=Vector3.Lerp(hand.localPosition+hand.localRotation*right,
+                ring+V(.014f,-.012f,-.013f),HookBlend(t));
+        }else rt.localPosition=hand.localPosition+hand.localRotation*right;
         rt.localRotation=hand.localRotation*Quaternion.Euler(-9,9,13);
         float audience=Reviewing?InspectPulse():0;
         float extended=Max(audience,k==Knife||k==Stim||useEnd>Time.time||knifeEnd>Time.time?1:0);

@@ -16,7 +16,8 @@ public partial class Frontline
         public int lives,kills,deaths,revives,score,caps,assists,rideKills;
         public float hp,speed,vy,yaw,pitch,invulnerable,lastHurt=-100,healing,stagger,grounded,wetWait,lastStep,recoverAfter;
         public float downUntil,respawnAt,fireAt,recharge,gadgetAt,orbAt,spotted,focusUntil,aimAt,thinkAt,planAt,clock,stuck,detour,loadAt,charge;
-        public Transform mainGear,backupGear;
+        public Transform mainGear,backupGear,poseGear,bodyFeed;
+        public bool bodyFeedMotion;
         public float nextDodge,brake,helpTime,sideStep,phase,panic,jolt,progressAt,low,slideUntil,boost,zoom,animAt,airSince;
         public bool down,swimming,glide,duck,prone,sprinting,bracing;
         public string call;
@@ -150,6 +151,7 @@ public partial class Frontline
                 firing?-3:-36+4*guide,-4-33*cycle);
             if(u==player)PoseBodyItem(kit);
             Grip(kit,u.armL,u.handL,u.armR,u.handR,Compact(u.Spell));
+            BodyReload(u,kit,cycle);
         }
         if(u.wing)u.wing.SetActive(u.glide);
     }

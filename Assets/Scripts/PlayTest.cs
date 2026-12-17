@@ -7,7 +7,7 @@ using static Clay;
 public partial class Frontline
 {
     string CapturePath=>System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath,"../../Captures"));
-    bool TestRequested()=>Command("-s67-pico")||Command("-s67-last")||Command("-s67-radar")||Command("-s67-garden")||Command("-s67-street")||Command("-s67-studio")||Command("-s67-haze")||Command("-s67-lanes")||Command("-s67-pool")||Command("-s67-report")||Command("-s67-wing")||Command("-s67-contact")||Command("-s67-lock")||Command("-s67-glass")||Command("-s67-tools")||Command("-s67-seats")||Command("-s67-drive")||Command("-s67-ground")||Command("-s67-wreck")||Command("-s67-walk")||Command("-s67-cables")||Command("-s67-drain")||Command("-s67-routes")||Command("-s67-motor")||Command("-s67-rally")||Command("-s67-surge")||Command("-s67-tour")||Command("-s67-district")||Command("-s67-sea")||Command("-s67-cover")||Command("-s67-yard")||Command("-s67-scout")||Command("-s67-front")||Command("-s67-menu")||Command("-s67-film")||Command("-s67-sky")||Command("-s67-crew")||Command("-s67-bench")||Command("-s67-reset")||Command("-s67-check")||Command("-s67-sim")||Command("-s67-gallery")||Command("-s67-arena")||Command("-s67-roster")||Command("-s67-soak");
+    bool TestRequested()=>Command("-s67-pico")||Command("-s67-last")||Command("-s67-radar")||Command("-s67-garden")||Command("-s67-street")||Command("-s67-studio")||Command("-s67-haze")||Command("-s67-lanes")||Command("-s67-pool")||Command("-s67-report")||Command("-s67-wing")||Command("-s67-contact")||Command("-s67-lock")||Command("-s67-glass")||Command("-s67-tools")||Command("-s67-seats")||Command("-s67-drive")||Command("-s67-ground")||Command("-s67-wreck")||Command("-s67-walk")||Command("-s67-cables")||Command("-s67-drain")||Command("-s67-routes")||Command("-s67-motor")||Command("-s67-rally")||Command("-s67-surge")||Command("-s67-tour")||Command("-s67-district")||Command("-s67-sea")||Command("-s67-reloads")||Command("-s67-cover")||Command("-s67-yard")||Command("-s67-scout")||Command("-s67-front")||Command("-s67-menu")||Command("-s67-film")||Command("-s67-sky")||Command("-s67-crew")||Command("-s67-bench")||Command("-s67-reset")||Command("-s67-check")||Command("-s67-sim")||Command("-s67-gallery")||Command("-s67-arena")||Command("-s67-roster")||Command("-s67-soak");
     int checks,errors;
     // Rendering checks still run for every view. Only gallery frames need a file.
     HashSet<string> photoSet;
@@ -181,6 +181,7 @@ public partial class Frontline
         else if(Command("-s67-wreck"))yield return WreckCheck();
         else if(Command("-s67-walk"))yield return WalkCheck();
         else if(Command("-s67-cables"))yield return CableTrial();
+        else if(Command("-s67-reloads"))yield return ReloadFilmCheck();
         else if(Command("-s67-drain"))yield return DrainTrial();
         else if(Command("-s67-routes"))yield return LayoutTrial();
         else if(Command("-s67-motor"))yield return VehicleRules();

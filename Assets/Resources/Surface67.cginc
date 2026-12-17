@@ -1,6 +1,7 @@
  #include "UnityCG.cginc"
  #include "Lighting.cginc"
  #include "AutoLight.cginc"
+ #include "Volume67.cginc"
  struct In {float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; float4 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
  struct Out {float4 pos:SV_POSITION; float4 field:TEXCOORD0; float3 n:TEXCOORD1; float4 col:COLOR; float3 w:TEXCOORD2; SHADOW_COORDS(3) UNITY_VERTEX_OUTPUT_STEREO };
  fixed4 _Tint;
@@ -234,5 +235,6 @@
         mist=lerp(.313+.621*falloff,1,saturate(AM_Mist*1.03+smoothstep(786,896,dist)));
     }
     c=lerp(c,AM_Haze,mist);
+    if(_Portrait<.5)c=Atmosphere67(c,view,dist,AM_Haze);
     return float4(c,1);
  }

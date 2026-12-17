@@ -22,7 +22,8 @@ public partial class Frontline
     const float MuzzleDim=.4f;
     int nextBeam,nextSmoke,nextFlash,nextRing;
     GameObject[] cuffs=new GameObject[23];
-    Transform hand,energyBar,pack,spark;
+    Transform hand,energyBar,pack,spark,feedMesh;
+    bool feedMoving;
     Vector3 barOrigin,packOrigin;
     float previousYaw,previousPitch,leanLead,leanLift,sprintBlend;
     GameObject hold;
@@ -161,6 +162,7 @@ public partial class Frontline
         }
         cuff=CurrentViewItem;hand=cuffs[cuff].transform;
         energyBar=hand.Find("glint");pack=hand.Find("power");spark=hand.Find("spark");
+        feedMesh=hand.Find("reload67");feedMoving=feedMesh!=null;
         barOrigin=JointOrigin(equipment[cuff],"glint");packOrigin=JointOrigin(equipment[cuff],"power");
         previousYaw=yaw;previousPitch=pitch;leanLead=leanLift=0;
         equipTime=Time.time;sprintBlend=0;
@@ -178,6 +180,9 @@ public partial class Frontline
         if(!on)return;
         float start=throwEnd>Time.time?0:Clamp01(1-(Time.time-equipTime)*4.57f);
         float cycling=player.recharge<=0?0:Sin(PI*Clamp01((player.recharge-Time.time)/cycleTime[cuff]));
+        bool feeding=cuff<FirearmCount&&player.recharge>Time.time;
+        ReloadPose film=feeding?FilmReload(cuff,ReloadFraction(player,cuff)):default;
+        float propCycle=feeding?0:cycling;
         float focus=SmoothStep(0,1,zoom)*(1-cycling);
         float swing=Sin(moveBob*.537f)*amount*(1-.83f*focus);
         float bob=Cos(moveBob)*amount*(1-.85f*focus);
@@ -199,15 +204,15 @@ public partial class Frontline
         var aim=V(0,cuff==4?-.092f:cuff==11?-.117f:-.155f,cuff==4?.299f:.323f);
         float hop=Clamp(player.vy*.0023f,-.027f,.022f)*f;
         Vector3 sway=V(swing*.025f+leanLead*.0024f*f,bob*.013f+breath-hop,.009f*bob);
-        Vector3 offset=V(.054f,-.036f,-.034f)*cycling+V(-.04f,-.462f,-.08f)*start;
+        Vector3 offset=V(.054f,-.036f,-.034f)*propCycle+film.offset+V(-.04f,-.462f,-.08f)*start;
         Vector3 sprint=V(-.012f,-.039f-.029f*Cos(moveBob),-.034f)*run;
         float kick=blow*(.71f+.29f*f);
         hand.localPosition=Vector3.Lerp(rest,aim,focus)+offset+sway+sprint+V(.0012f,.0095f,-.051f)*kick;
-        float angleX=(-4.8f+leanLift)*f+start*39-19*cycling-3.41f*kick-1.6f*swing+run*12;
-        float angleY=(-8+leanLead)*f-17*cycling-34*run;
-        float angleZ=(-4.3f+2*swing+leanLead*.78f)*f-39*cycling+run*(14+swing*5);
+        float angleX=(-4.8f+leanLift)*f+start*39-19*propCycle-3.41f*kick-1.6f*swing+run*12;
+        float angleY=(-8+leanLead)*f-17*propCycle-34*run;
+        float angleZ=(-4.3f+2*swing+leanLead*.78f)*f-39*propCycle+run*(14+swing*5);
         var itemPosition=hand.localPosition;
-        var itemRotation=Quaternion.Euler(angleX,angleY,angleZ);
+        var itemRotation=Quaternion.Euler(V(angleX,angleY,angleZ)+film.turn);
         AnimateFirstPerson(cuff,ref itemPosition,ref itemRotation);
         hand.localPosition=itemPosition;hand.localRotation=itemRotation;hand.localScale=Vector3.one;
         if(energyBar){
@@ -218,9 +223,10 @@ public partial class Frontline
             pack.localPosition=packOrigin+V(.014f,-.15f,-.028f)*cycling;
             pack.localRotation=Quaternion.Euler(12*cycling,0,9*cycling);
         }
+        if(feedMesh&&(feeding||feedMoving)){PoseFeed(feedMesh,cuff,film);feedMoving=feeding;}
         if(spark)spark.localScale=Vector3.one*(1+2.85f*blow);
         if(vr)PicoHand(cycling,start,kick);
-        Grasp(cuff,cycling);
+        Grasp(cuff,cycling,feeding,film);
         if(player.cable!=null&&player.recharge<=0)ClimbingHands(true);
     }
     static void FindGrip(Transform arm,Transform fore,Vector3 target,int side){

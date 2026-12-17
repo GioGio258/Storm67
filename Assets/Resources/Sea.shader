@@ -1,10 +1,11 @@
 Shader "Storm67/Sea"
 {
- Properties { _Close ("Close",Float)=0 _Coast ("Foam",2D)="black"{} }
+ Properties { _Close ("Close",Float)=0 _Coast ("Foam",2D)="black"{} _Cull ("Cull",Float)=2 }
  SubShader {
  Tags { "Queue"="Geometry" "RenderType"="Opaque" }
  Pass {
  Tags { "LightMode"="ForwardBase" }
+ Cull [_Cull]
  CGPROGRAM
  #pragma target 3.5
  #pragma vertex vert
@@ -14,6 +15,7 @@ Shader "Storm67/Sea"
  #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
  #include "UnityCG.cginc"
  #include "AutoLight.cginc"
+ #include "Volume67.cginc"
  float3 AM_Sky, AM_Haze, AM_SunDir,AM_Ambient;
  float AM_Night, AM_Far,_Close;
  sampler2D _Coast,AM_Bay;
@@ -45,12 +47,19 @@ Shader "Storm67/Sea"
     return o;
  }
  float hash(float2 p){float3 s=frac(p.xyx*float3(.1031,.103,.097));s+=dot(s,s.yzx+33.33);return frac((s.x+s.y)*s.z);}
- float4 frag(Out i):SV_Target{
+ float4 frag(Out i,fixed face:VFACE):SV_Target{
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+    bool submerged=AM_Volume67.w>.5 && _WorldSpaceCameraPos.y<AM_SeaLine67-.025;
+    if(face<0 && !submerged)discard;
     float3 delta=_WorldSpaceCameraPos-i.w;
     float dist=length(delta);
     float3 eye=delta/max(.0001,dist);
     float t=_Time.y;
+    if(submerged){
+        float dapples=.5+.5*sin(dot(i.w.xz,float2(.71,.95))+t*.8)*cos(dot(i.w.xz,float2(-.53,.46))-t*.6);
+        float3 underside=lerp(float3(.094,.39,.45),float3(.245,.56,.58),step(.67,dapples));
+        return float4(Atmosphere67(underside,eye,dist,AM_Haze),1);
+    }
     float2 u=(floor(i.w.xz*16)+.5)/16;
     float pixels=length(fwidth(i.w.xz));
     float micro=1-smoothstep(.047,.23,pixels);
@@ -87,6 +96,7 @@ Shader "Storm67/Sea"
     c+=float3(.94,.77,.53)*sheen*shade*(.24+f*.42)*(1.-AM_Night*.79)*(1-.93*AM_Rain);
     c+=(step(1.66,a)*step(.89,f)*.32*shade*close+max(i.height-.045,0)*2.34)*AM_Ambient;
     c=lerp(c,AM_Haze,smoothstep(46,AM_Far*1.12,dist)*.91);
+    c=Atmosphere67(c,eye,dist,AM_Haze);
     return float4(c,1);
  }
  ENDCG

@@ -10,6 +10,7 @@ Shader "Storm67/Sky"
  #pragma multi_compile_instancing
  #pragma multi_compile __ STORM_XR
  #include "UnityCG.cginc"
+ #include "Volume67.cginc"
  float3 AM_Sky, AM_Haze, AM_SunDir;
  float AM_Night, AM_Dusk, AM_Rain,AM_Mist,AM_Flash;
  struct Out {float4 pos:SV_POSITION;float3 dir:TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
@@ -53,7 +54,7 @@ Shader "Storm67/Sky"
     float bank=smoothstep(.025,.24,d.y);
     storm*=lerp(1.,.825+.263*f+.082*smoothstep(.47,.55,f),bank);
     c=lerp(c,storm,grey*.964);
-    return float4(c,1);
+    return float4(Atmosphere67(c,-d,170.,AM_Haze),1);
  }
  ENDCG
  }

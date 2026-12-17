@@ -68,6 +68,7 @@ public partial class Frontline
     [System.Serializable] class ItemTable {public ItemSpec[] slots;}
     string[] shotSounds=new string[FirearmCount];
     void InitLoadouts(){
+        PrepareHandArt();
         var values=JsonUtility.FromJson<ItemTable>(Resources.Load<TextAsset>("Tide/Speeds").text);
         for(int i=0;i<equipment.Length;i++){
             if(!models.ContainsKey(equipment[i]))throw new System.Exception("Missing 67 model "+equipment[i]);
