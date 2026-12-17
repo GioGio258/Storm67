@@ -34,7 +34,10 @@ public partial class Frontline
         public Rig ride,standby;
         public Vector3 rendezvous;
         public CableRun cable;
-        public float cableAfter;
+        public float cableAfter,cableQueueAt,cableRetry,cableStall,cableWalkAt,reboardAt;
+        public byte cableChoice;
+        public Vector3 cableProgress;
+        public Cable lastCable;
         public int[] rounds=new int[2],reserve=new int[2];
         public int primary,tosses,tools,showItem=-1;
         public float toolAt,stimEnd,bloom,settleAt,nextGear;
@@ -84,7 +87,7 @@ public partial class Frontline
         if(u==player)ResetReport();
         if(u.ride!=null)Leave(u,true);
         u.go.SetActive(true);u.cc.enabled=false;
-        StopCable(u);u.cableAfter=0;
+        StopCable(u);ForgetCableApproach(u);u.cableAfter=u.cableRetry=u.reboardAt=0;u.lastCable=null;
         if(reissue)Issue(u);
         ModelFor(u);
         u.hp=100;u.down=false;u.lives++;u.speed=u.vy=0;u.v=u.dash=Vector3.zero;

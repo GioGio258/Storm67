@@ -155,6 +155,7 @@ public partial class Frontline
         if(h.span&&(h.ruin||scarCount>0))UpdateTornEdges();
     }
     void NavigationUpdate(){
+        RefreshCableNavigation();
         if(Time.time>=nextNav&&dirtyGrid.Count>0){
             nextNav=Time.time+.58f;
             Physics.SyncTransforms();

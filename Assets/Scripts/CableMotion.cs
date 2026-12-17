@@ -68,7 +68,12 @@ public partial class Frontline
         u.v=jump?(u==player?Flat(LookDirection).normalized:ride.facing)*4.7f:default;
         u.vy=jump?3.77f:0;
         u.grounded=Time.time-.361f;u.fireAt=Max(u.fireAt,Time.time+.211f);
-        if(finished){cableJourneys++;if(u!=player)botJourneys++;}
+        ride.line.accessAfter=Time.time+.38f;
+        if(u!=player){u.lastCable=ride.line;u.reboardAt=Time.time+5.5f;}
+        if(finished){
+            cableJourneys++;
+            if(u!=player){botJourneys++;if(ride.line.authored)cableFinished++;}
+        }
         if(u==player){
             nearbyCable=null;
             if(u.Live){SetGloves();Sound(jump?"hop":"tap",.58f);landTime=Time.time+.136f;}

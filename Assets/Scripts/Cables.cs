@@ -6,15 +6,17 @@ using static Clay;
 
 public partial class Frontline
 {
-    // Fixed lifts, bidirectional crossings and the two long Wake Island lines.
+    // Fixed city lifts plus user-authored bidirectional crossings.
     sealed class Cable {
         public int index,slot=-1;
         public string label;
         public Vector3 a,b,look,foot,head;
         public float vertical,lip,run,time,clearance=-.88f;
-        public bool crossing,drain;
+        public bool crossing,drain,authored;
+        public float accessAfter;
         public Unit rider;
         public Transform trolley;
+        public GameObject visual;
         public Vector3 Foot(float t){
             if(crossing)return Vector3.Lerp(a,b,t)+Up(TraversalRules67.LineRise(t,clearance));
             float d=Clamp01(t)*run;
@@ -36,14 +38,17 @@ public partial class Frontline
     static Vector3 Curb(int sign)=>arcade+laneHeading*XZ(sign*curbLift,sign*12.01f);
     void BuildCables(){
         if(arena==1)CityCables();
-        else WakeCables();
-        if(Applied)foreach(var route in profile.rules.cables){
-            if(route.map!=arena||route.game!=(int)mode||route.id<StockCableSlots||route.hidden)continue;
-            if(TryCustomSpan(route,out var extra))BuildSpan(extra,true);
-        }
+        if(Applied)InstallSavedCables(profile.rules);
         if(exam)Debug.Log($"S67_CABLES {Location} lifts={cables.FindAll(c=>!c.crossing).Count} spans={cables.FindAll(c=>c.crossing).Count}");
     }
-    int StockCableSlots=>arena==0?2:3;
+    int StockCableSlots=>arena==0?0:3;
+    void InstallSavedCables(StudioRules rules){
+        foreach(var route in rules.cables){
+            if(route.map!=arena||route.game!=(int)mode||route.id<StockCableSlots||route.hidden)continue;
+            if(TryCustomSpan(route,out var extra))BuildSpan(extra,true);
+            else Debug.LogWarning("S67_CABLE_EDIT_REJECT "+route.id);
+        }
+    }
     void CityCables(){
         foreach(int s in new[]{-1,1}){
             var p=Curb(s);
@@ -67,25 +72,6 @@ public partial class Frontline
         Traverse(2,"礼堂至艺廊",7,10,-1,1);
     }
     readonly Cable[] stockLines=new Cable[3];
-    void WakeCables(){
-        for(int j=0;j<TraversalRules67.WakeLinks.Length;j++){
-            var pair=TraversalRules67.WakeLinks[j];
-            string label=j==0?"沉船岛 · 西岸长索":"沉船岛 · 东岸长索";
-            Vector3 a0=AtGround(pair.ax,pair.az),b0=AtGround(pair.bx,pair.bz);
-            PickSpan(label,j,a0,b0,out var best,pair.rise);
-            // First take the surveyed anchors. Try nearby landings if a saved
-            // building or terrain edit changed the terrain after authoring.
-            for(int d=4;d<=12&&best==null;d+=4){
-                for(int k=0;k<8&&best==null;k++){
-                    Vector3 push=Y(k*45)*XZ(d,0);
-                    if(PickSpan(label,j,a0+push,b0,out var c)||d>0&&
-                        (PickSpan(label,j,a0,b0-push,out c)||PickSpan(label,j,a0+push,b0-push,out c)))best=c;
-                }
-            }
-            if(best!=null)ApplyStockCable(best,true);
-            else Debug.LogWarning("S67_CABLE_NO_CLEAR_SPAN "+label);
-        }
-    }
     static bool CableFooting(Vector3 p,out Vector3 at){
         at=p;
         if(!InTheatre(p,false)||!TraceGround(p,out var hit,1.24f,2.2f)||hit.normal.y<.64f)return false;
@@ -251,8 +237,11 @@ public partial class Frontline
         ApplyStockCable(NewSpan(label,slot,a,b),false);
     }
     void BuildSpan(Cable c,bool longSpan){
-        var p=c.a;var q=c.b;
         c.index=cables.Count;
+        DrawSpan(c,longSpan);cables.Add(c);
+    }
+    void DrawSpan(Cable c,bool longSpan){
+        var p=c.a;var q=c.b;
         var b=new Batch();int n=CeilToInt(c.run/(longSpan?2.1f:1));
         for(int i=0;i<n;i++){
             Vector3 a=c.GripAt(i/(float)n),e=c.GripAt((i+1)/(float)n);
@@ -273,10 +262,18 @@ public partial class Frontline
             }
             b.B(v.x,v.y+2.632f,v.z,.312f,.363f,.312f,lineInk);
         }
-        b.Place(c.label,default);
-        AddTrolley(c);cables.Add(c);
+        c.visual=Node(c.label);
+        b.Place("缆线与两端",default,true,c.visual.transform);
+        AddTrolley(c,c.visual.transform);
     }
-    void AddTrolley(Cable line){
+    void DisposeSpan(Cable line){
+        if(line==null||!line.visual)return;
+        line.visual.SetActive(false);
+        foreach(var f in line.visual.GetComponentsInChildren<MeshFilter>(true))
+            if(f.sharedMesh)Destroy(f.sharedMesh);
+        Destroy(line.visual);line.visual=null;
+    }
+    void AddTrolley(Cable line,Transform parent=null){
         var b=new Batch();
         if(line.crossing){
             b.B(0,0,0,.146f,.192f,.437f,fastener);
@@ -297,7 +294,7 @@ public partial class Frontline
                 b.B(x,.16f,-.049f,.13f,.069f,.092f,fastener);
             }
         }
-        line.trolley=b.Place("缆绳滑轮",line.GripAt(0)).transform;
+        line.trolley=b.Place("缆绳滑轮",line.GripAt(0),true,parent).transform;
         line.trolley.rotation=Quaternion.LookRotation(line.look);
     }
 

@@ -296,6 +296,7 @@ static partial class Program
         string folder = args.Length > 0 ? args[0] : Path.Combine("Assets", "StreamingAssets");
         Glyphs();
         Transit();
+        CablePaths();
         CorruptInput();
         PageBoundaries();
         Paths();

@@ -25,11 +25,78 @@ public partial class Frontline
             }
         }
     }
+    StudioRules WakeCableFixture(){
+        // In-memory test data only. Keep the real profile file out of this QA.
+        var rules=new StudioRules();
+        int slot=0;
+        foreach(var pair in new[]{(30f,11f,-101f,146f),(50f,9f,184f,7f)}){
+            var a=AtGround(pair.Item1,pair.Item2);var b=AtGround(pair.Item3,pair.Item4);
+            rules.cables.Add(new StudioCable{map=arena,game=(int)mode,id=slot++,
+                ax=RoundToInt(a.x*10),ay=RoundToInt(a.y*10),az=RoundToInt(a.z*10),
+                bx=RoundToInt(b.x*10),by=RoundToInt(b.y*10),bz=RoundToInt(b.z*10)});
+        }
+        rules.cables.Add(new StudioCable{map=arena,game=1-(int)mode,id=0,hidden=true});
+        return rules;
+    }
+    IEnumerator CheckCableEditor(StudioRules fixture){
+        EnterLab((int)LabTab.Cable);
+        foreach(var row in fixture.cables)if(!row.hidden){
+            FrameCable(row.id-labCable);
+            SaveCableEdit(row,"测试滑索");
+        }
+        FrameCable(-labCable);
+        Check(studioSpans[0]?.visual&&studioSpans[1]?.visual,"synthetic custom routes have both previews");
+        var removed=studioSpans[0]?.visual;
+        var retained=studioSpans[1]?.visual;
+        yield return Tap(InspectorX+150,467);
+        Check(CableChange(working,0)==null&&studioSpans[0]==null&&(!removed||!removed.activeSelf)&&
+            CableChange(working,1)!=null&&retained&&studioSpans[1]?.visual==retained,"delete whole route and both ends; keep other mesh");
+        ChangeHistory(false);
+        Check(CableChange(working,0)!=null&&studioSpans[0]?.visual,"undo restores route and both ends");
+        ChangeHistory(true);
+        Check(CableChange(working,0)==null&&studioSpans[0]==null,"redo removes whole route");
+        FinishDesign(LabAction.Lobby);
+        Check(!HasOverrides(profile.rules)&&cables.Count==0,"preview-only exercise did not change the saved scheme");
+    }
+    IEnumerator CheckIslandBots(){
+        if(WreckFlag<0)yield break;
+        var bot=actors.Find(u=>u!=player&&u.team==side);
+        foreach(var line in cables){
+            var far=CableAccessCell(line.b);
+            Check(far>0&&CableAccessCell(line.a)>0,"bot has dry navigation access to both ends "+line.label);
+            if(far==0)continue;
+            yield return Dress(0,AtGround(-57,179)+Up(.04f),SiteAt(WreckFlag));
+            Spawn(bot,spot[far]+Up(.045f));bot.goal=WreckFlag;
+            int joins=cableBoarded,done=cableFinished;
+            bool wet=false,wrong=false;float until=Time.time+line.time*2+9;
+            while(Time.time<until&&cableFinished==done){
+                BotMarch(bot,Time.deltaTime);wet|=bot.swimming;
+                if(bot.cable!=null)wrong|=bot.cable.line!=line;
+                yield return null;
+            }
+            Check(cableBoarded==joins+1&&cableFinished==done+1&&!wet&&!wrong&&Vector3.Distance(bot.Pos,line.a)<1.35f,
+                $"bot travels ashore using saved custom route {line.slot} boarded={cableBoarded-joins} arrived={cableFinished-done} wet={wet}");
+            Retire(bot);
+        }
+        Debug.Log($"S67_BOTCABLE synthetic=true joined={cableBoarded} arrived={cableFinished}");
+    }
     IEnumerator CableTrial(){
         Time.captureDeltaTime=1f/(Command("-coarsetick")?21:Command("-fasttick")?60:32);
+        Check(cables.Count==(arena==1?15:0),"default route count by map");
+        if(arena==0){
+            if(!Command("-customroutes"))yield break;
+            var fixture=WakeCableFixture();
+            Check(CableProfileValid(fixture.cables),"previous slot IDs 0 and 1 and legacy hidden record open normally");
+            if(!Assault)yield return CheckCableEditor(fixture);
+            InstallSavedCables(fixture);Physics.SyncTransforms();
+            Check(cables.Count==2&&cables.TrueForAll(c=>c.authored),"only saved custom routes spawn");
+            yield return PrepareCableNavigation();
+            QuietTest();
+            yield return IslandRopesTrial();
+            yield return CheckIslandBots();
+            yield break;
+        }
         QuietTest();
-        Check(cables.Count==(arena==1?15:2),"stock route count by map");
-        if(arena==0){yield return IslandRopesTrial();yield break;}
         bool photos=!Command("-quick");
         bool verbose=Command("-verbose");
         var first=cables[0];

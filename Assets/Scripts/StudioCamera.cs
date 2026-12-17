@@ -93,7 +93,7 @@ public partial class Frontline
             labCenter.y=Height(labCenter);labPitch=Max(49,labPitch);
             labRange=Clamp(labRange,34,90);
         }
-        if(tab==LabTab.Cable)FrameCable();
+        if(tab==LabTab.Cable){RefreshCableStudio(labReload);FrameCable();}
         if(tab==LabTab.Rules){
             labRange=123;labYaw=arena==0?177:32;labPitch=33;
             labCenter=arena==0?V(-58,6,169):V(98,5,40);

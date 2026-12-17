@@ -139,6 +139,7 @@ public partial class Frontline : MonoBehaviour
         SetupSites();SeaSetup();Physics.SyncTransforms();progress=.55f;yield return null;
         yield return BakeNavigation();
         yield return PrepareFronts();
+        yield return PrepareCableNavigation();
         AssembleFleet();yield return PrepareMotorPools();
         SetupGloves();Showcase();progress=.901f;yield return null;
         AudioSetup();WeatherSetup();SetupCharts();ApplyClimate();
@@ -214,6 +215,8 @@ public partial class Frontline : MonoBehaviour
         if(ashTexture)Destroy(ashTexture);
         if(wrist)Destroy(wrist);
         if(pulseMesh)Destroy(pulseMesh);
+        CloseCableStudio();
+        foreach(var line in cables)DisposeSpan(line);
         ClearFronts();ReleaseAtmosphere();FreeSector();
         Time.timeScale=1;AudioListener.pause=false;
         if(transition)Resources.UnloadUnusedAssets();

@@ -202,6 +202,7 @@ public partial class Frontline
     }
     void BotMarch(Unit a,float dt){
         if(a.cable!=null){StepCable(a,dt);return;}
+        if(RouteByCable(a,dt))return;
         int k=a.goal;
         Vector3 p=a.Pos;
         var site=sites[k];

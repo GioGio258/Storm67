@@ -7,10 +7,6 @@ internal static class TraversalRules67
     internal const float Evacuation = 30f, NormalBoundary = 10f;
     internal const float HoldingBreath = 22f, RecoverBreath = 4f;
     internal const float SurfaceFoot = .924f, DeepestFoot = 10.4f;
-    internal static readonly (float ax,float az,float bx,float bz,float rise)[] WakeLinks = {
-        (30,11,-101,146,.45f),
-        (50,9,184,7,2.70f)
-    };
 
     internal static bool GrantsEvacuation(int oldMask,int newMask,int team) =>
         (oldMask & (1<<team)) != 0 && (newMask & (1<<team)) == 0;

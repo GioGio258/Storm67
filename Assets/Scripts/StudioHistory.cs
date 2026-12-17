@@ -92,6 +92,7 @@ public partial class Frontline
             for(int j=0;j<s.corners.Length;j++)PutHeight(s.corners[j],heights[j]);
             RefreshLand();
         }
+        if(s.before!=null)RefreshCableStudio();
         if(lab==LabTab.Cable)FrameCable();
         currentAction=past.Count==0?firstAction:past[past.Count-1].label;
         LabInfo((forward?"已重做  /  ":"已撤销  /  ")+s.title);
@@ -133,7 +134,7 @@ public partial class Frontline
     }
     void FinishDesign(LabAction action){
         pendingLab=LabAction.None;
-        CloseLabModel();
+        CloseLabModel();CloseCableStudio();
         studioTipUntil=0;dragField=0;showBrush=false;
         if(action==LabAction.ChangeMap||action==LabAction.ChangeMode){
             if(action==LabAction.ChangeMap)arena=1-arena;
@@ -156,7 +157,7 @@ public partial class Frontline
                 if(lab==LabTab.Cable)working.cables.RemoveAll(c=>c.map==arena&&c.game==(int)mode);
                 if(lab==LabTab.Rules)working.tickets=working.spacing=working.endurance=working.haze=100;
             });
-            if(lab==LabTab.Cable)FrameCable();
+            if(lab==LabTab.Cable){RefreshCableStudio();FrameCable();}
             LabInfo("本页已恢复默认    ·    可撤销");return;
         }
         if(go==LabAction.Replace){SaveDesign(true);return;}

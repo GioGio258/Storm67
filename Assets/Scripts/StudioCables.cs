@@ -20,6 +20,8 @@ public partial class Frontline
         foreach(var c in records){
             if(c==null||(uint)c.map>1||(uint)c.game>1||(uint)c.id>=CableSlots||
                 !seen.Add((c.map*2+c.game)*CableSlots+c.id))return false;
+            // Accept legacy Wake stock tombstones without spawning lines.
+            // Non-hidden edits in those two slots remain custom lines.
             if(c.hidden){if(c.id>=(c.map==0?2:3))return false;continue;}
             if(c.ax< -3040||c.ax>3040||c.bx< -3040||c.bx>3040||
                c.az< -2380||c.az>2380||c.bz< -2380||c.bz>2380||
@@ -32,12 +34,78 @@ public partial class Frontline
     static StudioCable CableChange(StudioRules rules,int id)=>
         rules.cables.Find(c=>c.map==arena&&c.game==(int)mode&&c.id==id);
     string CableName(int id)=>id<StockCableSlots?
-        stockLines[id]?.label??(arena==0?"跨海长索 "+(id+1):"楼间滑索 "+(id+1)):
+        stockLines[id]?.label??"楼间滑索 "+(id+1):
         "自定义滑索 "+(id-StockCableSlots+1);
-    bool TryCustomSpan(StudioCable route,out Cable line)=>
-        PickSpan(CableName(route.id),route.id,route.A,route.B,out line);
+    bool TryCustomSpan(StudioCable route,out Cable line){
+        if(!PickSpan(CableName(route.id),route.id,route.A,route.B,out line))return false;
+        line.authored=true;return true;
+    }
     int labCable,labCablePick;
     Vector3? labCableA,labCableB;
+    readonly Cable[] studioSpans=new Cable[CableSlots];
+    readonly Cable[] studioDrawn=new Cable[CableSlots];
+    readonly StudioCable[] drawnRecords=new StudioCable[CableSlots];
+    static bool SameCable(StudioCable a,StudioCable b)=>a==b||a!=null&&b!=null&&
+        a.hidden==b.hidden&&a.ax==b.ax&&a.ay==b.ay&&a.az==b.az&&a.bx==b.bx&&a.by==b.by&&a.bz==b.bz;
+    void RefreshCableStudio(bool resurvey=false){
+        foreach(var c in cables)if(c.crossing&&c.visual)c.visual.SetActive(false);
+        for(int i=0;i<CableSlots;i++){
+            var edit=CableChange(working,i);
+            if(!resurvey&&studioDrawn[i]!=null&&studioDrawn[i].visual&&SameCable(edit,drawnRecords[i])){
+                studioSpans[i]=studioDrawn[i];continue;
+            }
+            DisposeSpan(studioDrawn[i]);studioDrawn[i]=studioSpans[i]=null;
+            drawnRecords[i]=edit;
+            if(edit?.hidden==true)continue;
+            var original=i<StockCableSlots?stockLines[i]:null;
+            if(edit!=null){
+                Cable live=cables.Find(c=>c.crossing&&c.slot==i&&c.authored&&
+                    (c.a-edit.A).sqrMagnitude<.025f&&(c.b-edit.B).sqrMagnitude<.025f);
+                if(live!=null){
+                    live.visual.SetActive(true);studioSpans[i]=live;continue;
+                }
+                if(TryCustomSpan(edit,out var modified))studioDrawn[i]=modified;
+            }else if(original!=null){
+                Cable live=cables.Find(c=>c==original);
+                if(live!=null){
+                    live.visual.SetActive(true);studioSpans[i]=live;continue;
+                }
+                var copy=NewSpan(original.label,i,original.a,original.b);
+                copy.clearance=original.clearance;studioDrawn[i]=copy;
+            }
+            studioSpans[i]=studioDrawn[i];
+            if(studioDrawn[i]!=null)DrawSpan(studioDrawn[i],studioDrawn[i].authored);
+        }
+    }
+    void CloseCableStudio(){
+        for(int i=0;i<studioDrawn.Length;i++){
+            DisposeSpan(studioDrawn[i]);
+            studioDrawn[i]=studioSpans[i]=null;drawnRecords[i]=null;
+        }
+        foreach(var c in cables)if(c.crossing&&c.visual)c.visual.SetActive(true);
+    }
+    bool SelectVisibleCable(){
+        int slot=-1;
+        float best=16*16;
+        foreach(var line in studioSpans){
+            if(line==null)continue;
+            Vector3 prior=LabPoint(line.GripAt(0));
+            for(int j=1;j<=12;j++){
+                var next=LabPoint(line.GripAt(j/12f));
+                if(prior.z>.1f&&next.z>.1f){
+                    var a=new Vector2(prior.x,prior.y);
+                    var edge=new Vector2(next.x-prior.x,next.y-prior.y);
+                    float t=Clamp01(Vector2.Dot(pointer-a,edge)/Max(.01f,edge.sqrMagnitude));
+                    float d=(pointer-(a+edge*t)).sqrMagnitude;
+                    if(d<best){slot=line.slot;best=d;}
+                }
+                prior=next;
+            }
+        }
+        if(slot<0)return false;
+        pressed=false;FrameCable(slot-labCable);
+        return true;
+    }
     void FrameCable(int direction=0){
         labCable=(labCable+CableSlots+direction)%CableSlots;
         labCablePick=0;
@@ -56,6 +124,7 @@ public partial class Frontline
     }
     void CableStudioInput(bool scene){
         bool place=scene&&labCablePick>0;
+        if(scene&&!place&&MayPress&&SelectVisibleCable())return;
         // Re-evaluate the hit only on a deliberate click; a point on a blocked
         // roof or a water surface never silently becomes a valid endpoint.
         if(scene&&labCablePick>0&&MayPress){
@@ -97,6 +166,7 @@ public partial class Frontline
             working.cables.RemoveAll(e=>e.map==arena&&e.game==(int)mode&&e.id==labCable);
             if(record!=null)working.cables.Add(record);
         });
+        RefreshCableStudio();
         LabInfo(title+" · 可撤销");
     }
     void CableInspector(){
@@ -122,13 +192,15 @@ public partial class Frontline
             }else LabInfo("两端应相距 12–420 且中途没有墙面阻挡",4);
         }
         bool stock=labCable<StockCableSlots;
-        if((stock||edit!=null)&&LabButton(stock?"禁用内置路线":"删除自定义路线",x,448,283,40)){
-            SaveCableEdit(stock?DraftCable(true):null,stock?"已禁用":"已删除");
+        bool removable=stock?edit?.hidden!=true:edit!=null&&!edit.hidden;
+        if(LabButton("删除整条滑索（含两端）",x,448,283,40,false,false,removable)){
+            SaveCableEdit(stock?DraftCable(true):null,"已删除整条滑索");
             FrameCable();
         }
-        if(edit!=null&&LabButton(stock?"恢复内置坐标":"清空此路线",x,499,283,36)){
+        if(stock&&edit!=null&&LabButton("恢复内置路线",x,499,283,36)){
             SaveCableEdit(null,"已恢复");FrameCable();
         }
-        Text("坐标随当前地图、模式保存",x,555,14,muted);
+        Text("点索选中 · 删除可撤销",x,540,14,muted);
+        Text("保存并试玩后更新正式对局",x,563,14,muted);
     }
 }

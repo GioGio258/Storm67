@@ -41,7 +41,7 @@ static partial class Program
         Console.WriteLine("PASS breakthrough timer and team mask / both weapon restrictions / diving and breath bounds");
     }
 
-    // Compare the actual stock links with the original terrain and imported
+    // Compare two synthetic custom-save links with the original terrain and imported
     // rectangular contact faces. This is not the Unity capsule/controller run:
     // authored covers and scene objects are conservatively tested again in game.
     sealed class IslandSweep
@@ -79,7 +79,10 @@ static partial class Program
         internal void CheckRoutes()
         {
             Require(faces.Count>1_000,"expected imported face samples");
-            foreach (var link in WakeLinks)
+            (float ax,float az,float bx,float bz,float rise)[] links = {
+                (30,11,-101,146,.45f), (50,9,184,7,2.70f)
+            };
+            foreach (var link in links)
             {
                 var start=new Vector3(link.ax,Terrain(link.ax,link.az)+.043f,link.az);
                 var end=new Vector3(link.bx,Terrain(link.bx,link.bz)+.043f,link.bz);
@@ -105,7 +108,7 @@ static partial class Program
                             f.min.Y>at.Y+1.80f||f.max.Y<at.Y+.097f,$"blocked Wake rope at {at}");
                 }
                 Require(minClear>.15f,"insufficient terrain clearance");
-                Console.WriteLine($"PASS Wake safety sweep: {length:F1} game units, {count+1} samples, {minClear:F2} minimum floor clearance");
+                Console.WriteLine($"PASS Wake custom-save fixture safety sweep: {length:F1} game units, {count+1} samples, {minClear:F2} minimum floor clearance");
             }
         }
     }
