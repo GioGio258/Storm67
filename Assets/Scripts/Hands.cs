@@ -108,7 +108,7 @@ public partial class Frontline
         if(a.kit==2)UseHeavy(a,LookDirection);
         else if(a.Spell==Torch)Weld(a,dt);
         else if(a.kit==4)Swipe(a);
-        else if(Click(0)||exam||Time.time>=a.gadgetAt)Talent(a);
+        else if(a.kit==3&&(a.role==1||Click(0)||exam&&Firing))FourthKit(a,LookDirection);
     }
     void CastPack(Unit a){
         if(a.Spell!=Charge||a.ride!=null||!a.Live||a.swimming||Time.time<a.toolAt)return;

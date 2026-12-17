@@ -20,17 +20,17 @@ public partial class Frontline
         if(arch.label!=s.label)return false;
         return true;
     }
-    Shell ForRepair(Unit u,bool local=true){
+    Shell ForRepair(Unit u,bool local=true)=>u==null?null:ForRepairAt(u,u.Pos,Y(u.yaw)*Vector3.forward,local);
+    Shell ForRepairAt(Unit u,Vector3 at,Vector3 dir,bool local){
         if(arena==0||u==null||!u.Live||u.role!=2||u.ride!=null)return null;
-        var dir=Y(u.yaw)*Vector3.forward;
         float best=1e6f;
         Shell selected=null;
         foreach(var h in bridges){
             if(!h.ruin&&(!h.damaged||h.Health(0)>.74f)||mending.Contains(h.index))continue;
-            var delta=Flat(h.origin-u.Pos);float d=delta.magnitude;
+            var delta=Flat(h.origin-at);float d=delta.magnitude;
             var end=XZ(Max(0,Abs(delta.x)-h.width*.5f),Max(0,Abs(delta.z)-h.depth*.5f));
             float reach=local?19:8.7f;
-            if(end.sqrMagnitude>reach*reach||Abs(u.Pos.y-h.origin.y)>14)continue;
+            if(end.sqrMagnitude>reach*reach||Abs(at.y-h.origin.y)>14)continue;
             float dot=Vector3.Dot(dir,delta.normalized);
             if(local&&dot<(d>12?.76f:.213f)&&d>4.5f)continue;
             float score=d-dot*4.68f;

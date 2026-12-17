@@ -89,7 +89,7 @@ public partial class Frontline
                 Check(Vector3.Distance(goal,lastLob)<.54f,"arc matches landing");
             }
         }
-        yield return Dress(1,TestRoad(13),dest);SelectKit(u,3);u.gadgetAt=0;Talent(u);
+        yield return Dress(1,TestRoad(13),dest);u.gadgetAt=0;DropSupport(u,Satchel);
         var pack=devices.Find(g=>g.by==u&&g.kind==Satchel);
         Check(pack!=null,"placed medical supply");if(pack==null)yield break;
         for(int role=0;role<4;role++){
@@ -113,7 +113,7 @@ public partial class Frontline
         var hostile=fleet.Find(r=>r.team!=side&&r.reserved&&r.type==0);
         hostile.go.transform.position=hostile.pos=TestRoad(7);
         hostile.go.transform.rotation=Y(90);hostile.yaw=90;Physics.SyncTransforms();
-        SelectKit(u,3);Face(hostile.pos+Up(1.314f));yield return new WaitForSeconds(.4f);
+        SelectKit(u,5);Face(hostile.pos+Up(1.314f));yield return new WaitForSeconds(.4f);
         float hp=hostile.hp;testFire=true;yield return new WaitForSeconds(.958f);testFire=false;
         Check(hostile.hp<hp-.1f*hostile.max&&hostile.lastHit>Time.time-.29f,"hostile torch "+hostile.hp);
         yield return Snap(name+"Torch");

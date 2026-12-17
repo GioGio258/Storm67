@@ -21,7 +21,7 @@ public partial class Frontline
     readonly List<Jet> beams=new List<Jet>(),smoke=new List<Jet>(),flashes=new List<Jet>(),rings=new List<Jet>();
     const float MuzzleDim=.4f;
     int nextBeam,nextSmoke,nextFlash,nextRing;
-    GameObject[] cuffs=new GameObject[23];
+    GameObject[] cuffs=new GameObject[equipment.Length];
     Transform hand,energyBar,pack,spark,feedMesh;
     bool feedMoving,heardReloadSeat;
     Vector3 barOrigin,packOrigin;

@@ -175,15 +175,16 @@ public partial class Frontline
             SquadPanel(r);
             CrewHUD(r,x,y);
         }
-        if(walking||vr&&VrShift)return;
-        bool special=credits>=perkCost;
-        bool mounted=Seat!=null&&cockpit;
-        float meterX=mounted?33:px-83,meterY=mounted?98:H-71;
-        ToolCard(meterX,meterY,166,vr?"↑":"X",special?"风暴共鸣  就绪":"共鸣   "+Min(100,FloorToInt(credits*100/perkCost))+"%",0,special?gold:muted);
-        Bar(meterX,meterY+31,166,3,gold,credits/perkCost);
+        if(walking||vr||Seat!=null||player.cable!=null||player.swimming||player.glide)return;
+        float meterX=px-94,meterY=H-71;
+        float next=player.role==2?0:player.gadgetAt;
+        ToolCard(meterX,meterY,188,"X","长按 · "+GearShort(slotX[player.role]),next,teal);
+        Box(meterX,meterY+32,188,3,mid);
+        Box(meterX,meterY+32,188*kitHold.Fraction,3,teal);
     }
     void Hud(){
         if(page==Page.Down){Header();KillViewHUD();return;}
+        if(InKitView){RemoteKitHUD();return;}
         if(active&&GlassView)DrawGlass(player.Spell);
         Instruments();
         if(walking)WalkHeader();

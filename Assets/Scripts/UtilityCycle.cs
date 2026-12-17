@@ -18,10 +18,10 @@ public partial class Frontline
         velocity-=Up(gravity*dt);
         return delta;
     }
-    static bool TouchWorld(Vector3 p,Vector3 delta,int team,out RaycastHit contact){
+    static bool TouchWorld(Vector3 p,Vector3 delta,int team,out RaycastHit contact,bool props=false){
         contact=default;
         return delta.sqrMagnitude>1e-10f&&Physics.SphereCast(p,TouchRadius,delta.normalized,
-            out contact,delta.magnitude,Scenery|Versus(team),QueryTriggerInteraction.Ignore);
+            out contact,delta.magnitude,Scenery|Versus(team)|(props?EnemyKits(team):0),QueryTriggerInteraction.Ignore);
     }
     int lobPreview,ricochets;
     Vector3 arcEnd,lastLob;

@@ -8,7 +8,7 @@ public partial class Frontline
 {
     // Only earned ribbons and completed-round records survive a return to the lobby.
     readonly string[] ribbons={"旗开得胜","同舟共济","架桥先锋","破壁行者","并肩疾驰","风暴之眼","先声夺人","双境荣光"};
-    readonly string[] deeds={"一局中亲自夺取两个据点","一局中救起三名队员","以工程兵身份修复一次城区天桥","一局中亲手拆解二十万格","在载具中完成两次压制","发动一次风暴共鸣","夺取自己标记的据点","在两张地图上各获胜一次"};
+    readonly string[] deeds={"一局中亲自夺取两个据点","一局中救起三名队员","以工程兵身份修复一次城区天桥","一局中亲手拆解二十万格","在载具中完成两次压制","一局中使用三次兵种特殊配备","夺取自己标记的据点","在两张地图上各获胜一次"};
     int honors,medalStart,winsAt,personalRepairs,orderCaps,awardId=-1;
     float awardEnd,awardTick;
     readonly Queue<int> announcements=new Queue<int>();
@@ -36,7 +36,7 @@ public partial class Frontline
         if(personalRepairs>0)Award(2);
         if(personalCells>=200000)Award(3);
         if(player.rideKills>=2)Award(4);
-        if(redrops>0)Award(5);
+        if(specialUses>=3)Award(5);
         if(orderCaps>0)Award(6);
         if((winsAt&3)==3)Award(7);
         if(!final&&Time.time>=awardEnd&&announcements.Count>0&&active){

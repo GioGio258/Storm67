@@ -86,6 +86,7 @@ public partial class Frontline : MonoBehaviour
             bool feetOnHull=((AllMen&(1<<a))!=0&&(AllRigs&(1<<b))!=0)||((AllMen&(1<<b))!=0&&(AllRigs&(1<<a))!=0);
             Physics.IgnoreLayerCollision(a,b,!feetOnHull&&!(a==CollapseLayer&&b==CollapseLayer));
         }
+        for(int t=0;t<2;t++)for(int layer=0;layer<32;layer++)Physics.IgnoreLayerCollision(KitPropLayer+t,layer,true);
         cam=Node("风云 67   /   Camera").AddComponent<Camera>();cam.tag="MainCamera";
         cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C(0x0B1920);
         cam.allowHDR=false;cam.nearClipPlane=.042f;cam.farClipPlane=930;cam.cullingMask&=~(1<<13);
@@ -219,7 +220,7 @@ public partial class Frontline : MonoBehaviour
         if(pulseMesh)Destroy(pulseMesh);
         CloseCableStudio();
         foreach(var line in cables)DisposeSpan(line);
-        ReleaseAudio();ReleaseRoundArt();ClearFronts();ReleaseAtmosphere();FreeSector();
+        FreeKits();ReleaseAudio();ReleaseRoundArt();ClearFronts();ReleaseAtmosphere();FreeSector();
         Time.timeScale=1;AudioListener.pause=false;
         if(transition)Resources.UnloadUnusedAssets();
     }

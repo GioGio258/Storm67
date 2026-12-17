@@ -75,6 +75,8 @@ public partial class Frontline
             float d=Distance(other.Pos,dest);
             if(d<best&&GroundZone(u.team,other.Pos)&&ClosestFoe(other.Pos,u.team,14.74f)==null){spawn=other.Pos;best=d;}
         }
+        var relay=SquadRelay(u);
+        if(relay!=null&&Distance(KitPoint(relay),dest)<best+4)spawn=KitPoint(relay);
         var landing=LegalReturn(RegisteredLanding(spawn,u.team),u.team,target);
         if(!SendGlider(u,landing,target))Spawn(u,landing);
         u.goal=target;u.planAt=Time.time+4;
@@ -325,6 +327,7 @@ public partial class Frontline
             if(a.role==1&&(a.hp<57||aid!=null)||a.role==3&&dist<38||a.role==0&&a.target!=null&&dist>13&&dist<44&&Land(p+dir*6))
                 Talent(a);
         }
+        if(a.role==2)BotGameMine(a);
         if(a.role==2&&a.target!=null&&a.hp<48&&Time.time>=a.gadgetAt&&contest){
             Talent(a);if(a.gadgetAt<Time.time)a.gadgetAt=Time.time+2;
         }

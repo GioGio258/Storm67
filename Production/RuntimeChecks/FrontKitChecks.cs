@@ -26,6 +26,48 @@ static partial class Program
         Console.WriteLine("PASS front recovery: real displacement, closed sectors, fresh lives and legal motor berths");
     }
 
+    static void KitAndWeather()
+    {
+        foreach(int hz in new[]{21,32,60,120}){
+            var hold=new KitHold67();
+            int count=0;
+            for(int i=0;i<(int)(hz*.3);i++)if(hold.Tick(true,true,1f/hz))count++;
+            Require(count==0,"brief X press spent a special");
+            hold.Tick(false,true,0);
+            for(int i=0;i<hz*4;i++)if(hold.Tick(true,true,1f/hz))count++;
+            Require(count==1,"held X not exactly one activation");
+            for(int i=0;i<hz;i++)Require(!hold.Tick(true,false,1f/hz),"invalid state accepted held special");
+            for(int i=0;i<hz;i++)Require(!hold.Tick(true,true,1f/hz),"invalid-state hold retriggered after returning");
+            hold.Tick(false,true,0);
+            for(int i=0;i<hz;i++)if(hold.Tick(true,true,1f/hz))count++;
+            Require(count==2,"release did not rearm long hold");
+        }
+        int mines=KitRules67.MineStock,smoke=KitRules67.FourthBudget(1),main=3;
+        for(int i=0;i<3;i++)Require(KitRules67.UseOnce(ref mines)&&KitRules67.UseOnce(ref smoke),"legitimate ammo unavailable");
+        Require(!KitRules67.UseOnce(ref mines)&&!KitRules67.UseOnce(ref smoke)&&main==3,"ammo borrowed from another slot");
+        Require(KitRules67.ToyHealth==50&&KitRules67.DetectorHealth==25,"field device game health");
+        Require(KitRules67.CanUseRelay(1,0,1,0,true,true)&&!KitRules67.CanUseRelay(1,0,1,1,true,true)&&
+            !KitRules67.CanUseRelay(1,0,0,0,true,true)&&!KitRules67.CanUseRelay(1,0,1,0,true,false)&&
+            !KitRules67.CanUseRelay(1,0,1,0,false,true),"squad relay exposure");
+        for(int map=0;map<2;map++){
+            var last=WeatherCycle67.Sample(map,0,0);
+            int wet=0,dry=0;float least=1,most=0;
+            for(int i=1;i<=4000;i++){
+                var now=WeatherCycle67.Sample(map,0,i*.25f);
+                Require(MathF.Abs(now.rain-last.rain)<.024f&&MathF.Abs(now.fog-last.fog)<.02f&&
+                    MathF.Abs(now.hour-last.hour)<.009f,"weather jumps instead of fading");
+                if(now.rain>.1f)wet++;else dry++;
+                least=Math.Min(least,now.rain);most=Math.Max(most,now.rain);
+                if(map==1)Require(now.hour is >17.75f and <18&&!now.thunder,"Las Vegas lost sunset ground state");
+                last=now;
+            }
+            Require(map==0?dry==0&&least>.51f&&most>.97f:dry>wet&&most>.73f,"wrong regional climate pattern");
+            Require(WeatherCycle67.Sample(map,1,17).rain==0&&WeatherCycle67.Sample(map,2,70).rain==1&&
+                WeatherCycle67.Sample(map,3,170).hour>20,"studio fixed preset");
+        }
+        Console.WriteLine("PASS 4 frame rates for hold/release, separate 3-round/3-mine budgets and relay ownership; 8,000 contiguous weather samples");
+    }
+
     static void WestShore(string wake)
     {
         // Uses the unedited V67 terrain and actual in-repo platform anchors.

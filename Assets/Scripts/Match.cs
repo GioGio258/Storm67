@@ -27,8 +27,8 @@ public partial class Frontline
     readonly int[] controlled=new int[2];
     readonly float[] tickets=new float[2];
     float initialTickets,remaining,elapsed,duration,scorePulse,phaseTime,stageDelay;
-    float creditTotal,perkCost=530,meritEnd;
-    int credits,meritStreak,totalCaptures,losses,held,revivalCount,stage,winner=-1;
+    float meritEnd;
+    int meritStreak,totalCaptures,losses,held,revivalCount,stage,winner=-1;
     int deployId=-1,deployCar=-1;
     string earned="",endReason="";
     int playerCaptures;
@@ -177,7 +177,7 @@ public partial class Frontline
     bool CanDeploy(int i){
         if(i==-1)return true;
         if(i==-2)return SquadAnchor()!=null;
-        if(i==-3)return beacon&&beaconEnd>Time.time&&GroundZone(side,beacon.transform.position);
+        if(i==-3)return SquadRelay(player)!=null;
         if(i<=-4)return ForwardPoint(RallyIndex(i),side,out _);
         if(i<0||i>=SiteCount)return false;
         var a=sites[i];
@@ -193,7 +193,7 @@ public partial class Frontline
             if(Board(player,v)&&player.lives==1)LoadTeam(v);return;
         }
         if(!CanDeploy(deployId)){deployId=-1;SelectFront();Notify("部署位置失效，请重新确认");return;}
-        Vector3 p=deployId==-2?SquadAnchor().Pos:deployId==-3?beacon.transform.position:deployId>=0?SiteAt(deployId):HQ(side);
+        Vector3 p=deployId==-2?SquadAnchor().Pos:deployId==-3?KitPoint(SquadRelay(player)):deployId>=0?SiteAt(deployId):HQ(side);
         if(deployId<=-4){ForwardPoint(RallyIndex(deployId),side,out p);frontJoins++;}
         p=deployId< -1?Landing(p,side,1.57f,6.25f):RegisteredLanding(p,side);
         int target=deployId<=-4?RallyIndex(deployId):CurrentFocus(side);
@@ -231,7 +231,7 @@ public partial class Frontline
     int stageEnd=>Min(SiteCount,stage*2+2);
     void Merit(int value,string label){
         if(!playing||player==null||walking)return;
-        player.score+=value;credits+=value;creditTotal+=value;
+        player.score+=value;
         meritStreak=Time.time<meritEnd?meritStreak+value:value;
         meritEnd=Time.time+1.97f;earned=label;
     }

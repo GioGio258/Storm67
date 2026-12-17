@@ -41,8 +41,8 @@ public partial class Frontline
         public Vector3 cableProgress;
         public Cable lastCable;
         public int[] rounds=new int[2],reserve=new int[2];
-        public int primary,tosses,tools,showItem=-1;
-        public float toolAt,stimEnd,bloom,settleAt,nextGear;
+        public int primary,tosses,tools,fourStock,showItem=-1;
+        public float fourAt,toolAt,stimEnd,bloom,settleAt,nextGear;
         public bool chamber;
         public bool Live=>hp>0&&!down;
         public bool Rescue=>down&&Time.time>=recoverAfter&&!swimming&&!glide;
@@ -275,6 +275,8 @@ public partial class Frontline
     void HumanControl(float dt){
         if(!active)return;
         var a=player;
+        if(InKitView){PlayKit(a,dt);return;}
+        UnitSpecial(a,Held(KeyCode.X),dt);
         if(InLink){
             if(InputReady&&Key(KeyCode.E)){Leave(a);return;}
             if(InputReady&&Key(KeyCode.F)){SwitchSeat();return;}
@@ -304,7 +306,6 @@ public partial class Frontline
             }
             return;
         }
-        if(!walking&&Key(KeyCode.X))CallSurge();
         aiming=wantScope&&Time.time>a.slideUntil&&
             (Seat!=null?Mounted(Seat,a.seat)!=MountMode.Transport:HasLens(a.Spell)&&a.recharge<=0&&throwEnd<=Time.time&&!a.glide&&!a.swimming);
         a.yaw=yaw;a.pitch=pitch;
@@ -356,6 +357,14 @@ public partial class Frontline
         if(player==null||page==Page.Deploy||page==Page.Results)return;
         var a=player;
         if(page==Page.Down){FocusFrame(dt);return;}
+        if(InKitView){
+            var pKit=Vector3.zero;var qKit=Quaternion.identity;float zoomKit=fieldOfView;
+            ViewToy(ref pKit,ref qKit,ref zoomKit);
+            cam.transform.SetPositionAndRotation(pKit,qKit);
+            cam.fieldOfView=Lerp(cam.fieldOfView,zoomKit,1-Exp(-19*dt));
+            inside=Physics.Raycast(pKit,Vector3.up,6.51f,Scenery,QueryTriggerInteraction.Ignore);
+            return;
+        }
         shake=MoveTowards(shake,0,dt*1.873f);hurt=MoveTowards(hurt,0,dt*.875f);
         blow=MoveTowards(blow,0,dt*9.826f);
         float bump=shake*shakeScale;

@@ -75,7 +75,7 @@ public partial class Frontline
             bool depot=k==equipment.Length;
             heading=car?vehicles[k]:depot?"载具补给站":ItemLabel(k);
             string kind=car?(k==2||IsWing(k)?"空中":k==3&&arena==0?"水面":"地面"):depot?"场地设施":k<FirearmCount?gearType[k]+"   "+LensLabel(k):
-                k==Knife?"通用近战":k>=Frag?"投掷物":roles[k<=Stim?0:k<=Torch?2:k<=Satchel?1:3]+"兵装备";
+                k==Knife?"通用近战":k>=Relay?"第四槽与现场装备":k>=Frag?"投掷物":roles[k<=Stim?0:k<=Torch?2:k<=Satchel?1:3]+"兵装备";
             status=kind+"    /    "+tourParts+" 个积木部件";
             action=car?"下个载具":"下一件";
         }

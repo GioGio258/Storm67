@@ -2,7 +2,7 @@
 # Run the shipping executable and keep per-case reports in Logs.
 [CmdletBinding()]
 param(
-    [ValidateSet('Smoke','Release','Sectors','Physics','Matches','Media','Sides','Loadouts','Spawns','Vehicles','Studio','Lanes','Upgrade','Pico')][string]$Suite='Smoke',
+    [ValidateSet('Smoke','Release','Sectors','Physics','Matches','Media','Sides','Loadouts','Spawns','Vehicles','FieldKits','Studio','Lanes','Upgrade','Pico')][string]$Suite='Smoke',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label='QA',
     [switch]$Candidate,
     [switch]$PicoShots
@@ -63,6 +63,9 @@ $cases = [ordered]@{
     Glass55='-s67-glass -coarsetick'
     Glass94='-s67-glass -strip -fasttick'
     ToolsWake='-s67-tools -fine'
+    FieldKitsWake='-s67-kits'
+    FieldKitsStrip='-s67-kits -strip'
+    FieldWeatherStrip='-s67-weather-editor -strip'
     ToolsStrip='-s67-tools -strip -fine'
     ToolsWake21='-s67-tools -coarsetick'
     ToolsStrip60='-s67-tools -fasttick -strip'
@@ -251,6 +254,7 @@ $passed=0
 $failed=@()
 foreach ($item in $cases.GetEnumerator()) {
     $id=$item.Key
+    if ($Suite -eq 'FieldKits' -and $id -notmatch '^Field(Kits|Weather)') { continue }
     if ($Suite -eq 'Studio' -and $id -notmatch '^Studio') { continue }
     if ($Suite -eq 'Lanes' -and $id -notmatch '^Lane') { continue }
     if ($Suite -eq 'Upgrade' -and $id -notmatch '^(Last|Radar|Studio|Garden|Street|Wind|Lane|Wing)') { continue }

@@ -378,7 +378,7 @@ public partial class Frontline
         if(vr){PicoGuide();return;}
         ShellMenu("操作指南","FIELD GUIDE     /     67");
         string[] labels={"W A S D","Shift  /  空格","Ctrl  /  C  /  Z","鼠标左  /  右","1  /  2  /  R","3  /  4  /  G","F  /  I","Q  /  M  /  Tab","E  /  F","V  /  P  /  F12","空格  /  Ctrl","X   /   Esc","B"};
-        string[] lines={"移动 / 驾驶","冲刺 / 跳跃","蹲伏 / 卧倒","射击 / 瞄准","武器 / 换弹","装备 / 投掷","出刀 / 检视","标记 / 地图 / 战绩","上下车 / 缆绳 / 换座","视角 / 界面 / 截图","制动 / 升降","风暴 / 暂停","小队集结 / 取消集结"};
+        string[] lines={"移动 / 驾驶","冲刺 / 跳跃","蹲伏 / 卧倒","射击 / 瞄准","武器 / 换弹","装备 / 投掷","出刀 / 检视","标记 / 地图 / 战绩","上下车 / 缆绳 / 换座","视角 / 界面 / 截图","制动 / 升降","长按特殊配备 / 暂停","小队集结 / 取消集结"};
         for(int i=0;i<labels.Length;i++){
             float y=my+133+i*40.75f;
             Bold(labels[i],mx+43,y,16,teal);Text(lines[i],mx+210,y,16);
@@ -387,7 +387,7 @@ public partial class Frontline
         for(int i=0;i<4;i++){
             float x=mx+557,y=my+118+i*76;
             Box(x,y,481,66,panel);RoleGlyph(i,x+32,y+33,13,gold);
-            Bold(roles[i]+"   3/4   "+ClassGear(i),x+61,y+33,15);
+            Bold(roles[i]+"   3 / 4 / X   "+ClassGear(i),x+61,y+33,15);
 
         }
                                             }

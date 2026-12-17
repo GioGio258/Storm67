@@ -22,9 +22,8 @@ public partial class Frontline
     class Report { public string lhs,rhs;public int color;public float until; }
     readonly List<Bolt> bolts=new List<Bolt>();
     readonly List<Report> feed=new List<Report>();
-    int shots,connections,orbHits,redrops;
-    GameObject beacon;
-    float beaconEnd,nextBotCut,nextBotHeavy;
+    int shots,connections,orbHits;
+    float nextBotCut,nextBotHeavy;
     string contact="";
     float contactUntil,lastImpact;
     Unit sight;
@@ -164,7 +163,7 @@ public partial class Frontline
         bool local=a==player;
         bool heavy=id==90||id==91;
         float rad=id==3?.069f:heavy?.172f:.097f;
-        bool hit=Physics.SphereCast(start,rad,direction,out var info,range,Scenery|Versus(a.team),QueryTriggerInteraction.Ignore);
+        bool hit=Physics.SphereCast(start,rad,direction,out var info,range,Scenery|Versus(a.team)|EnemyKits(a.team),QueryTriggerInteraction.Ignore);
         Vector3 end=hit?info.point:start+direction*range;
         if(arena==0&&end.y<WaterY&&direction.y<-.01f&&start.y>WaterY){
             var water=start+direction*((WaterY-start.y)/direction.y);
@@ -182,7 +181,7 @@ public partial class Frontline
         }else if(local||heavy||Distance(Focus,start)<28)FlashAt(origin,(heavy?3.2f:1.53f)*MuzzleDim,color);
         if(!hit)return;
         var cause=ShotOrigin(a,rig,id);
-        bool direct=false;
+        bool direct=KitHit(info.collider,a,power);
         if(people.TryGetValue(info.collider,out var b)){
             direct=true;Hurt(b,a,power,start,false,cause);
         }else if(motors.TryGetValue(info.collider,out var v)){
@@ -242,12 +241,14 @@ public partial class Frontline
             var o=bolts[i];Vector3 from=o.pos;
             FlyRound(ref o,dt);
             var delta=o.rest?Vector3.zero:ArcTravel(ref o.v,dt,o.orbital?23:o.kind==PodType?PodFall:o.kind==TrackedType||o.kind==TeleType||o.kind==CursorType?0:FreeFall);
-            bool hit=TouchWorld(from,delta,o.from.team,out var h);
+            bool hit=TouchWorld(from,delta,o.from.team,out var h,true);
             o.pos=hit?h.point:from+delta;
             bool water=arena==0&&o.pos.y<WaterY;
             bool timed=o.kind==Frag||o.kind==Smoke;
             if(timed)TossContact(ref o,water,hit,h,from);
             if(Time.time>=o.end||!timed&&(hit||water)){
+                if(hit&&o.kind!=SmokeRound&&o.kind!=Satchel&&o.kind!=Smoke&&o.kind!=Charge)
+                    KitHit(h.collider,o.from,o.amount);
                 if(water)o.pos.y=WaterY;
                 if((o.kind==Lob||o.kind==LobType||o.kind==DeckType)&&o.from==player)lastLob=o.pos;
                 if(o.kind>=PodType)RoundContact(o,hit?h.collider:null);
@@ -270,15 +271,6 @@ public partial class Frontline
             }
             bolts[i]=o;
         }
-    }
-    void CallSurge(){
-        if(credits<perkCost){Notify("风暴共鸣还需 "+CeilToInt(perkCost-credits)+" 分",1.636f);return;}
-        var p=player.Eye;
-        var dir=LookDirection;
-        var goal=Physics.Raycast(p,dir,out var h,126,Scenery|Versus(side))?h.point:p+dir*56;
-        goal.x=Clamp(goal.x,-limitX,limitX);goal.z=Clamp(goal.z,-limitZ,limitZ);
-        credits-=RoundToInt(perkCost);redrops++;
-        StartCoroutine(EchoStorm(goal,player));Notify("风暴共鸣    /    能量汇聚",2.4f);
     }
     IEnumerator EchoStorm(Vector3 target,Unit u){
         var p=target;

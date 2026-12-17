@@ -61,9 +61,8 @@ public partial class Frontline
         Check(ally.Live&&u.revives>0&&ally.rounds[0]==1&&ally.tosses==0,"revival keeps inventory");
         u.hp=29;u.lastHurt=Time.time;u.reserve[0]=0;u.reserve[1]=0;
         ally.hp=41;ally.lastHurt=Time.time;
-        SelectKit(u,3);Face(mark);yield return new WaitForSeconds(.36f);
-        testFire=true;yield return new WaitForSeconds(.12f);testFire=false;
-        yield return new WaitForSeconds(.91f);
+        Face(origin+XZ(1.8f,0));u.gadgetAt=0;Talent(u);
+        yield return new WaitForSeconds(1.23f);
         var bag=devices.Find(g=>g.kind==Satchel);
         Check(bag!=null&&u.hp>50&&ally.hp>62&&u.reserve[0]>0&&u.reserve[1]>0,"pack heals and resupplies");
         if(bag!=null){Face(bag.go.transform.position);yield return Snap("FieldBag");}
@@ -87,9 +86,10 @@ public partial class Frontline
         yield return Dress(3,origin,mark+Up(1));
         SelectKit(u,3);Spawn(enemy,TestRoad(18));
         u.gadgetAt=0;Talent(u);yield return new WaitForSeconds(.68f);
-        Check(enemy.spotted>Time.time&&beacon&&CanDeploy(-3),"ground detector and beacon");
-        if(beacon){
-            Face(beacon.transform.position);yield return Snap("Detector");
+        var detector=FindOwnDevice(u,Probe);
+        Check(enemy.spotted>Time.time&&detector!=null&&detector.hp==25,"ground detector scans without sharing a spawn point");
+        if(detector!=null){
+            Face(KitPoint(detector));yield return Snap("Detector");
             enemy.spotted=0;yield return new WaitForSeconds(2.62f);
             Check(enemy.spotted>Time.time,"detector repeats scan");
             Teleport(enemy,TestRoad(78));enemy.spotted=0;yield return new WaitForSeconds(2.59f);
@@ -317,7 +317,7 @@ public partial class Frontline
         Physics.SyncTransforms();car.hp=car.max*.47f;
         Leave(a,true);
         yield return Dress(2,TestRoad(3),car.pos+Up(1.54f));
-        SelectKit(a,3);testFire=true;yield return new WaitForSeconds(1.17f);
+        SelectKit(a,5);testFire=true;yield return new WaitForSeconds(1.17f);
         Check(car.hp>car.max*.55f,"welding restores vehicle "+car.hp);
         yield return Snap(name+"Weld");
         yield return new WaitForSeconds(2.69f);testFire=false;

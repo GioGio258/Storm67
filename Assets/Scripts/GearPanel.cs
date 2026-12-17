@@ -27,11 +27,13 @@ public partial class Frontline
         if(nearby!=null)return "E "+vehicles[nearby.type]+(nearby.Wing?"":"    F 换座");
         if(k==Charge)return "右键 丢出    左键 引爆    "+Placed(v);
         if(k==Pads)return "左键 救起";
-        if(k==Satchel)return "左键 放置";
+        if(k==Relay)return "左键 放置信标   /   小队可部署";
+        if(k==SmokeRound)return "左键 发射烟幕   /   剩余 "+v.fourStock+"/3";
+        if(k==Rover||k==ScoutToy)return "左键 部署 / 接管"+(k==Rover?"无人车":"无人机");
         if(k==Stim||k==Torch||k==Probe)return "左键 使用";
         if(k==Knife)return "左键 挥刀    I 检视";
         if(Launcher(k))return v.recharge>0?"":v.tools==0?"弹药耗尽":aiming?"":"右键 开镜";
-        if(!walking&&v.lives==1&&elapsed<18)return "3/4 装备    G 投掷    F 出刀    I 检视";
+        if(!walking&&v.lives==1&&elapsed<18)return "3/4 装备    长按 X 特殊配备    G 投掷";
         return "";
     }
     void InventoryTile(float x,float y,float w,string hotkey,int k,bool sel,int left,float next){
@@ -60,12 +62,13 @@ public partial class Frontline
             Bold(one+"  /  "+Max(0,v.tools-one),x+278,y+19,19,v.recharge>0?gold:teal,2);
             if(v.recharge>0)Bar(x,y+41,276,4,gold,1-(v.recharge-Time.time)/cycleTime[k]);
         }else{
-            float deadline=v.kit==2?v.toolAt:v.kit==3&&v.role!=2?v.gadgetAt:0;
-            string state=k==Knife?"持刀":v.kit==2&&role!=1?"× "+v.tools:deadline>Time.time?"冷却":"就绪";
+            float deadline=v.kit==2?v.toolAt:v.kit==3?v.fourAt:0;
+            string state=k==Knife?"持刀":k==Rover||k==ScoutToy?FourthCount(v)<0?"可接管":v.fourStock>0?"就绪":"已用完":
+                v.kit==3?"× "+v.fourStock:v.kit==2&&role!=1?"× "+v.tools:deadline>Time.time?"冷却":"就绪";
             Bold(state,x+278,y+19,16,deadline>Time.time?gold:teal,2);
         }
         InventoryTile(x,y+50,92,vr?"+X":"3",slot3[role],v.kit==2,role==1?-1:v.tools,v.toolAt);
-        InventoryTile(x+94,y+50,92,vr?"+Y":"4",slot4[role],v.kit==3,-1,role==2?0:v.gadgetAt);
+        InventoryTile(x+94,y+50,92,vr?"+Y":"4",slot4[role],v.kit==3,FourthCount(v),v.fourAt);
         InventoryTile(x+188,y+50,92,vr?"Y":"G",role==1?Smoke:Frag,throwEnd>Time.time,v.tosses,v.orbAt);
         int c=v.hp<33?coral:Time.time<v.healing?green:paper;
         Cross(x+10,y+113,8.74f,c);
@@ -75,6 +78,7 @@ public partial class Frontline
             v.invulnerable>Time.time?"保护":Time.time<scanPing?"探测  "+seenCount:"";
         if(!Reviewing&&hint!="")Bold(hint,px,py+72,16,v.recharge>0?gold:teal,1);
     }
+    int FourthCount(Unit u)=>u.role>=2&&FindOwnDevice(u,slot4[u.role])!=null?-1:u.fourStock;
     void LoadoutSelector(float x,float y,float w){
         int id=picks[selected];
         Box(x,y,w,41,ink,.837f);

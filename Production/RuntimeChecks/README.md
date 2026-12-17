@@ -72,3 +72,22 @@ Windows 在 Unity 重新构建后，从工程根目录运行：
 ```
 
 检查 `S67_SQUAD`：用真实战术地图按钮发起/取消集结，队员经干地靠拢，再点选据点。结算检查「完整战绩」与「战后简报」往返；手动对照 **B** 和 PICO 地图按钮、附近人机被击倒或乘载具时的队员状态。另测狭门、救援、连续画面切换与 **P** 隐藏 HUD。旧 Windows EXE 不包含这些入口。
+
+
+## 5. 前线、天气、兵种配备
+
+离线 .NET 测试还检查原版西岸高度、近岸干地候选、前线原地兜圈与复活边界、不同帧率的 X 长按、3 颗地雷和 3 发烟雾弹的独立库存、信标队伍权限和连续天气。离线地形不能代替 Unity 的真实胶囊、碰撞体、镜头、动效。
+
+重新构建 Windows 后从项目根目录运行：
+
+```powershell
+& '.\Windows\67风云.exe' -s67-kits -logFile FieldKits-Wake.log
+& '.\Windows\67风云.exe' -s67-kits -strip -logFile FieldKits-Strip.log
+& '.\Windows\67风云.exe' -s67-weather-editor -strip -logFile Weather-Studio.log
+& '.\Windows\67风云.exe' -s67-pool -strip -breach -amber -logFile Strip-FrontPads.log
+& '.\Windows\67风云.exe' -s67-cables -carrier -logFile Wake-Carrier.log
+```
+
+- 两图按实际输入手测四兵种短按 / 长按 X，切换第四槽、无人设备的两种鼠标操作、E 返回，检查退出再接管不会补弹。已有自动化从游戏场景运行同一套输入处理、游玩逻辑与装置碰撞。
+- 核对城区双方每次推进后的复活点，空车不瞬移；若旧车位变成黑区，待合法泊位确认才恢复。威克岛测试所有防区的逼仄道路以及西航母两条第二段实际落地。
+- 用不同本地方案验证两地图天气互不改写，切图/撤销/重置恢复目标，不出现局内天气轮播文字。本次不验证 PICO 实机遥控。

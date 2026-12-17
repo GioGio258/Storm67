@@ -129,8 +129,8 @@ public partial class Frontline
             car.blocked=true;car.go.SetActive(false);car.respawn=1e6f;
         }
         foreach(var o in bolts)if(o.orb)Destroy(o.orb.gameObject);
-        foreach(var g in devices)if(g.go)Destroy(g.go);
-        devices.Clear();beacon=null;
+        foreach(var g in devices)RemoveFieldItem(g);
+        devices.Clear();
         foreach(var q in rings)q.Show(false);
         remote=null;bolts.Clear();feed.Clear();Physics.SyncTransforms();
         noticeEnd=meritEnd=0;

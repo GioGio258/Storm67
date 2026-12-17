@@ -8,7 +8,8 @@ public partial class Frontline
 {
     // The local loadout is persistent for each class. Every live unit has its own inventory.
     const int FirearmCount=12, Lob=12, Stim=13, Rocket=14, Torch=15, Pads=16, Satchel=17,
-              Charge=18, Probe=19, Knife=20, Frag=21, Smoke=22;
+              Charge=18, Probe=19, Knife=20, Frag=21, Smoke=22,
+              Relay=23, SmokeRound=24, Rover=25, ScoutToy=26, KitMine=27;
     // Slot indices are save-game ids. Bind each model and display name together.
     // Art/ReadKits67.py + Art/KitBlocks67.py identify the meshes. A shared sound
     // or a derived preset in Speeds does not imply a shared weapon.
@@ -29,7 +30,9 @@ public partial class Frontline
         ("Rocket","RPG-7 火箭筒","火箭筒"), ("Welder","焊枪",""),
         ("Reviver","起搏器",""), ("Bag","医疗补给包",""),
         ("Charge","C4 炸弹",""), ("Scan","探测仪",""),
-        ("Blade","Karambit 爪刀","爪刀"), ("Gren","破片手雷",""), ("Fog","烟雾弹","")
+        ("Blade","Karambit 爪刀","爪刀"), ("Gren","破片手雷",""), ("Fog","烟雾弹",""),
+        ("Scan","复活信标","信标"), ("Crag","烟雾榴弹炮","烟雾炮"),
+        ("Case","工程无人车","无人车"), ("Scan","侦察无人机","无人机"), ("Charge","地雷","")
     };
     static readonly string[] equipment=System.Array.ConvertAll(armory,i=>i.model);
     static readonly string[] marks=System.Array.ConvertAll(armory,i=>i.name);
@@ -37,18 +40,18 @@ public partial class Frontline
     static readonly int[] choices={0,1,2,3,5,6,7,8,9,10,11};
     static readonly int[] picks={0,1,2,3};
     static readonly int[,] pool={{0,6,9,2},{1,5,8,0},{2,11,8,9},{3,7,10,5}};
-    static readonly int[] slot3={Lob,Pads,Rocket,Charge},slot4={Stim,Satchel,Torch,Probe};
+    static readonly int[] slot3={Lob,Pads,Rocket,Charge},slot4={Relay,SmokeRound,Rover,ScoutToy},slotX={Stim,Satchel,Torch,Probe};
     static readonly int[] allocations={3,0,3,4};
     static readonly int[] throws={2,2,1,1};
     static string ItemLabel(int k)=>marks[k];
     static string GearShort(int k)=>k>=FirearmCount&&gearType[k].Length>0?gearType[k]:ItemLabel(k);
-    static string ClassGear(int role)=>ItemLabel(slot3[role])+"  /  "+ItemLabel(slot4[role]);
+    static string ClassGear(int role)=>GearShort(slot3[role])+" / "+GearShort(slot4[role])+" / "+GearShort(slotX[role]);
     static readonly string[] talents={"突击支援","战地救护","机械整备","侦察预警"};
     static readonly int[] capacity=new int[equipment.Length];
     static readonly float[] impact=new float[equipment.Length],delay=new float[equipment.Length],cycleTime=new float[equipment.Length];
     static readonly int[] lumen={0xFFF588,0xF5D589,0xFFC668,0xFCD5A6,0xFFEACD,0xFBE08A,0xFFE698,0xFCD581,0xFCC476,0xF5C788,0xF4C887,0xFFE08C};
-    static int ItemFor(int role,int primary,int slot)=>slot==0?primary:slot==1?4:slot==2?slot3[role]:slot==3?slot4[role]:Knife;
-    static bool Compact(int key)=>key==4||key>=Stim&&key!=Rocket;
+    static int ItemFor(int role,int primary,int slot)=>slot==0?primary:slot==1?4:slot==2?slot3[role]:slot==3?slot4[role]:slot==5&&role==2?Torch:Knife;
+    static bool Compact(int key)=>key==4||key>=Stim&&key!=Rocket&&key!=SmokeRound;
     static bool Scope(int key)=>key==3||key==7;
     static bool WaterKit(int slot)=>TraversalRules67.WaterKit(slot);
     static bool FirearmReady(Unit a)=>TraversalRules67.CanUseFirearm(a.kit,a.swimming,a.cable!=null,
@@ -91,10 +94,12 @@ public partial class Frontline
         a.rounds[0]=capacity[a.primary];a.rounds[1]=capacity[4];
         a.reserve[0]=a.rounds[0]*(a.primary==1?2:4);a.reserve[1]=a.rounds[1]*4;
         a.tools=allocations[a.role];a.tosses=throws[a.role];
+        a.fourStock=KitRules67.FourthBudget(a.role);a.fourAt=0;
         a.stimEnd=a.toolAt=0;a.showItem=-1;
         if(a==player){
             examineEnd=throwEnd=knifeEnd=0;knifeSince=-1;quickSlot=-1;
             aiding=null;HelpFraction=0;suppliedUntil=0;
+            LeaveKitView();kitHold.Cancel();
         }
     }
     void FinishCycle(Unit a){
@@ -106,7 +111,7 @@ public partial class Frontline
         a.recharge=0;
     }
     void SelectKit(Unit a,int target){
-        if(a.kit==target||target<0||target>4)return;
+        if(a.kit==target||target<0||target>5||target==5&&a.role!=2)return;
         a.kit=target;a.fireAt=Max(a.fireAt,Time.time+.204f);a.recharge=0;a.chain=0;a.bloom=a.settleAt=0;
         if(a==player){
             examineEnd=0;zoom=0;HelpFraction=0;aiding=null;

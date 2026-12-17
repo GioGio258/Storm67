@@ -9,7 +9,11 @@ public partial class Frontline
     // Deployed world objects are owned by the unit that placed them, even after switching slots.
     class FieldItem {
         public GameObject go;public Unit by;public int kind,life;
-        public float end,next,born,bonus;
+        public float end,next,born,bonus,hp,heading,look;
+        public int stock;
+        public Collider hit;
+        public Mesh mesh;
+        public bool gone;
     }
     readonly List<FieldItem> devices=new List<FieldItem>();
     float suppliedUntil,scanPing,torchSound,toolAlert;
@@ -32,7 +36,7 @@ public partial class Frontline
     bool Occluded(Vector3 a,Vector3 b){
         var ray=b-a;
         if(ray.sqrMagnitude<2.8f)return false;
-        foreach(var g in devices)if(g.kind==Smoke&&g.go){
+        foreach(var g in devices)if(g.kind==Smoke&&!g.gone&&g.go){
             var p=g.go.transform.position+Up(1.81f);
             float f=Clamp01(Vector3.Dot(p-a,ray)/Max(.001f,ray.sqrMagnitude));
             var d=a+ray*f-p;d.y*=1.83f;
@@ -62,17 +66,22 @@ public partial class Frontline
         var pos=a.Eye+.158f*direction;
         var prop=Make(equipment[kind],pos,a.yaw,null,Coat(a.team));
         prop.transform.localScale=Vector3.one*1.32f;
-        bool pack=kind==Charge;
-        bolts.Add(new Bolt{from=a,cause=new Strike(a,ItemLabel(kind)),pos=pos,v=direction*(pack?10.3f:22.3f)+Up(pack?2.16f:4.37f),
-            end=Time.time+(pack?1.64f:kind==Frag?2.36f:1.16f),amount=111,force=4.94f,r=4.63f,kind=kind,
+        bool pack=kind==Charge,bag=kind==Satchel;
+        bolts.Add(new Bolt{from=a,cause=new Strike(a,ItemLabel(kind)),pos=pos,v=direction*(bag?8.91f:pack?10.3f:22.3f)+Up(bag?2.74f:pack?2.16f:4.37f),
+            end=Time.time+(bag?1.15f:pack?1.64f:kind==Frag?2.36f:1.16f),amount=111,force=4.94f,r=4.63f,kind=kind,
             orb=prop.transform,color=kind==Smoke?0xE2E9DD:TintOf(a.team)});
         At("orb",a.Pos,.577f);
     }
     void LandObject(Bolt o,Collider hit){
-        if(o.kind!=Smoke&&o.kind!=Charge){
+        if(o.kind==Satchel){
+            if(KitFloor(o.from,o.pos,out var spot,1.83f,8.72f))InstallSupport(o.from,Satchel,spot);
+            return;
+        }
+        if(o.kind!=Smoke&&o.kind!=SmokeRound&&o.kind!=Charge){
             Wave(o.from,o.pos,o.r,o.amount,o.force,true,o.color,cause:o.cause);orbHits++;return;
         }
-        var g=new FieldItem{kind=o.kind,by=o.from,life=o.from.lives,born=Time.time,end=Time.time+(o.kind==Smoke?12:3600)};
+        bool mist=o.kind==Smoke||o.kind==SmokeRound;
+        var g=new FieldItem{kind=mist?Smoke:o.kind,by=o.from,life=o.from.lives,born=Time.time,end=Time.time+(mist?12:3600)};
         if(g.kind==Smoke){
             g.go=Node("烟幕",o.pos,null,Effect);
             var r=RenderMesh(g.go,SmokeHull(),false,Mat("Jet"));Tint(r,C(white,.87f));
@@ -99,7 +108,7 @@ public partial class Frontline
         for(int j=devices.Count-1;j>=0;j--){
             var g=devices[j];if(g.kind!=Charge||g.by!=u)continue;
             if(trigger&&g.go){Wave(u,g.go.transform.position,5.78f,172,7.54f,true,amber,cause:new Strike(u,ItemLabel(Charge)));orbHits++;}
-            if(g.go)Destroy(g.go);devices.RemoveAt(j);count++;
+            RemoveFieldItem(g);devices.RemoveAt(j);count++;
         }
         if(!trigger||u!=player)return;
         if(count==0)Advice("还未放置 C4");
@@ -127,15 +136,16 @@ public partial class Frontline
         if(u==player){blow=1.61f;useEnd=Time.time+.41f;}
         return true;
     }
-    Rig RepairTarget(Unit u){
+    Rig RepairTarget(Unit u)=>RepairTargetFrom(u,u.Pos,u.Aim,u.Eye,LookDirection,u==player);
+    Rig RepairTargetFrom(Unit u,Vector3 baseAt,Vector3 aimAt,Vector3 eye,Vector3 forward,bool local){
         Rig selected=null;float best=1e6f;
         foreach(var r in fleet){
-            if(r.blocked||!r.hull.enabled||r.hp<=0||!r.go.activeInHierarchy||(r.team==u.team?r.hp>=r.max-.001f:u!=player))continue;
-            var near=r.hull.ClosestPoint(u.Aim);
-            float dist=(near-u.Aim).sqrMagnitude;
-            if(dist>15.45f||!FreeLine(u.Eye,near))continue;
-            if(u==player){
-                float facing=Vector3.Dot(Flat(near-u.Pos).normalized,Flat(LookDirection).normalized);
+            if(r.blocked||!r.hull.enabled||r.hp<=0||!r.go.activeInHierarchy||(r.team==u.team?r.hp>=r.max-.001f:!local))continue;
+            var near=r.hull.ClosestPoint(aimAt);
+            float dist=(near-aimAt).sqrMagnitude;
+            if(dist>15.45f||!FreeLine(eye,near))continue;
+            if(local){
+                float facing=Vector3.Dot(Flat(near-baseAt).normalized,Flat(forward).normalized);
                 if(facing<.092f&&dist>2)continue;
                 if(r.team!=u.team&&facing<.42f&&dist>.41f)continue;
                 dist+=4*(1-facing);
@@ -146,16 +156,19 @@ public partial class Frontline
         return selected;
     }
     void Weld(Unit a,float dt){
-        if(a.ride!=null)return;
-        var r=RepairTarget(a);
+        if(a.ride==null)WeldFrom(a,a.Pos,a.Eye,a==player?LookDirection:Y(a.yaw)*Vector3.forward,dt,false);
+    }
+    void WeldFrom(Unit a,Vector3 baseAt,Vector3 eye,Vector3 forward,float dt,bool toy){
+        bool local=a==player;
+        var r=RepairTargetFrom(a,baseAt,toy?eye:a.Aim,eye,forward,local);
         if(r==null){
-            var damaged=ForRepair(a,a==player);
+            var damaged=ForRepairAt(a,baseAt,Flat(forward).normalized,local);
             if(damaged!=null&&Time.time>=a.gadgetAt)RepairWay(a,damaged);
-            else if(a==player)Advice(damaged!=null?"修桥装置冷却中":"靠近载具并对准车身");
+            else if(local)Advice(damaged!=null?"修桥装置冷却中":"靠近载具并对准车身");
             return;
         }
         bool repair=r.team==a.team;
-        Vector3 q=r.hull.ClosestPoint(a.Eye);
+        Vector3 q=r.hull.ClosestPoint(eye);
         if(repair){
             r.hp=MoveTowards(r.hp,r.max,dt*r.max*.18f);
             if(r.hp>=r.max-.1f){r.hp=r.max;if(r.worn)RestorePanels(r);}
@@ -163,10 +176,10 @@ public partial class Frontline
             if(Time.time<torchSound)return;
             a.invulnerable=0;Dent(r,a,r.max*.027f,q,true,new Strike(a,ItemLabel(Torch)));
         }
-        if(Time.time<torchSound&&a==player)return;
-        Beam(a.Eye-Up(.21f)+Y(a.yaw)*V(.216f,0,.406f),q,repair?0x93FFCC:coral,.03f,.084f);
+        if(Time.time<torchSound&&local)return;
+        Beam(eye-Up(.21f)+forward*.406f,q,repair?0x93FFCC:coral,.03f,.084f);
         Burst(q,C(0xFFC161),8,2.4f,.02f,.054f);At("snap",q,.32f);
-        if(a==player){
+        if(local){
             torchSound=Time.time+.151f;useEnd=Time.time+.21f;
             contact=(repair?"修理中   ":"破坏中   ")+CeilToInt(r.hp*100/r.max)+"%";contactUntil=Time.time+.33f;
             if(repair&&r.hp==r.max)Merit(37,"载具修复");
@@ -174,57 +187,59 @@ public partial class Frontline
     }
     bool DropSupport(Unit u,int type){
         var dir=Y(u.yaw)*Vector3.forward;
-        Vector3 p=u.Pos;
-        bool found=false;
-        for(int j=0;j<4;j++){
-            var target=p+dir*(type==Probe?.99f-j*.261f:2.78f-j*.717f);
-            if(!FreeLine(u.Eye,target+Up(.816f))||!TraceGround(target,out var ground,1.314f,2.33f))continue;
-            var pt=ground.point;
-            if(ground.normal.y<.56f||Abs(pt.y-p.y)>1.41f||Wet(pt))continue;
-            p=pt;found=true;break;
+        var here=u.Pos;
+        // Probe sits where the scout stands. The other callers (NPC medics)
+        // may pick a nearby flat spot when the exact tile isn't available.
+        for(int j=0;j<(type==Probe?1:4);j++){
+            var target=type==Probe?here:here+dir*(2.78f-j*.717f);
+            if(!KitFloor(u,target,out var pt)||Abs(pt.y-here.y)>1.41f||!FreeLine(u.Eye,pt+Up(.76f)))continue;
+            InstallSupport(u,type,pt);return true;
         }
-        if(!found){if(u==player)Advice("前方没有可放置的地面");return false;}
-        for(int j=devices.Count-1;j>=0;j--)if(devices[j].kind==type&&devices[j].by==u){
-            Destroy(devices[j].go);devices.RemoveAt(j);
-        }
+        if(u==player)Advice("没有可放置的干地");
+        return false;
+    }
+    void InstallSupport(Unit u,int type,Vector3 p){
+        var old=FindOwnDevice(u,type);
+        if(old!=null)RemoveFieldItem(old);
         var obj=Make(equipment[type],p+Up(type==Probe?.342f:.393f),u.yaw,null,Coat(u.team));
         obj.transform.localScale=Vector3.one*(type==Probe?1.58f:1.44f);
-        var g=new FieldItem{by=u,kind=type,go=obj,born=Time.time,end=Time.time+(type==Probe?45:24)};
+        var g=new FieldItem{by=u,kind=type,go=obj,born=Time.time,end=Time.time+(type==Probe?45:24),life=u.lives};
+        if(type==Probe)TrackKit(g,Up(.035f),V(.39f,.53f,.39f),KitRules67.DetectorHealth);
         devices.Add(g);
-        if(type==Probe&&u==player){
-            beacon=obj;beaconEnd=g.end;
-            Notify(ItemLabel(Probe)+"  52 m",1.24f);
-        }
-        if(type==Satchel&&u==player)Notify(ItemLabel(Satchel),1.24f);
-        return true;
+        if(u==player)Notify(type==Probe?ItemLabel(Probe)+"  52 m":ItemLabel(Satchel),1.24f);
     }
-    void Talent(Unit u){
-        if(!u.Live||u.swimming||u.glide||u.ride!=null)return;
+    bool Talent(Unit u){
+        if(!KitUser(u))return false;
         bool local=u==player;
-        if(u.role==2){Weld(u,local?Time.deltaTime:.837f);if(!local)u.gadgetAt=Time.time+4.5f;return;}
-        if(Time.time<u.gadgetAt){if(local)Advice("装备恢复中");return;}
+        if(u.role==2){Weld(u,local?Time.deltaTime:.837f);if(!local)u.gadgetAt=Time.time+4.5f;return true;}
+        if(Time.time<u.gadgetAt){if(local)Advice("装备恢复中");return false;}
         if(u.role==0){
             u.hp=Min(100,u.hp+47);u.healing=Time.time+1.28f;u.stimEnd=Time.time+8;u.gadgetAt=Time.time+22;
             Burst(u.Pos+Up(.783f),C(0xA3FFD6),13,2.53f,.016f,.054f);
-            if(local)Notify("生命恢复    /    加速 8 秒",1.45f);
+            if(local){throwItem=Stim;throwEnd=Time.time+.44f;SetGloves();Notify("生命恢复    /    加速 8 秒",1.45f);}
+        }else if(u.role==1&&local){
+            Toss(u,Satchel,LookDirection);throwItem=Satchel;throwEnd=Time.time+.44f;SetGloves();
+            u.gadgetAt=Time.time+19;
         }else{
-            if(!DropSupport(u,u.role==1?Satchel:Probe)){if(!local)u.gadgetAt=Time.time+2;return;}
+            if(!DropSupport(u,u.role==1?Satchel:Probe)){if(!local)u.gadgetAt=Time.time+2;return false;}
             u.gadgetAt=Time.time+(u.role==1?19:31);
         }
         At("help",u.Pos,.735f);
-        if(local){useEnd=Time.time+.57f;u.fireAt=Time.time+.354f;}
+        if(local){useEnd=Time.time+.57f;u.fireAt=Time.time+.46f;}
         else u.gadgetAt+=Random.Range(3f,9f);
+        return true;
     }
 
     void SupportFrame(float dt){
-        if(beacon&&Time.time>=beaconEnd)beacon=null;
+        if(kitView!=null&&(!InKitView||!KitUser(player)))LeaveKitView();
         for(int i=devices.Count-1;i>=0;i--){
             var g=devices[i];var who=g.by;
-            if(!g.go||g.kind==Charge&&(who.lives!=g.life||!g.go.activeInHierarchy)||Time.time>=g.end){
-                if(g.go)Destroy(g.go);
-                devices.RemoveAt(i);continue;
+            if(g.gone||!g.go||g.kind==Charge&&(who.lives!=g.life||!g.go.activeInHierarchy)||
+                (g.kind==Rover||g.kind==ScoutToy)&&who.lives!=g.life||Time.time>=g.end){
+                RemoveFieldItem(g);devices.RemoveAt(i);continue;
             }
-            if(g.kind==Charge)continue;
+            if(g.kind==KitMine){VehicleMineTest(g);continue;}
+            if(g.kind==Charge||g.kind==Rover||g.kind==ScoutToy||g.kind==Relay)continue;
             var pos=g.go.transform.position;
             if(g.kind==Smoke){
                 g.go.transform.localScale=Vector3.one*Max(.005f,SmokeRadius(g)/5.86f);
@@ -271,12 +286,15 @@ public partial class Frontline
     void SupplyMarkers(){
         if(Seat!=null)return;
         foreach(var g in devices){
-            if(!g.go||g.kind==Smoke||g.by.team!=side||g.kind==Charge&&g.by!=player)continue;
+            if(g.gone||!g.go||g.kind==Smoke||g.by.team!=side||
+                (g.kind==Charge||g.kind==KitMine||g.kind==Rover||g.kind==ScoutToy)&&g.by!=player||
+                g.kind==Relay&&g.by.squad!=player.squad)continue;
             var p=g.go.transform.position+Up(.572f);
             float d=Distance(Focus,p);
             if(d>(g.kind==Charge?54:31)||d<2||!ScreenOf(p,out var v))continue;
             if(v.x<50||v.x>W-50||v.y<95||v.y>H-164||(v-new Vector2(px,py)).sqrMagnitude<64*64)continue;
-            string tag=g.kind==Probe?"探测":g.kind==Charge?"C4":"补给";
+            string tag=g.kind==Probe?"探测":g.kind==Charge?"C4":g.kind==Relay?"信标":
+                g.kind==Rover?"无人车":g.kind==ScoutToy?"无人机":g.kind==KitMine?"地雷":"补给";
             Box(v.x-40,v.y-11,80,22,ink,.813f);
             Bold(tag+" "+RoundToInt(d)+"m",v.x,v.y,13,g.kind==Charge?gold:teal,1);
         }

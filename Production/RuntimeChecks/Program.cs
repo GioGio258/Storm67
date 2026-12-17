@@ -300,6 +300,7 @@ static partial class Program
         SquadControl();
         CrowdNeighbors();
         FrontRecovery();
+        KitAndWeather();
         WestShore(Path.Combine(folder,"Wake.v67"));
         AudioDesign(args.Length>1?args[1]:Path.Combine("Assets","Resources","Tide","Foley67.bytes"));
         CorruptInput();
