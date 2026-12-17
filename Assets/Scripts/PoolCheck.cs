@@ -1,0 +1,97 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Clay;
+
+public partial class Frontline
+{
+    void CheckBases(){
+        for(int t=0;t<2;t++){
+            var home=HQ(t);
+            Check(GroundZone(t,home)&&Land(home),"playable HQ "+t+" stage="+stage+" pos="+home);
+            if(Assault){
+                Check(!GroundZone(t,HQ(1-t)),"enemy HQ excluded "+t);
+                for(int i=FirstActive;i<=FirstActive+1;i++){
+                    Check(GroundZone(t,SiteAt(i))&&GroundZone(t,Entry(i,t)),"current objective and approach "+i+" team "+t);
+                }
+                int locked=0;
+                foreach(var site in sites)if(site.id/2!=stage&&!GroundZone(t,site.pos))locked++;
+                Check(locked>=SiteCount-3,"distant sectors excluded "+locked);
+            }
+            foreach(var r in fleet)if(r.team==t){
+                if(r.Air){
+                    Check(Distance(r.pad,InitialHQ(t))<AirServiceRadius,"stationary airfield "+r.id);
+                    Check(InPlay(t,HQ(1-t),r)&&InPlay(t,XZ(-499,456),r),"aircraft full range "+r.id);
+                }else if(r.Land){
+                    Check(GroundZone(t,r.pad)&&Distance(r.pad,home)<BaseRadius&&Land(r.pad),"vehicle inside own HQ "+r.id+" "+r.pad);
+                    bool clear=true;
+                    foreach(var other in fleet)if(other!=r&&other.team==t&&(other.Land||other.Rotor&&other.reserved)&&Distance(other.pad,r.pad)<6.71f)clear=false;
+                    Check(clear,"separate parking "+r.id);
+                }else Check(InPlay(t,r.pad,r)&&Sailable(r.pad)&&(t==0?r.pad.z>255:r.pad.z< -70),"outer shore berth "+r.id);
+            }
+        }
+    }
+    IEnumerator PoolTrial(){
+        Time.captureDeltaTime=1f/25;
+        EnterRound(true);player.invulnerable=Time.time+80;
+        CheckBases();
+        int prepared=actors.FindAll(u=>u.standby!=null&&u.Live).Count;
+        Check(prepared>=(arena==0?6:8)&&actors.TrueForAll(u=>u.standby==null||
+            !u.standby.reserved&&u.standby.team==u.team&&(u.standby.Land?GroundZone(u.team,u.Pos):!u.Live&&u.lives==0)),
+            "drivers near public parking "+prepared);
+        Check(actors.FindAll(u=>u.standby!=null&&!u.standby.Land).Count==(arena==0?6:4),"air and sea crew awaiting deployment");
+        yield return new WaitForSeconds(9.3f);
+        Check(botBoardings==0&&fleet.TrueForAll(r=>r.Empty),"players have the first ten seconds");
+        Rig claimed=null;
+        if(Command("-claim")){
+            claimed=fleet.Find(r=>r.team==side&&!r.reserved&&(arena==0?r.Boat:r.Land));
+            Check(claimed!=null&&Board(player,claimed),"player takes public slot before timer");
+        }
+        yield return new WaitForSeconds(1.79f);
+        if(claimed!=null)Check(Seat==claimed&&claimed.driver==player&&player.Live,
+            "crew never takes the player's public vehicle");
+        for(int t=0;t<2;t++){
+            int driving=fleet.FindAll(r=>r.team==t&&!r.reserved&&r.driver!=null).Count;
+            int publicCount=fleet.FindAll(r=>r.team==t&&!r.reserved).Count;
+            Check(driving>=publicCount-1,"AI dispatch "+t+" drivers="+driving+"/"+publicCount);
+            Check(fleet.TrueForAll(r=>r.team!=t||r.reserved||r.Land||r.driver!=null),"pilot assigned "+t);
+            Check(fleet.TrueForAll(r=>r.team!=t||!r.reserved||r.Empty),"reserve left to deployment "+t);
+            for(int j=0;j<vehicles.Length;j++){
+                var one=fleet.Find(r=>r.team==t&&r.type==j&&r.reserved);
+                Check(Available(j,t)==one&&one!=null,"ready on deployment "+t+" type="+j+" v="+one.Speed+" blocked="+one.blocked+" d="+Distance(one.pos,one.pad));
+            }
+        }
+        var car=fleet.Find(r=>r.team==side&&!r.reserved&&r.Land&&r.driver!=null&&r.driver!=player);
+        freezeAI=true;
+        if(car!=null){
+            var who=car.driver;Leave(who,true);
+            LocateTestRig(car,car.pad,car.homeYaw);
+            car.crewReady=Time.time+CrewDelay;
+            Check(!WaitingForCrew(car),"new vacancy protected");
+            car.crewReady=Time.time-.03f;
+            Check(SendDriver(who,car),"AI redeploys into a refreshed vehicle");
+        }
+        if(Assault){
+            foreach(var u in actors)if(u!=player)Retire(u);
+            foreach(var r in fleet)if(!r.reserved){r.blocked=true;r.go.SetActive(false);r.respawn=1e6f;}
+            for(int n=1;n<SectorTotal;n++){
+                var before=HQ(0);var rear=HQ(1);
+                for(int j=FirstActive;j<FirstActive+2;j++){sites[j].closed=true;sites[j].owner=0;}
+                NextStage();
+                Check(stage==n&&Distance(HQ(0),before)>24&&Distance(HQ(1),rear)>24,"both HQs move with phase "+n);
+                CheckBases();
+                yield return new WaitForSeconds(.37f);
+                Teleport(player,Landing(HQ(side),side,1,4));
+                yield return null;
+                Check(away==0,"current HQ legal");
+            }
+            Teleport(player,Landing(HQ(1-side),1-side,1,4));yield return new WaitForSeconds(1.8f);
+            Check(away>=1.5f&&away<3,"enemy base starts ten second timeout");
+            yield return Snap(SectorKey+"Restricted");
+            yield return new WaitForSeconds(8.66f);
+            Check(page==Page.Deploy&&!player.Live,"ten seconds force a redeployment");
+        }
+        Debug.Log($"S67_POOL {Location} stage={stage} crew={botBoardings} botRecalls={botRecalls}");
+    }
+}

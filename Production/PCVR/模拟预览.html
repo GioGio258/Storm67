@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="player-sha256" content="BUILD_SHA256">
+<title>67风云　/　PC VR 双眼模拟</title>
+<style>
+:root{--ink:#07141a;--bg:#08161d;--dim:#a8bec5;--snow:#f2f4eb;--sea:#60efd2;--gold:#ffd34a;--rule:#294049;--block:#132831;--mono:"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif;background:var(--bg);color:var(--snow)}
+a,button{color:inherit;font:inherit;text-decoration:none;background:none;cursor:pointer;border:0;padding:0}
+button,a{touch-action:manipulation}
+button:hover,a:hover{color:var(--sea)}
+:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+h1,h2,p{margin:0}
+strong{font-weight:700}
+.shell{width:min(1770px,94%);margin:auto}
+header{border-bottom:1px solid var(--rule);background:#091921}
+header .shell,.tools,.row,.controls,.heading,.sub,.keyline,.brand,.chooser{display:flex;align-items:center}
+header .shell{height:70px;justify-content:space-between;gap:18px}
+.brand{gap:16px}
+.logo{line-height:1;font-size:26px;font-weight:900;letter-spacing:-.9px;transform:skew(-10deg);white-space:nowrap}
+.logo b{font:italic 950 34px/.95 Arial,sans-serif;letter-spacing:-3px;color:var(--gold);margin-right:8px}
+.brand:after{height:26px;width:1px;background:var(--rule);content:"";order:1}
+.brand>span{font:700 13px var(--mono);letter-spacing:2px;color:#c1d5da;order:2}
+header h1{font-size:16px;font-weight:600;letter-spacing:1px;margin-right:auto}
+.tools{gap:26px;color:var(--dim);font-size:14px}
+.tools a{display:flex;align-items:center;gap:7px;white-space:nowrap}
+svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+main{padding-top:clamp(14px,2.2vh,30px)}
+.row,.sub,.keyline{justify-content:space-between;gap:18px}
+.heading{gap:20px}
+.heading h2{font-size:clamp(20px,1.55vw,28px);line-height:1.26;font-weight:800;white-space:nowrap}
+.index{font:600 15px var(--mono);color:var(--sea)}
+.index span{color:#72929f;font-size:13px;letter-spacing:1px}
+#level{color:var(--dim);font-size:14px}
+.chooser{gap:6px;padding:4px;background:#061218;border:1px solid var(--rule)}
+.chooser button{padding:8px 20px;font-size:15px;font-weight:700;color:var(--dim)}
+.chooser button[aria-pressed="true"]{color:var(--ink);background:var(--gold)}
+.chooser button:hover:not([aria-pressed="true"]){background:var(--block);color:white}
+.stage{height:clamp(382px,min(61vh,48vw),962px);position:relative;margin:16px 0 14px;background:linear-gradient(#172e3866 1px,transparent 1px),linear-gradient(90deg,#172e3866 1px,transparent 1px),#030c11;background-size:44px 44px;overflow:hidden;display:grid;place-items:center;border:1px solid var(--rule);isolation:isolate}
+#view{position:absolute;inset:0;display:grid;place-items:center;container-type:size}
+#still{position:relative;overflow:hidden;width:min(100cqw,calc(100cqh * var(--ratio)));height:auto;aspect-ratio:var(--ratio);background:#061119}
+#photo{width:100%;height:100%;display:block;max-width:none;user-select:none}
+#still[data-eye="left"] img,#still[data-eye="right"] img{width:200%}
+#still[data-eye="right"] img{transform:translateX(-50%)}
+#still[data-eye="both"]:after{content:"";position:absolute;left:50%;top:0;height:100%;width:2px;transform:translateX(-1px);background:#071117}
+.nav,.expand{width:44px;height:50px;position:absolute;display:grid;place-items:center;background:#09181eda;outline:1px solid #c3ebf139;color:white}
+.nav:hover,.expand:hover{background:var(--sea);color:var(--ink)}
+.nav svg{width:26px;height:26px}
+#prev{left:16px}#next{right:16px}
+.expand{right:16px;bottom:16px;height:40px;width:40px}
+#mode{position:absolute;left:16px;top:16px;font:bold 12px/1 var(--mono);letter-spacing:1px;background:#031216db;padding:10px 13px;color:var(--snow);border-left:3px solid var(--sea)}
+.stage[data-solo="true"]{background:radial-gradient(ellipse at center,#1a384255,transparent 60%),#040d13}
+@media(min-width:831px) and (max-width:990px){#list .label i{display:none!important}#list .label{justify-content:center}}
+@media(max-width:359px){.shell{width:96%}.tools{display:none!important}#list .label{font-size:11px!important}.controls button{padding-inline:8px!important}}
+.stage:fullscreen{height:100vh;width:100vw;margin:0;border:0}
+.stage:fullscreen #mode,.stage:fullscreen button{opacity:.15}
+.stage:fullscreen:hover #mode,.stage:fullscreen:hover button{opacity:1}
+.controls{gap:6px;white-space:nowrap}
+.controls button{font-size:14px;padding:8px 17px;background:#19333e;color:#d0e1e5}
+.controls button[aria-pressed="true"]{color:#031817;background:var(--sea);font-weight:700}
+.controls button:not([aria-pressed="true"]):hover{background:#285260;color:white}
+[hidden]{display:none!important}
+.sub{min-height:38px;margin-bottom:18px}
+#copy{color:#ccdde1;font-size:15px;line-height:1.7}
+#copy b{color:var(--sea)}
+#imageLink{font-size:14px;display:inline-flex;align-items:center;gap:7px;color:#b3cbd2;white-space:nowrap;margin-left:12px}
+#imageLink:hover{color:var(--sea)}
+#list{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+#list button{text-align:left;min-width:0;background:#112730;color:#d1e0e3;border:1px solid #263e48;position:relative}
+#list button:hover{border-color:var(--sea);color:white}
+#list img{display:block;width:100%;height:clamp(50px,min(8.2vh,6.1vw),108px);object-fit:cover;opacity:.69}
+#list button[aria-pressed="true"]{border-color:var(--sea);background:var(--sea);color:var(--ink)}
+#list button:is(:hover,[aria-pressed="true"]) img{opacity:1}
+#list .label{display:flex;gap:10px;align-items:center;padding:9px 12px;font-weight:700;white-space:nowrap;font-size:14px}
+#list .label i{font:12px var(--mono);opacity:.7}
+.keyline{font-size:13px;color:#8fabb6;padding:15px 0 20px}
+.keyline small{font-size:12px}
+.keyline kbd{font:13px var(--mono);color:var(--snow);margin:0 3px}
+#error{padding:18px;background:#411d1e;color:#fff}
+@media(max-width:1100px){.tools{gap:14px}.tools a{font-size:13px}#list .label{padding:8px;font-size:13px;gap:5px}#list{gap:6px}.brand>span{font-size:12px;letter-spacing:1px}.sub{align-items:flex-start;flex-wrap:wrap;gap:10px}.controls{margin-left:auto}.nav{width:34px;height:40px}.stage{height:47vw;min-height:320px}#prev{left:8px}#next{right:8px}.keyline small{display:none}}
+@media(max-width:830px){.shell{width:94%}header .shell{gap:12px;height:58px}.brand>span,.brand:after{display:none}.logo{font-size:20px}.logo b{font-size:27px}.heading{gap:10px}.tools a:first-child{display:none}.chooser button{padding:7px 12px;font-size:14px}.row{flex-wrap:wrap;gap:12px}#level{font-size:13px}.index{font-size:14px}#list{grid-template-columns:repeat(4,minmax(0,1fr))}#list img{height:10vw}.keyline{font-size:12px}.nav{top:50%;transform:translateY(-50%)}}
+@media(max-width:560px){.stage{height:61vw;min-height:192px;margin:12px 0}.nav{width:26px;height:34px}.expand{width:30px;height:30px;right:7px;bottom:7px}#mode{font-size:10px;top:7px;left:7px;padding:6px}header h1{font-size:14px;letter-spacing:0}.tools a svg{display:none}.tools a{font-size:12px}.row .chooser{width:100%}.chooser button{flex:1}#copy{font-size:14px}.controls{width:100%;gap:5px;margin:2px 0 0}.controls button{padding:8px 12px;font-size:13px}#imageLink{font-size:12px;margin-left:auto}#list .label{font-size:12px;text-align:center;justify-content:center;padding:8px 0}#list .label i{display:none}#list img{height:13vw}.stage[data-solo="true"]{height:90vw}.tools a{color:var(--sea)}}
+</style>
+</head>
+<body>
+<header><div class="shell">
+<div class="brand"><div class="logo"><b>67</b>风云</div><span>PC VR</span></div><h1>双眼模拟预览</h1>
+<nav class="tools" aria-label="资料">
+<a href="画面/PcGate.png" target="_blank" rel="noopener">启动方式<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="M12 17v4M7 21h10"/></svg></a>
+<a href="串流说明.txt" target="_blank" rel="noopener">串流说明<svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+</nav></div></header>
+<main class="shell">
+<div class="row">
+<div class="heading"><div class="index"><b id="pos">01</b><span> / 08</span></div><h2 id="subject"></h2><span id="level"></span></div>
+<div class="chooser" role="group" aria-label="地图"><button id="wake">威克岛</button><button id="strip">拉斯维加斯大道</button></div>
+</div>
+<section class="stage" id="stage" aria-label="模拟画面">
+<div id="view"><div id="still" data-eye="both" style="--ratio:2"><img id="photo" alt="" draggable="false"></div></div>
+<div id="mode"></div>
+<button class="nav" id="prev" title="上一张（←）" aria-label="上一张"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+<button class="nav" id="next" title="下一张（→）" aria-label="下一张"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+<button class="expand" id="expand" title="全屏（F）" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</section>
+<div id="error" role="alert" hidden>无法载入画面，请把“画面”文件夹与本页放在一起。</div>
+<div class="sub">
+<p id="copy" aria-live="polite"></p>
+<div class="controls" role="group" aria-label="视图"><button data-eye="both">双眼</button><button data-eye="left">左眼</button><button data-eye="right">右眼</button>
+<a id="imageLink" target="_blank" rel="noopener">查看原图<svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
+</div>
+<nav id="list" aria-label="模拟情景"></nav>
+<footer class="keyline"><span>使用 Windows 电脑与模拟手柄渲染。实体 PICO 的画面及串流延迟尚未实测。</span><small><kbd>← →</kbd> 切换画面　<kbd>M</kbd> 换图　<kbd>1 2 3</kbd> 选择视图　<kbd>F</kbd> 全屏</small></footer>
+</main>
+<script>
+'use strict';
+const scenes=[
+ ['OpenEyes','步兵视角','通过 OpenXR 模拟头部和手柄。切换左右眼，观察近处武器和远处建筑的视差。',true],
+ ['Seat','载具驾驶舱','头部与载具可以独立转向。键鼠模拟时按住 Alt 环视，F8 切换双眼。',true],
+ ['Scope','开镜瞄准','按住左扳机进入稳定瞄具画面，松开后回到双眼视角。'],
+ ['Last','击杀回放','镜头在约一秒内转向击杀者。红色轮廓可穿过掩体，右下角显示实际伤害。'],
+ ['Keys','组合操作','按住左握把查看武器、装备和战术操作。先松开握把也不会把标记变成射击。'],
+ ['Deploy','部署地图','右手柄指向出生位置、兵种或可用载具。按 A 部署，按 X 切换可用的空降方式。'],
+ ['OpenLobby','主菜单','电脑按 F6 进入模拟。使用头显时，右扳机点选，右握把切换地图，Y 查看指南。',true],
+ ['Guide','手柄指南','按 B 返回。面向正前方，同时按住两个摇杆约一秒可重新居中。']
+];
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0');
+const maps=['Wake','Strip'], labels=['威克岛','拉斯维加斯大道'];
+const eyeButtons=Array.from(document.querySelectorAll('button[data-eye]'));
+let arena=0,selected=0,eye='both';
+const src=n=>'画面/'+maps[arena]+(scenes[n][0].startsWith('Open')?'':'Pico')+scenes[n][0]+'.png';
+function active(el,on){el.setAttribute('aria-pressed',String(on))}
+function show(){
+ const [key,name,desc,pair]=scenes[selected];
+ const single=pair&&eye!=='both';
+ $('stage').dataset.solo=String(!!single);
+ $('subject').textContent=name;
+ $('pos').textContent=pad(selected+1);
+ $('level').textContent=arena?'逐区突破':'全域征服';
+ $('copy').textContent=desc;
+ $('mode').textContent=pair?(single?(eye==='left'?'L   /   左眼':'R   /   右眼'):'L  +  R    /    64 mm'):(key==='Keys'?'HUD    /    操作提示':'PANEL    /    稳定屏幕');
+ $('still').dataset.eye=pair?eye:'panel';
+ const ratio=key.startsWith('Open')?1210/1344:1;
+ $('still').style.setProperty('--ratio',pair?(single?ratio:ratio*2):(16/9));
+ $('photo').alt=labels[arena]+' · '+name+' PC VR 模拟截图';
+ if($('photo').getAttribute('src')!==src(selected))$('photo').src=src(selected);
+ $('imageLink').href=src(selected);
+ active($('wake'),!arena);active($('strip'),arena===1);
+ eyeButtons.forEach(b=>{b.hidden=!pair;active(b,b.dataset.eye===eye)});
+ Array.from($('list').children).forEach((b,n)=>{
+    active(b,n===selected);
+    if(b.firstChild.getAttribute('src')!==src(n))b.firstChild.src=src(n);
+ });
+}
+$('photo').onerror=()=>{$('error').hidden=false};
+$('photo').onload=()=>{
+ const photo=$('photo'),single=scenes[selected][3]&&eye!=='both';
+ $('still').style.setProperty('--ratio',photo.naturalWidth/photo.naturalHeight/(single?2:1));
+ $('error').hidden=true
+};
+scenes.forEach((item,n)=>{
+ const b=document.createElement('button');
+ b.innerHTML='<img alt="" draggable="false"><span class="label"><i>'+pad(n+1)+'</i>'+item[1]+'</span>';
+ b.onclick=()=>{selected=n;show()};
+ $('list').appendChild(b);
+});
+eyeButtons.forEach(b=>b.onclick=()=>{eye=b.dataset.eye;show()});
+function move(n){selected=(selected+n+scenes.length)%scenes.length;show()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('wake').onclick=()=>{arena=0;show()};$('strip').onclick=()=>{arena=1;show()};
+$('expand').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await $('stage').requestFullscreen()}
+ catch(e){$('imageLink').click()}
+};
+document.addEventListener('fullscreenchange',()=>{$('expand').setAttribute('aria-label',document.fullscreenElement?'退出全屏':'全屏')});
+document.addEventListener('keydown',ev=>{
+ if(ev.altKey||ev.ctrlKey||ev.metaKey)return;
+ const k=ev.key.toLowerCase();
+ if(k==='arrowleft'||k==='arrowright'){ev.preventDefault();move(k==='arrowleft'?-1:1)}
+ else if(k==='f')$('expand').click();
+ else if(k==='m'){arena=1-arena;show()}
+ else if(['1','2','3'].includes(k)&&scenes[selected][3])eyeButtons[Number(k)-1].click();
+});
+let point;
+$('view').addEventListener('touchstart',e=>{point=e.touches[0]},{passive:true});
+$('view').addEventListener('touchend',e=>{
+ if(!point)return;
+ const q=e.changedTouches[0],d=q.clientX-point.clientX;
+ if(Math.abs(d)>60&&Math.abs(d)>1.65*Math.abs(q.clientY-point.clientY))move(d>0?-1:1);
+ point=null;
+},{passive:true});
+show();
+</script>
+</body>
+</html>

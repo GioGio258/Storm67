@@ -1,0 +1,114 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Clay;
+
+public partial class Frontline
+{
+    // The survey can hand the actual world to one controller. A new scene is
+    // loaded before returning to normal play so damage never leaks into a match.
+    bool walking;
+    int walkIndex;
+    string walkLabel;
+    int WalkCount=>cables.Count+SiteCount+vehicles.Length;
+    void EnterWalk(){
+        if(playing||transition)return;
+        HideExhibit();cleanView=false;
+        walking=playing=true;
+        exhibition.SetActive(false);
+        ConfigureSites();
+        foreach(var s in sites)s.closed=false;
+        ApplyClimate();
+        BuildRoster();
+        elapsed=0;initialTickets=1;order=-1;winner=-1;
+        Physics.SyncTransforms();
+        WalkJump(cables.Count>0?0:SiteCount);
+    }
+    void WalkJump(int destination){
+        if(!walking||transition)return;
+        walkIndex=(destination+WalkCount)%WalkCount;
+        cableLayer=false;waypoint=null;
+        if(Seat!=null)Leave(player,true);
+        // The last stop is a moving aircraft. Retrying it must return to the
+        // airborne entry instead of placing the pilot back beyond the boundary.
+        if(walkIndex==WalkCount-1){
+            var wing=fleet.Find(r=>r.Wing&&r.team==side&&r.reserved);
+            if(wing!=null&&wing.Empty&&!wing.Parked){
+                wing.go.SetActive(false);wing.blocked=true;RestoreRig(wing);
+            }
+        }
+        StopCable(player);
+        autoView=false;cockpit=false;
+        int n=walkIndex-cables.Count;
+        away=edgeNotice=0;
+        var point=HQ(side);var toward=SiteAt(0);
+        Rig vehicle=null;
+        if(n<0){
+            var c=cables[walkIndex];
+            walkLabel=c.label+"    /    "+(c.crossing?"楼间滑索":"升降缆绳");
+            point=c.a+Up(.031f);
+            if(!c.crossing&&SafeSpot(c.a-c.look*1.41f,out var offset)&&
+                    CableNear(offset,out bool atTop)==c&&!atTop)point=offset;
+            toward=point+c.look*4;
+        }else if(n<SiteCount){
+            var s=sites[n];walkLabel=Letter(n)+"   "+s.name;
+            point=Landing(s.pos,side,5.25f,11.02f,false);
+            toward=s.pos;
+        }else{
+            int type=n-SiteCount;
+            vehicle=Available(type,side);
+            if(vehicle==null)vehicle=fleet.Find(r=>r.type==type&&r.team==side&&r.Empty&&!r.blocked);
+            walkLabel=vehicle!=null?vehicles[type]+"    /    驾驶体验":"总部    /    等待载具整备";
+            point=Landing(HQ(side),side,1.56f,9.23f,false);
+        }
+        PutPlayer(point,toward);
+        if(vehicle!=null)Board(player,vehicle);
+        else if(n<0)pitch=cables[walkIndex].crossing?6:-4;
+        noticeEnd=meritEnd=0;
+        equipTime-=.66f;nearbyCable=null;
+        if(n<0)nearbyCable=CableNear(player.Pos,out nearbyTop);
+        player.invulnerable=Time.time+.31f;
+        Physics.SyncTransforms();
+        ViewFrame(.048f);
+    }
+    void WalkRole(int shift){
+        if(!walking||Seat!=null||player.cable!=null)return;
+        selected=(selected+4+shift)%4;
+        var point=player.Pos;var direction=Y(yaw)*Vector3.forward;float look=pitch;
+        if(player.swimming||player.glide||!SafeSpot(point,out _,.315f,false))WalkJump(walkIndex);
+        else{PutPlayer(point,point+direction);pitch=look;}
+        Notify(roles[selected]+"兵",1.53f);
+    }
+    void WalkKeys(){
+        if(Key(KeyCode.LeftArrow))WalkJump(walkIndex-1);
+        else if(Key(KeyCode.RightArrow))WalkJump(walkIndex+1);
+        else if(Key(KeyCode.Backspace))WalkJump(walkIndex);
+        else if(Key(KeyCode.UpArrow))WalkRole(1);
+        else if(Key(KeyCode.DownArrow))WalkRole(-1);
+    }
+    void WalkHeader(){
+        Gradient(0,0,W,136,ink,.88f,0,true);
+        Box(30,26,4,43,teal);
+        Bold("自由试走    /    "+Location,46,36,16,teal);
+        Bold(walkLabel,46,63,20);
+        Box(px-192,24,384,43,ink,.808f);
+        Bold("←    上一处",px-172,45,15);
+        Bold((walkIndex+1).ToString("00")+"    /    "+WalkCount.ToString("00"),px,45,19,gold,1);
+        Bold("下一处    →",px+172,45,15,paper,2);
+        Bold(vr?"左握 + 右杆左右   切换位置":"退格  回到起点      Esc  暂停或退出",W-36,37,15,paper,2);
+        Bold(vr?"左握 + 右杆上下   切换兵种":Seat!=null?(Seat.Wing?"1 / 2 / 3  武器     V  视角     E  离开":"1 / 2  武器    F  换座    E  离开载具"):player.cable!=null?"E  反向      空格  跳离":"↑ ↓  切换兵种      V  切换视角",W-36,64,15,teal,2);
+        BoundaryHUD();
+    }
+    void WalkPause(float x,float y){
+        Text("自由试走    /    "+Location,x,y+86,18,teal,true);
+        if(Button("继续试走","ESC",x,y+143,356,true))Resume();
+        if(Button("回到起点","退格",x,y+208,356))WalkJump(walkIndex);
+        if(Button("操作指南","H",x,y+273,356))PageTo(Page.Guide);
+        if(Button("游戏设置","",x,y+338,356))PageTo(Page.Options);
+        if(Button("返回实地预览","",x,y+403,356)){nextSurvey=0;nextSubject=0;Restart(false);}
+        if(Button("返回主界面","",x,y+468,356))Restart(false);
+        if(Button("进入正式部署","",x,y+533,356))Restart(true);
+    }
+
+}

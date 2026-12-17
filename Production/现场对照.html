@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>67风云 · 实机对照</title>
+<style>
+:root{color-scheme:dark;--bg:#09131b;--panel:#11222e;--ink:#f3f5ef;--muted:#a8bec7;--faint:#254050;--mint:#68ebcb;--gold:#ffda46;--rail:49%}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(147deg,#142c39,#0a1720 40%,var(--bg) 72%);color:var(--ink);font:15px/1.6 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;min-height:100vh}
+button,a,input{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button,a{cursor:pointer;transition:background .16s,color .16s;text-decoration:none}
+button{border:0;background:transparent;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+main{width:min(1480px,93%);margin:auto;padding:17px 0 29px}
+header,.brand,.maps,.controls,.film,.striptitle,.marker,.hints,.version,.shots nav{display:flex;align-items:center}
+header,.striptitle,.version{justify-content:space-between}
+header{gap:16px;border-bottom:1px solid var(--faint);padding:3px 0 19px}
+.brand{font-size:29px;font-weight:900;letter-spacing:-.08em;transform:skewX(-9deg);line-height:1}
+.brand svg{height:30px;width:auto;fill:var(--gold);margin-right:3px}
+.brand small{transform:skewX(9deg);font-size:13px;font-weight:600;letter-spacing:.13em;color:var(--muted);margin:3px 0 0 18px;border-left:1px solid #47606b;padding:5px 0 5px 18px}
+.maps{gap:5px;background:#08121b;padding:4px}
+.maps button{font-weight:700;padding:8px 19px;color:var(--muted)}
+.maps button b{font:12px Consolas,monospace;margin-right:10px;opacity:.76}
+.maps button:hover,.controls button:hover,.shots nav button:hover{background:#345367;color:white}
+.maps button[aria-pressed=true]{background:var(--gold);color:var(--bg)}
+.film{font-weight:bold;gap:11px;color:var(--ink);padding:8px}
+.film:hover{color:var(--gold)}
+.film span{color:var(--muted);font:14px Consolas}
+.film:before{content:"";width:0;height:0;border-left:10px solid var(--gold);border-top:7px solid transparent;border-bottom:7px solid transparent}
+.focus{display:grid;grid-template-columns:minmax(0,1fr) clamp(278px,24vw,365px);align-items:stretch;margin-top:24px}
+figure{min-width:0;margin:0;background:#06151c;position:relative;display:grid;align-content:center;overflow:hidden}
+.image{min-width:0;position:relative;aspect-ratio:16/9;width:100%;isolation:isolate;overflow:hidden}
+.image img{width:100%;height:100%;position:absolute;top:0;left:0;user-select:none;pointer-events:none}
+#left{clip-path:inset(0 calc(100% - var(--rail)) 0 0)}
+.cursor{position:absolute;inset:0 auto 0 var(--rail);background:var(--gold);width:2px;box-shadow:0 0 12px #080f1666;pointer-events:none;transform:translateX(-1px)}
+.cursor b{background:var(--gold);color:var(--bg);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;font:900 19px/42px Arial;text-align:center;width:42px;height:42px;box-shadow:0 4px 19px #09131b44}
+#handle{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+#handle:focus-visible+.cursor{outline:2px solid white}
+#handle::-webkit-slider-thumb{height:100%;width:1px;-webkit-appearance:none;appearance:none}
+#handle::-moz-range-thumb{width:1px}
+#handle{-webkit-appearance:none;appearance:none}
+#handle::-webkit-slider-runnable-track{height:100%}
+.image{touch-action:pan-y}
+.tag{position:absolute;top:16px;background:#08141ddd;color:white;padding:6px 13px;font-size:13px;font-weight:bold;pointer-events:none}
+#before{left:16px;border-left:3px solid var(--mint)}
+#after{right:16px;border-right:3px solid var(--gold)}
+#photoLink{position:absolute;bottom:15px;right:15px;background:#071621cc;padding:5px 12px;font-size:12px}
+#photoLink:hover{background:var(--gold);color:var(--bg)}
+aside{background:linear-gradient(145deg,#183243,#0e202d);padding:clamp(20px,2.1vw,38px);display:flex;flex-direction:column;justify-content:center;align-items:start;gap:13px}
+.marker{gap:13px;color:var(--mint);font-size:13px;letter-spacing:.09em;font-weight:600}
+.marker i{display:block;width:4px;height:12px;transform:skewX(-19deg);background:var(--gold);box-shadow:7px 0 0 var(--gold),14px 0 0 var(--gold);margin-right:13px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,2.16vw,36px);line-height:1.28;letter-spacing:-.035em;font-weight:850}
+h2{font-size:17px;font-weight:700}
+.intro{color:var(--muted);font-size:14px;line-height:1.94;min-height:4.7em}
+.controls{width:100%;gap:6px;margin-top:5px}
+.controls button{font-size:14px;font-weight:bold;padding:10px 0;flex:1;background:#233f50;color:#d4e4eb;border-bottom:3px solid transparent}
+.controls button[aria-pressed=true]{border-bottom-color:var(--gold);background:#335465;color:white}
+.hints{color:var(--muted);gap:10px;font-size:13px;flex-wrap:wrap}
+.hints button{padding:3px 5px;border-bottom:1px solid #527687}
+.hints button:hover{color:var(--gold)}
+.how{margin-top:5px;padding-top:16px;border-top:1px solid #365263;width:100%;font-size:13px;line-height:2.1}
+kbd{font:700 13px Consolas,"Microsoft YaHei",sans-serif;background:var(--ink);color:#112430;border-radius:2px;padding:2px 6px;white-space:nowrap}
+.striptitle{margin:21px 0 12px}
+.striptitle span{font-size:13px;color:var(--muted);margin-left:12px;font-weight:400}
+.shots nav{gap:6px}
+.shots nav button{border:1px solid #345363;width:36px;font-size:18px;line-height:30px}
+#gallery{width:100%;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 60px)/6);gap:12px;overflow-x:auto;overscroll-behavior:contain;scroll-behavior:smooth;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-width:thin;scrollbar-color:#345564 #10212a}
+#gallery button{scroll-snap-align:start;text-align:left;overflow:hidden;background:var(--panel);color:var(--muted);position:relative}
+#gallery button:focus-visible{outline-offset:-3px}
+#gallery img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;opacity:.86}
+#gallery button:hover img,#gallery button[aria-pressed=true] img{opacity:1}
+#gallery b{display:block;padding:8px 12px;font-size:13px;font-weight:600}
+#gallery button[aria-pressed=true]{box-shadow:inset 0 -3px var(--gold);color:var(--gold)}
+.version{color:#8da8b6;font-size:12px;gap:12px;margin-top:11px}
+[hidden]{display:none!important}
+@media(min-width:1051px) and (max-width:1220px){aside{gap:9px;padding:18px}.how{padding-top:10px}.intro{line-height:1.7}}
+@media(max-width:1050px){main{width:94%}.focus{grid-template-columns:minmax(0,1fr);margin-top:14px}aside{display:grid;grid-template-columns:1fr 1fr;gap:7px 24px;padding:18px 22px}.controls{grid-column:2;grid-row:1/3;align-self:center}.intro{min-height:0;grid-column:1;grid-row:3/5}.hints,.how{grid-column:2}.how{margin:0;padding:0;border:none}#gallery{grid-auto-columns:calc((100% - 36px)/4)}.brand small{display:none}.film span{display:none}}
+@media(max-width:690px){main{padding-top:10px}header{flex-wrap:wrap;gap:10px;padding-bottom:8px}.maps{order:3;width:100%}.maps button{flex:1;font-size:14px;padding:7px 2px}.brand{font-size:24px}.brand svg{height:24px}.film{font-size:13px}.focus{margin-top:8px}.cursor b{font-size:15px;width:32px;height:32px;line-height:32px}.tag{top:8px;font-size:11px;padding:4px 9px}#before{left:8px}#after{right:8px}aside{display:flex;gap:8px;padding:15px 16px}.controls{margin-top:0}.controls button{padding:8px 0}.marker{font-size:12px}.intro{line-height:1.7;font-size:13px}.how{padding-top:8px;border-top:1px solid #365263}.striptitle span{display:none}.striptitle{margin:13px 0 8px}#gallery{grid-auto-columns:46%;gap:8px}.version{flex-wrap:wrap;margin-bottom:8px}.version span:last-child{display:none}#photoLink{bottom:8px;right:8px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.controls button{padding-inline:3px}
+.controls button{padding:7px 0}
+#gallery b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gallery button{min-width:0}
+#gallery img{background:#152c38}
+#gallery button[aria-pressed=true]:before{position:absolute;content:"";top:0;left:0;right:0;height:3px;background:var(--gold);z-index:1}
+#gallery button[aria-pressed=true]{background:#192f3e}
+.image img{object-fit:contain}
+.shots nav #counter{font:13px Consolas,monospace;color:var(--muted);margin:0 10px 0 0}
+#msg{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#102433}
+.marker{font-size:12px}
+#track{font-weight:500;line-height:1.55}
+@media(min-width:1051px) and (max-width:1220px){.how{padding-top:6px}.intro{font-size:13px}.hints{font-size:12px;gap:6px}.controls button{padding:5px 0}}
+@media(max-width:1050px) and (min-width:691px){.controls{margin-top:0;gap:4px}.controls button{padding:5px 0}.hints{grid-column:2}.intro{grid-row:3/6}.marker{grid-row:1}h1{grid-row:2}.how{line-height:1.9}}
+@media(max-width:690px){.controls{width:100%;margin-top:3px}.controls button{padding:6px 0}.shots nav #counter{margin-right:2px}.hints{gap:7px}.marker{letter-spacing:.045em}h2{font-size:15px}.version{font-size:11px}}
+#gallery{scroll-behavior:auto}#gallery img:not([src]){opacity:0}
+
+#spots{position:absolute;inset:0;pointer-events:none}
+#spots button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border-radius:50%;width:max(4.3%,21px);aspect-ratio:1;border:1px solid #ffdc5699;box-shadow:0 0 0 2px #07172944,0 0 14px #ffcf3220;transition:border-color .15s,background .15s}
+#spots button:hover,#spots button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;background:#ffde6433}
+#links{display:flex;align-items:center;width:100%;gap:5px}
+#links button{font-weight:700;font-size:13px;color:var(--ink);height:30px;flex:1;background:#0e202e;border:1px solid #416274}
+#links button:hover,#links button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--bg)}
+#links button:first-child{flex:2}
+#links.compact button:first-child{width:auto;flex:none;padding:0 12px;color:var(--mint);border:0;border-left:2px solid var(--mint);background:#193542}
+#links.compact button:first-child:hover{background:#284655}
+#links.compact button:not(:first-child){display:none}
+@media(min-width:691px) and (max-width:1050px){#links{grid-column:2;grid-row:auto}}
+@media(min-width:1051px) and (max-width:1300px){.focus aside{padding:16px;gap:9px}.how{line-height:1.75;padding-top:7px}.intro{line-height:1.72;min-height:0}}
+
+.clip{display:inline-flex;gap:10px;align-items:center;min-height:38px;padding:7px 15px;background:var(--gold);color:#10202a;font-size:14px;font-weight:bold}
+.clip:hover{background:#ffed9d}
+.clip .stamp{font:700 13px/1.4 Consolas,monospace}
+#player{max-width:min(94vw,1440px);max-height:96vh;background:var(--bg);border:1px solid #426174;padding:0;color:var(--ink)}
+#player::backdrop{background:rgba(4,13,21,.91)}
+#player .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px}
+#player h2{font-size:16px;letter-spacing:.02em}
+#player button{color:var(--mint);font-size:15px;padding:12px 4px}
+#player video{display:block;background:#000;width:min(92vw,1440px);height:auto;max-height:78vh;aspect-ratio:16/9}
+#player p{margin:8px 14px 12px;color:var(--muted);font-size:13px}
+#player p a{color:var(--mint);white-space:nowrap}
+.controls button{min-width:29px;white-space:nowrap}
+@media(max-width:393px){.controls{gap:3px}.controls button{font-size:12px;min-width:25px}#player .bar{padding:0 9px}#player h2{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 173 114" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h81v22H25v25h56v67H0zM25 66v26h31V66zM90 0h83v22l-38 92h-27l39-92H90z"/></svg>风云<small>实机对照</small></div>
+<div class="maps" role="group" aria-label="地图"><button data-map="0" aria-pressed="true"><b>01</b>威克岛</button><button data-map="1" aria-pressed="false"><b>02</b>拉斯维加斯大道</button></div>
+<a class="film" href="../67风云-实机演示.mp4">看实机演示 <span>01:00</span></a>
+</header>
+<section class="focus">
+<figure>
+<div class="image">
+<img id="right" alt="破坏后"><img id="left" alt="破坏前">
+<span class="tag" id="before">完好</span><span class="tag" id="after">断开</span>
+<input id="handle" type="range" min="0" max="100" step="0.5" value="49" aria-label="拖动以对比同一机位前后画面"><div class="cursor" aria-hidden="true"><b>‹ ›</b></div>
+<a id="photoLink" target="_blank" rel="noopener" hidden>大图 ↗</a>
+</div>
+</figure>
+<aside aria-live="polite">
+<div class="marker"><i></i><span id="region">威克岛</span></div>
+<h1 id="subject">越过北湾</h1>
+<p class="intro" id="desc"></p>
+<div id="links" role="group" aria-label="按据点查看"></div>
+<div class="controls" role="group" aria-label="切换主题"></div>
+<div class="hints" id="hints"><span>左右拖动黄线</span><button id="whole">完好</button><button id="broken">断开</button><button id="repair">已修复</button></div>
+<div class="how" id="how"></div>
+</aside>
+</section>
+<section class="shots" aria-label="实机照片">
+<div class="striptitle"><h2><b id="group">战区</b> <span>点击缩略图，或用方向键翻页</span></h2><nav aria-label="翻看照片"><small id="counter"></small><button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button></nav></div>
+<div id="gallery"></div>
+</section>
+<div class="version"><span>67风云　/　0.11.0　 ·　 本地人机对战　 ·　 Windows x64</span><span id="track"></span></div>
+</main>
+<dialog id="player" aria-labelledby="filmTitle">
+<div class="bar"><h2 id="filmTitle">67风云 · 实机演示</h2><button id="closeMovie" aria-label="关闭视频">关闭　×</button></div>
+<video id="movie" controls playsinline preload="none" src="../67风云-实机演示.mp4"></video>
+<p>本地 32 对 32 人机战 · 实机编排录制　<a href="../67风云-实机演示.mp4" target="_blank" rel="noopener">打开视频文件 ↗</a></p>
+</dialog>
+<script id="frames" type="application/json">
+[
+{"region":"Wake","group":"实机","frame":"Film032","label":"越过北湾","body":"从固定翼座舱后方俯瞰威克岛。海湾、栈桥、机场与外海航线在同一张地图中连通。","clip":0},
+{"region":"Wake","group":"实机","frame":"Film169","label":"巡逻艇穿桥","body":"从外海驶入内湾，船尾激起水花。主桥保持通行，航道从桥墩之间穿过。","clip":4.12},
+{"region":"Wake","group":"实机","frame":"Film290","label":"争夺雷达栈桥","body":"32 对 32 的本地人机战。两队抵达桥头，借护栏和桥面边缘交替推进。","clip":8.72},
+{"region":"Wake","group":"实机","frame":"Film384","label":"步兵视角","body":"从队伍后方进入桥面。蓝色三角标识友军，敌情报告以红色菱形显示。","clip":11.54},
+{"region":"Wake","group":"实机","frame":"Film495","label":"装甲车队","body":"坦克和装甲车从桥的两端相遇。镜头从车队后方转向守在另一端的车辆。","clip":14.82},
+{"region":"Wake","group":"实机","frame":"Film570","label":"车体解体","body":"车体散成带有原涂装的积木组件，残片沿原来的移动方向翻滚。","clip":18.45},
+{"region":"Wake","group":"实机","frame":"Film690","label":"沿岸观测站","body":"楼板失去支撑后逐层坠落，墙面、窗框和顶板落下的时间各不相同。","clip":19.81},
+{"region":"Wake","group":"实机","frame":"Film820","label":"风暴过境","body":"沿海雾带压低能见度，雷达站的轮廓仍然保留。可以在主菜单的实地预览中切换天气。","clip":25.54},
+{"region":"Wake","group":"编辑","frame":"WakeStudio","label":"开发者模式","body":"主界面右上角有三道浅色斜杠。连续点击三次进入。拖动分隔线查看同一处地表被抬高后的网格与海拔。","base":"原地形","state":"抬高后","after":"WakeTerrain"},
+{"region":"Wake","group":"编辑","frame":"WakeJunction","label":"观测站 70 · 让出路口","body":"观测站 70 已搬到路口东侧，前方两条车道均可通行。选取建筑后可调整它的强度和构件。"},
+{"region":"Wake","group":"编辑","frame":"WakeWall","label":"定点拆墙","body":"从建筑编辑选“拆除”，设置宽度、高度和厚度后点击外墙。拖动分隔线查看拆除前后。","base":"原墙面","state":"局部拆除","after":"WakeCut"},
+{"region":"Wake","group":"编辑","frame":"WakeCutMark","label":"拆除范围预览","body":"红框标出将要移除的部分。选择“整件”可按独立构件拆除。Ctrl + Z 可以撤销。"},
+{"region":"Wake","group":"编辑","frame":"WakeAddition","label":"新建与换材","body":"先用木材补上缺口，再切换成玻璃。材料面板显示每种材料的硬度。","base":"木材","state":"玻璃","after":"WakeGlazing"},
+{"region":"Wake","group":"编辑","frame":"WakeBuilder","label":"逐栋调整强度","body":"在场景中点选建筑，青色线框表示当前选区。可以单独调整抗破坏强度，或保留整栋建筑。地标和关键通道仍受保护。"},
+{"region":"Wake","group":"编辑","frame":"WakeZone","label":"南岸库区 · 边界","body":"可分别拉伸原据点的东西和南北边界。金色是原范围，青色是新边界，蓝线表示上下容差。征服和突破分别保存。"},
+{"region":"Wake","group":"编辑","frame":"WakeParams","label":"单兵装备","body":"左下角切换十二件单兵武器。右侧调整弹匣、伤害、换弹时间和散布。百分比以出厂值为基准。"},
+{"region":"Wake","group":"编辑","frame":"WakeRideEdit","label":"载具参数","body":"各型载具独立设置。单车型耐久叠加全局系数，右侧显示实际对局数值。这里的改动只作用于本地游戏。"},
+{"region":"Wake","group":"编辑","frame":"WakeJetEdit","label":"A-10C · 跨图方案","body":"固定翼在两张地图中共用一份参数。切换地图时，威克岛的巡逻艇继续保留独立设置。"},
+{"region":"Wake","group":"编辑","frame":"WakeRules","label":"保存与试玩","body":"设置人机分路宽度、动态烟尘浓度、初始兵力和载具耐久。关闭顶部方案开关并保存即可回到默认对局，编辑内容仍会保留。"},
+{"region":"Wake","group":"分路","frame":"WakeSideCommon","label":"A · 北岸营区","body":"16 名人机从同一批位置出发。线条是行走轨迹，圆圈表示拍摄瞬间的位置。部分队员从两侧绕开临海建筑。","after":"WakeSideRoutes","base":"共用路线","state":"分路进点"},
+{"region":"Wake","group":"分路","frame":"WakeCommon","label":"C · 南岸库区","body":"中心道路两侧都有进点空间。人机会参考队友已选的路径，在道路旁和仓库间寻找可通行的路线。","after":"WakeRoutes","base":"共用路线","state":"分路进点"},
+{"region":"Wake","group":"分路","frame":"WakeFrontCommon","label":"1A · 雷达阵地","body":"突破只在当前防区内规划。人机分别选取据点内可站立的位置，行进时会参考前方的拥挤程度。","after":"WakeFrontRoutes","base":"共用路线","state":"分路进点"},
+{"region":"Wake","group":"战区","frame":"WakeControlMap","label":"五点征服","body":"点击图中的 A 至 E 标记或右侧字母，查看该点哨站门窗受损前后的实机画面。海湾中央的 E 是沉船平台。原 A、F 处的两座总部已移到岸上。","links":[{"title":"A 北岸营区","x":45.231,"y":22.089},{"title":"B 一号机库","x":52.108,"y":54.993},{"title":"C 南岸库区","x":47.061,"y":77.398},{"title":"D 储油区","x":36.052,"y":76.226},{"title":"E 沉船平台","x":36.195,"y":47.738}]},
+{"region":"Wake","group":"战区","frame":"WakeTourSpot0","label":"A 北岸营区","body":"一号阵营的开局据点。通过分隔线对照旗帜近处的哨站和标有“高墙”“矮墙”的三处保留掩体。","after":"WakeTourLost0","tab":3,"point":0},
+{"region":"Wake","group":"战区","frame":"WakeTourSpot1","label":"B 一号机库","body":"一号机库位于东岸，屋顶和地面分层。哨站门窗受损后，旗杆周围的三处固定墙仍然可以遮挡冲击。","after":"WakeTourLost1","tab":3,"point":1},
+{"region":"Wake","group":"战区","frame":"WakeTourSpot2","label":"C 南岸库区","body":"库区沿道路展开。右侧的哨站可以打破门窗，道路另一边的固定矮墙会保留。","after":"WakeTourLost2","tab":3,"point":2},
+{"region":"Wake","group":"战区","frame":"WakeTourSpot3","label":"D 储油区","body":"二号阵营的开局据点。储油区的钢架和路口围成占领区，哨站承重墙和三面掩体保留。","after":"WakeTourLost3","tab":3,"point":3},
+{"region":"Wake","group":"战区","frame":"WakeTourSpot4","label":"E 沉船平台","body":"海湾中央开局中立。哨站在路侧，南北坡道提供从水面进入平台的通路。","after":"WakeTourLost4","tab":3,"point":4},
+{"region":"Wake","group":"战区","frame":"WakeFloorHint","label":"B 一号机库 · 多层占领","body":"指向大地图上的 B 标记，可以看到多层提示。旗点在机库地面，落在屋顶或驾驶飞机从机库上空经过，都不会推动占领进度。"},
+{"region":"Wake","group":"战区","frame":"WakeSkyHint","label":"A 北岸营区 · 露天占领","body":"露天据点只按地图上标出的平面范围计数，飞行器进入范围也能参与占领。跳伞滑翔、游泳和搭乘缆绳时暂停占点。"},
+{"region":"Wake","group":"战区","frame":"WakeOrderHint","label":"战术地图 · 机库楼层","body":"按 M 查看战术地图。把鼠标移到旗标或名称上，就能看到旗点的占领高度。移开后恢复地图标题。"},
+{"region":"Wake","group":"战区","frame":"WakeWreck0","label":"E 沉船平台","body":"海湾中央的沉船开局中立。可由东侧桥梁进入，也可以乘艇、游泳或滑翔前往。双方各有一小队从海面上空向这里滑翔。"},
+{"region":"Wake","group":"战区","frame":"WakeWreckWater1Team0","label":"从水面登上 E","body":"沉船的南北两侧有黄黑边线和青色引导灯。朝坡道前进，按住空格登岸。正在游泳和滑翔的角色都不会占点。"},
+{"region":"Wake","group":"战区","frame":"WakeWreckClaim0","label":"争夺沉船","body":"旗帜周围的海岸和船体属于同一个占领区。登岸或乘艇进入标线后，人数占优时占领进度就会增长。"},
+{"region":"Wake","group":"战区","frame":"WakeWreckDeploy0","label":"在 E 点重新部署","body":"拿下 E 后可在部署页选择沉船平台，从五个预设位置中分配安全的落点。敌人进入争夺区时，部署会暂时关闭。"},
+{"region":"Wake","group":"战区","frame":"WakeBreakSector1","label":"突破 · 第 1 防区","body":"雷达阵地、北湾滩头。地图上的亮色区域为本方活动范围。两处据点都被攻下后，双方地面总部随防线移动。"},
+{"region":"Wake","group":"战区","frame":"WakeBreakSector2","label":"突破 · 第 2 防区","body":"北岸营区、营区码头。两队的地面总部已经移动。沿亮色通道可以往返己方总部和本区据点。"},
+{"region":"Wake","group":"战区","frame":"WakeBreakSector3","label":"突破 · 第 3 防区","body":"沉船平台、一号机库。两队的地面总部已经移动。沿亮色通道可以往返己方总部和本区据点。"},
+{"region":"Wake","group":"战区","frame":"WakeBreakSector4","label":"突破 · 第 4 防区","body":"南岸库区、储油区。两队的地面总部已经移动。沿亮色通道可以往返己方总部和本区据点。"},
+{"region":"Wake","group":"战区","frame":"WakeBreakSector5","label":"突破 · 第 5 防区","body":"西侧仓区、西港船坞。最后一段防线。步兵只能留在己方基地和当前战区。空中载具仍从两端的初始基地起飞。"},
+{"region":"Wake","group":"战区","frame":"WakeRestricted","label":"越界倒计时","body":"进入对方基地或离开本方交战区会出现返回提示。连续越界 10 秒将强制重新部署。飞机仍可飞越其他防区。"},
+{"region":"Wake","group":"识别","frame":"WakeLast","label":"击杀者追踪","body":"倒地后镜头用约一秒转向击杀者。拖动分隔线，可看到同一目标在测试挡板放下前后的红色轮廓。","base":"无遮挡","state":"隔着挡板","after":"WakeOccluded"},
+{"region":"Wake","group":"识别","frame":"WakeLastHull","label":"载具被击毁","body":"乘员倒地时追踪对方的载具。右下角逐项列出攻击者、武器、命中次数与实际装甲损失。"},
+{"region":"Wake","group":"识别","frame":"WakeBuddy","label":"准心下的队友","body":"己方始终用蓝色。准心放到可见队友身上，头顶出现蓝色三角和呼号。切换阵营后颜色随本地视角更新。"},
+{"region":"Wake","group":"识别","frame":"WakeContact","label":"标记敌兵","body":"对准可见的敌人按 Q，红色菱形会在头顶和地图上保留 8 秒。侦察兵人机比其他人机更常共享情报。"},
+{"region":"Wake","group":"识别","frame":"WakeIntel","label":"战术地图 · 情报","body":"小地图和战术地图共享报告。敌军步兵用菱形表示，载具使用方块。过期后若没有新报告，敌方标记消失。"},
+{"region":"Wake","group":"识别","frame":"WakeFriendlyHull","label":"友方装甲","body":"看向己方载具，蓝色标识会显示型号、乘员和耐久条。蓝色车体饰条和灯带表示友军。"},
+{"region":"Wake","group":"识别","frame":"WakeEnemyHull","label":"敌方装甲","body":"瞄向有乘员的敌方载具按 Q。红色标记会和驾驶员的情报一起共享到地图上。"},
+{"region":"Wake","group":"载具","frame":"WakeOverflight","label":"武直越过雷达站","body":"进攻方飞行员在接近高处前减速爬升，飞过建筑和天线后恢复巡航。"},
+{"region":"Wake","group":"载具","frame":"WakeAirDeploy","label":"部署 · 单座固定翼","body":"部署列表中的载具留给玩家。公共载具在基地空置约 10 秒后，由可用的人机接手。固定翼为单人驾驶。","vehicleMode":"wing"},
+{"region":"Wake","group":"载具","frame":"WakeBank","label":"A-10C · 侧倾转弯","body":"从己方最初的基地起飞。武器 1 的准心跟随机头，座舱和瞄准视角都要等飞机实际转向。","vehicleMode":"wing"},
+{"region":"Wake","group":"载具","frame":"WakeInterior4","label":"A-10C · 驾驶舱","body":"按 V 切换座舱。速度、高度和姿态随飞机变化。飞回最初基地的蓝色补给圈内即可补充载具弹药。","vehicleMode":"wing"},
+{"region":"Wake","group":"载具","frame":"WakeTracking","label":"A-10C · 机腹视角","body":"2 号位按住右键。镜头可以从水平线向下越过垂直俯视，再看向机身后下方。观察时飞机保持原有航向。","vehicleMode":"wing"},
+{"region":"Wake","group":"载具","frame":"WakeLock","label":"A-10C · 已锁定","body":"持续瞄准 1.5 秒，锁定框变色，游戏内可用左键发射。按 1 切回每分钟 1200 发的机炮。","vehicleMode":"wing"},
+{"region":"Wake","group":"载具","frame":"WakePayload","label":"A-10C · 500 磅炸弹","body":"3 号位只携带一颗。右键向下看，左键投放。返回己方初始基地上空后可补回一颗。","vehicleMode":"wing"},
+{"region":"Wake","group":"载具","frame":"WakeVehicle3","label":"Mark VI","body":"加宽的船体、驾驶室、前部炮位和双联后座都由积木拼成。巡逻艇从岛外下水，可沿岛屿两侧航行。"},
+{"region":"Wake","group":"载具","frame":"WakeInterior3","label":"巡逻艇驾驶位","body":"鼠标可自由观察。按住 Shift 加速，空格制动，鼠标中键看向车头。"},
+{"region":"Wake","group":"载具","frame":"WakeMortarSight","label":"巡逻艇 · 轨迹预览","body":"开口弧线、两格余量和预估落点同时可见。黄色轨迹随视角与航向更新。"},
+{"region":"Wake","group":"载具","frame":"WakeAft","label":"巡逻艇 · 双发迫击炮","body":"火力席一次发射两发，装填与驾驶席独立。"},
+{"region":"Wake","group":"载具","frame":"WakeChannel","label":"穿行主桥下方","body":"主桥桥墩之间保留巡逻艇航道。浅滩有涟漪，船尾会溅起方块水花。"},
+{"region":"Wake","group":"载具","frame":"WakeVehicle2","label":"AH-64D","body":"驾驶席配备四连发火箭与陶氏导弹，二号位可以切换机炮和 TV 弹，三号位负责运输。"},
+{"region":"Wake","group":"载具","frame":"WakePodSight","label":"AH-64D · 四联火箭","body":"驾驶席准心左右各有两条亮格。四枚火箭的飞行速度提高到上一版的两倍。"},
+{"region":"Wake","group":"载具","frame":"WakeCursorReady","label":"AH-64D · 陶氏导弹","body":"AH-64D驾驶席的第二组武器使用菱形准心。无需先锁定，使用鼠标移动游戏内的引导点。"},
+{"region":"Wake","group":"载具","frame":"WakeTele","label":"武直 · TV 弹","body":"二号位按 2 选择 TV 弹，发射后移动鼠标控制方向。命中、超时或按右键都能返回载具视角。"},
+{"region":"Wake","group":"载具","frame":"WakeVehicle1","label":"M1A2","body":"驾驶席可以使用火炮和机枪。二号位有五连发榴弹炮，三号位用于运送队员。"},
+{"region":"Wake","group":"载具","frame":"WakeMainSight","label":"坦克 · 火炮准心","body":"横向刻线与下方短线围绕中心点。射击后，准心上方的弧线显示装填进度。"},
+{"region":"Wake","group":"载具","frame":"WakeBeltSight","label":"坦克 · 机枪准心","body":"紧凑十字周围留有命中反馈的空隙。持续开火时准心扩开，温度弧线逐渐填满。"},
+{"region":"Wake","group":"载具","frame":"WakeVolley","label":"坦克 · 五连发","body":"坦克二号位使用五连发榴弹炮。准心下方五格显示本轮余量，装填与驾驶席分开。"},
+{"region":"Wake","group":"载具","frame":"WakeImpact","label":"碰撞 · 推开挡路的车","body":"倾斜接触会使车身转动。空车受到推力后能继续滑行一段，再逐渐停下。达到一定速度时，前进或倒车均可碾压敌军。"},
+{"region":"Wake","group":"载具","frame":"CrewLock","label":"设置 · 锁定载具","body":"在主菜单或暂停菜单里都能更改。开启后，小队不再随你自动登车。返回后保存设置，恢复默认会关闭锁定。","vehicleMode":"lock"},
+{"region":"Wake","group":"载具","frame":"WakeGarage","label":"驶入补给范围","body":"在站外，载具会自动补充弹药，停止受击 6 秒后自修。驶入十字站可以加快弹药恢复和维修，受击后等待缩短到 1.5 秒。"},
+{"region":"Wake","group":"载具","frame":"Wade","label":"浅水通行","body":"地面载具能驶过浅水。水深超过车体允许范围会停住，倒车即可退回浅水。"},
+{"region":"Wake","group":"破坏","frame":"WakeThicket","label":"草木与掩蔽","body":"点射可以打落叶片，爆炸和载具可以清出通路。拖动查看同一片灌木的变化。","base":"破坏前","state":"破坏后","after":"WakeClearing"},
+{"region":"Wake","group":"破坏","frame":"WakeLeaves","label":"破碎的枝叶","body":"破坏会留下局部缺口，叶片与木屑飞散。镜头移开再回来，缺口仍然保留。"},
+{"region":"Wake","group":"破坏","frame":"Film619","label":"楼体 · 冲击前后","body":"拖动黄线，对照同一局中受损前后的楼体。两帧随摄影机略微移动，底层仍能提供部分掩体。","after":"Film750","base":"冲击前","state":"坍塌后","clip":19.81},
+{"region":"Wake","group":"破坏","frame":"WakeHullBreak","label":"车体残片","body":"车辆被击毁后，破口会随分离的部件保留。残片在地面翻滚、落水后溅起水花，数秒后自动回收。"},
+{"region":"Wake","group":"破坏","frame":"WakeSpan","label":"跨海大桥","body":"拖动黄线，查看大桥受击的瞬间。威克岛五座桥的桥面、桥墩与引道都能保留。巡逻艇仍然可以穿过主桥下方。","after":"WakeCut","tab":2,"state":"冲击中"},
+{"region":"Wake","group":"破坏","frame":"WakeCover4","label":"E 点哨站","body":"拖动黄线对比门窗受损前后。沉船平台保留哨站的承重墙和两高一低三处固定掩体。","after":"WakeAfter4","tab":3},
+{"region":"Wake","group":"破坏","frame":"WakeCover2","label":"C 南岸库区","body":"移动分隔线比较哨站门窗受损前后的同一处据点。带有两道白条的墙体会保留。","after":"WakeAfter2","tab":3},
+{"region":"Wake","group":"破坏","frame":"WakeRestored","label":"冲击后仍能过桥","body":"逐段检查全岛 20 段桥面。主桥受击后两端仍能通行，工程兵无需修复。"},
+{"region":"Wake","group":"破坏","frame":"WakeTourMarker","label":"风暴 · 雷达站","body":"拖动黄线查看天气变化。地标与据点承重结构受到保护。实地预览按 4，再按空格切换晴雨。","after":"WakeTourSquall","base":"晴朗","state":"雷雨","tab":4},
+{"region":"Wake","group":"地表","frame":"WakeEarthSand","label":"礁湖 · 珊瑚砂","body":"海滩颗粒、细碎珊瑚与潮湿的水线随地势变化。贴近沙滩时还可以看到小块砾石。"},
+{"region":"Wake","group":"地表","frame":"WakeEarthMoss","label":"棕榈林下","body":"林下草叶、裸土和碎石交错。近处草簇由细小积木组成，地面出现弹坑时草簇也会更新。"},
+{"region":"Wake","group":"地表","frame":"WakeEarthWheel","label":"雷达站公路","body":"贴近地面查看沥青骨料、磨开的细裂纹、双轮印和旧标线。"},
+{"region":"Wake","group":"地表","frame":"WakeEarthReef","label":"礁岸晨昏","body":"拖动分隔线，在同一机位比较晴天和晚霞下的湿砂、礁石与海水。","after":"WakeEarthAmber","state":"晚霞","base":"晴天"},
+{"region":"Wake","group":"地表","frame":"WakeEarthRoad","label":"雨前与雨后","body":"路肩处的积砂沿路面散开。拖动黄线查看大雨里的积水反射。","after":"WakeEarthRain","state":"雨天","base":"晴天"},
+{"region":"Wake","group":"地表","frame":"WakeEarthLagoon","label":"北岸全景","body":"沿主路到雷达站，从这里可以望见礁湖。远近地表使用不同精度。"},
+{"region":"Wake","group":"地表","frame":"Wake0","label":"战区鸟瞰","body":"俯瞰海岛与中央水道。征服和突破共用地形，各自使用独立的据点、部署点和通行路线。"},
+{"region":"Wake","group":"地表","frame":"Wake2","label":"西岸公路","body":"雷达站附近的公路接入跨海大桥，桥下预留了巡逻艇穿行空间。"},
+{"region":"Wake","group":"装备","frame":"WakeKit0","label":"突击兵","body":"榴弹炮、肾上腺素针和两颗手雷。使用针剂后恢复生命并加速八秒。"},
+{"region":"Wake","group":"装备","frame":"WakeKit1","label":"医疗兵","body":"起搏器救人，医疗补给包回复生命，补充主副武器备弹、投掷物和兵种装备。携带两颗烟雾弹。"},
+{"region":"Wake","group":"装备","frame":"WakeKit2","label":"工程兵","body":"携带火箭筒、焊枪和一颗手雷。焊枪可修友车、修城区天桥或破坏敌车。"},
+{"region":"Wake","group":"装备","frame":"WakeKit3","label":"侦察兵","body":"四颗 C4、探测仪和一颗手雷。探测仪可放置在地面，兼作短时再部署信标。"},
+{"region":"Wake","group":"装备","frame":"WakeArc","label":"榴弹炮 · 轨迹","body":"金色虚线是当前姿势下的预计飞行路线，圈内为落点。按住右键后切换到独立瞄具。"},
+{"region":"Wake","group":"装备","frame":"WakeSight0","label":"G36 · 2.5×","body":"小环与开放十字线。不同枪的腰射、开镜和连续射击扩散各有差异。"},
+{"region":"Wake","group":"装备","frame":"WakeSight1","label":"M250 · 3.6×","body":"橙色尖标与横向刻线。不同枪的腰射、开镜和连续射击扩散各有差异。"},
+{"region":"Wake","group":"装备","frame":"WakeSight3","label":"MRAD · 7.5×","body":"窄视野和细十字分划。不同枪的腰射、开镜和连续射击扩散各有差异。"},
+{"region":"Wake","group":"装备","frame":"WakeSight11","label":"M87A1 · 2.05×","body":"双环与分段外圈。不同枪的腰射、开镜和连续射击扩散各有差异。"},
+{"region":"Wake","group":"装备","frame":"WakeSight12","label":"榴弹炮 · 2×","body":"弧形标线与独立中心点。切换到该装备时，每发用完会自动换弹。"},
+{"region":"Wake","group":"装备","frame":"WakeSight14","label":"火箭筒 · 2.45×","body":"青色外框和中心尖标。切换到该装备时，每发用完会自动换弹。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit0","label":"G36 · 突击步枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 G36，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit1","label":"M250 · 轻机枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 M250，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit2","label":"M4A1 · 卡宾枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 M4A1，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit3","label":"MRAD · 狙击步枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 MRAD，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit4","label":"Raging Hunter · 左轮手枪","body":"各兵种共用的副武器。按 2 切换到这把左轮手枪，按 I 检视。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit5","label":"P90 · 冲锋枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 P90，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit6","label":"185KSK · 霰弹枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 185KSK，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit7","label":"SVCh · 精确射手步枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 SVCh，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit8","label":"PW7A2 · 冲锋枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 PW7A2，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit9","label":"QBZ-192 · 卡宾枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 QBZ-192，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit10","label":"AK4D · 突击步枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 AK4D，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit11","label":"M87A1 · 霰弹枪","body":"按 T 进入实地预览，按 6 打开装备陈列。使用 Q 和 E 找到 M87A1，可旋转模型查看细节。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit17","label":"医疗补给包","body":"起搏器、医疗补给包和两颗烟雾弹。靠近倒地友军后使用起搏器救人。"},
+{"region":"Wake","group":"装备","frame":"WakeTourKit23","label":"载具补给站","body":"实地预览中按 6 查看积木模型。按住鼠标右键拖动旋转，滚轮缩放。"},
+{"region":"Wake","group":"载具","frame":"WakeHorizon","label":"平视 · 左右各 90°","body":"固定翼镜头覆盖完整的前方水平半圈。按鼠标中键回到平视。左下角蓝圈是己方初始空勤基地，补给半径为 92 米。","vehicleMode":"wing"},
+{"region":"Wake","group":"破坏","frame":"WakeMuzzle","label":"开火扬尘","body":"画面中有两处独立的烟尘。上方的烟团沿发射方向散开，地面尘土沿路面向外扩散。","after":"WakeDrift","base":"开火瞬间","state":"烟尘扩散","effect":true},
+{"region":"Wake","group":"破坏","frame":"WakeFallingDust","label":"楼板断裂","body":"外墙和楼板分组脱落。碎块下落时拖出细尘，落地时按速度和体量产生第二次扬尘。","effect":true},
+{"region":"Wake","group":"破坏","frame":"WakeSettling","label":"落地与消散","body":"大块残片落地后，烟尘仍在随风漂移。潮湿路面会减少扬尘，动态烟尘不改变烟雾弹的遮蔽规则。","effect":true},
+{"region":"Wake","group":"破坏","frame":"WakeSpray","label":"水上飞沫","body":"巡逻艇附近的水面受到冲击时会升起短暂的水雾，随后回落。","effect":true},
+{"region":"Strip","group":"实机","frame":"Film940","label":"飞越霓虹街区","body":"直升机从楼群上方掠过。沿主干道可以看见人行天桥、路口和发光的城市地标。","clip":30.03},
+{"region":"Strip","group":"实机","frame":"Film1060","label":"路口混战","body":"同场 64 名角色分成两队，在大道两侧交火。混战和救援由本地游戏逻辑驱动。","clip":34.22},
+{"region":"Strip","group":"实机","frame":"Film1158","label":"穿越斑马线","body":"镜头转入步兵视角，队友与标记过的敌人同时出现在左下角的小地图中。","clip":37.81},
+{"region":"Strip","group":"实机","frame":"Film1290","label":"大道遭遇战","body":"装甲车队穿过街角。车身侧条和数字铭牌以蓝色和红色区分阵营。","clip":41.29},
+{"region":"Strip","group":"实机","frame":"Film1350","label":"装甲破损","body":"碰撞和冲击会剥离车身上的积木。失去行动能力后，残片在路面散开并逐渐清理。","clip":44.62},
+{"region":"Strip","group":"实机","frame":"Film1490","label":"街角楼体坍塌","body":"墙面先出现缺口，楼板随后倾斜并分成小块。地面框架仍在，周围保留可用掩体。","clip":46.35},
+{"region":"Strip","group":"实机","frame":"Film1610","label":"天桥断开","body":"中间桥段落向街面，楼梯和两端桥台留下。步行可以改走路口，底下的车道仍可通行。","clip":51.36},
+{"region":"Strip","group":"实机","frame":"Film1695","label":"雨后街景","body":"入夜后，灯箱、街灯和塔身灯带照亮主路。城市地标不会随比赛进度自动倒塌。","clip":55.34},
+{"region":"Strip","group":"编辑","frame":"StripStudio","label":"开发者模式","body":"主界面右上角有三道浅色斜杠。连续点击三次进入。拖动分隔线查看同一处地表被抬高后的网格与海拔。","base":"原地形","state":"抬高后","after":"StripTerrain"},
+{"region":"Strip","group":"编辑","frame":"StripJunction","label":"街区 · 路口净空","body":"沿街观测站、货柜和掩体已退至路旁，主干道保留车辆通道。选取建筑后可调整它的强度和构件。"},
+{"region":"Strip","group":"编辑","frame":"StripWall","label":"定点拆墙","body":"从建筑编辑选“拆除”，设置宽度、高度和厚度后点击外墙。拖动分隔线查看拆除前后。","base":"原墙面","state":"局部拆除","after":"StripCut"},
+{"region":"Strip","group":"编辑","frame":"StripCutMark","label":"拆除范围预览","body":"红框标出将要移除的部分。选择“整件”可按独立构件拆除。Ctrl + Z 可以撤销。"},
+{"region":"Strip","group":"编辑","frame":"StripAddition","label":"新建与换材","body":"先用木材补上缺口，再切换成玻璃。材料面板显示每种材料的硬度。","base":"木材","state":"玻璃","after":"StripGlazing"},
+{"region":"Strip","group":"编辑","frame":"StripBuilder","label":"逐栋调整强度","body":"在场景中点选建筑，青色线框表示当前选区。可以单独调整抗破坏强度，或保留整栋建筑。地标和关键通道仍受保护。"},
+{"region":"Strip","group":"编辑","frame":"StripZone","label":"排水隧道 · 高度","body":"可分别拉伸原据点的东西和南北边界。金色是原范围，青色是新边界，蓝线表示上下容差。征服和突破分别保存。"},
+{"region":"Strip","group":"编辑","frame":"StripParams","label":"单兵装备","body":"左下角切换十二件单兵武器。右侧调整弹匣、伤害、换弹时间和散布。百分比以出厂值为基准。"},
+{"region":"Strip","group":"编辑","frame":"StripRideEdit","label":"载具参数","body":"各型载具独立设置。单车型耐久叠加全局系数，右侧显示实际对局数值。这里的改动只作用于本地游戏。"},
+{"region":"Strip","group":"编辑","frame":"StripJetEdit","label":"A-10C · 跨图方案","body":"固定翼在两张地图中共用一份参数。切换地图时，威克岛的巡逻艇继续保留独立设置。"},
+{"region":"Strip","group":"编辑","frame":"StripRules","label":"保存与试玩","body":"设置人机分路宽度、动态烟尘浓度、初始兵力和载具耐久。关闭顶部方案开关并保存即可回到默认对局，编辑内容仍会保留。"},
+{"region":"Strip","group":"分路","frame":"StripCommon","label":"B · 克拉广场","body":"从同一处街口出发，部分队员通过广场和步道进点。狭窄处仍会汇合，离开路口后重新拉开距离。","after":"StripRoutes","base":"共用路线","state":"分路进点"},
+{"region":"Strip","group":"分路","frame":"StripFrontCommon","label":"1A · 酒店大堂","body":"突破只在当前防区内规划。人机分别选取据点内可站立的位置，行进时会参考前方的拥挤程度。","after":"StripFrontRoutes","base":"共用路线","state":"分路进点"},
+{"region":"Strip","group":"分路","frame":"StripSideCommon","label":"D · 礼堂花园","body":"这是密集建筑之间的一段接近路线。道路两侧是否可走由场景碰撞和落脚位置决定。","after":"StripSideRoutes","base":"共用路线","state":"分路进点"},
+{"region":"Strip","group":"战区","frame":"StripControlMap","label":"五点征服","body":"点击图中的 A 至 E 标记或右侧字母，查看该点哨站门窗受损前后的实机画面。C 在街道下层，E 是艺廊酒店。","links":[{"title":"A 奥林匹斯","x":30.005,"y":58.627},{"title":"B 克拉广场","x":28.956,"y":35.64},{"title":"C 排水隧道","x":36.841,"y":40.294},{"title":"D 礼堂花园","x":42.752,"y":51.343},{"title":"E 艺廊酒店","x":44.072,"y":26.266}]},
+{"region":"Strip","group":"战区","frame":"StripTourSpot0","label":"A 奥林匹斯","body":"酒店大堂位于街区西南。附近两处升降口通往奥林匹斯穹顶和东塔露台。","after":"StripTourLost0","tab":3,"point":0},
+{"region":"Strip","group":"战区","frame":"StripTourSpot1","label":"B 克拉广场","body":"克拉广场沿大道展开。两条升降缆绳分别通往广告塔和西廊。","after":"StripTourLost1","tab":3,"point":1},
+{"region":"Strip","group":"战区","frame":"StripTourSpot2","label":"C 排水隧道","body":"占领区域位于车道下层。南北两处缆绳和两端步行坡道保持连通。按住黄线对比哨站门窗受损前后。","after":"StripTourLost2","tab":3,"point":2},
+{"region":"Strip","group":"战区","frame":"StripTourSpot3","label":"D 礼堂花园","body":"礼堂周边有三条升降缆绳。北台连接南街，东楼通往艺廊酒店，礼堂天井另设升降口。","after":"StripTourLost3","tab":3,"point":3},
+{"region":"Strip","group":"战区","frame":"StripTourSpot4","label":"E 艺廊酒店","body":"二号阵营的开局据点。酒店有两条升降路线，东翼屋顶还能沿橙色滑索进入礼堂街区。","after":"StripTourLost4","tab":3,"point":4},
+{"region":"Strip","group":"战区","frame":"StripFloorHint","label":"C 排水隧道 · 下层占领","body":"上方车道和下方排水隧道可以同时通行。只有进入下层标线内才计入人数。悬停在地图标记或名称上，可以查看楼层提示。"},
+{"region":"Strip","group":"战区","frame":"StripSkyHint","label":"B 克拉广场 · 露天占领","body":"克拉广场的旗点露天开放，附近的高楼不会限制整个据点的占领高度。"},
+{"region":"Strip","group":"战区","frame":"StripOrderHint","label":"战术地图 · 隧道入口","body":"把鼠标移到 C 点可以确认占领楼层。按 L 查看升降口和楼间滑索，选好线路后在场景中跟随金色标记。"},
+{"region":"Strip","group":"战区","frame":"StripBreakSector1","label":"突破 · 第 1 防区","body":"酒店大堂、空中庭院。地图上的亮色区域为本方活动范围。两处据点都被攻下后，双方地面总部随防线移动。"},
+{"region":"Strip","group":"战区","frame":"StripBreakSector2","label":"突破 · 第 2 防区","body":"排水隧道、礼堂花园。两队的地面总部已经移动。沿亮色通道可以往返己方总部和本区据点。"},
+{"region":"Strip","group":"战区","frame":"StripBreakSector3","label":"突破 · 第 3 防区","body":"西侧艺廊、东侧艺廊。最后一段防线。步兵只能留在己方基地和当前战区。空中载具仍从两端的初始基地起飞。"},
+{"region":"Strip","group":"战区","frame":"StripRestricted","label":"越界倒计时","body":"进入对方基地或离开本方交战区会出现返回提示。连续越界 10 秒将强制重新部署。飞机仍可飞越其他防区。"},
+{"region":"Strip","group":"识别","frame":"StripLast","label":"击杀者追踪","body":"倒地后镜头用约一秒转向击杀者。拖动分隔线，可看到同一目标在测试挡板放下前后的红色轮廓。","base":"无遮挡","state":"隔着挡板","after":"StripOccluded"},
+{"region":"Strip","group":"识别","frame":"StripLastHull","label":"载具被击毁","body":"乘员倒地时追踪对方的载具。右下角逐项列出攻击者、武器、命中次数与实际装甲损失。"},
+{"region":"Strip","group":"识别","frame":"StripBuddy","label":"准心下的队友","body":"己方始终用蓝色。准心放到可见队友身上，头顶出现蓝色三角和呼号。切换阵营后颜色随本地视角更新。"},
+{"region":"Strip","group":"识别","frame":"StripContact","label":"标记敌兵","body":"对准可见的敌人按 Q，红色菱形会在头顶和地图上保留 8 秒。侦察兵人机比其他人机更常共享情报。"},
+{"region":"Strip","group":"识别","frame":"StripIntel","label":"战术地图 · 情报","body":"小地图和战术地图共享报告。敌军步兵用菱形表示，载具使用方块。过期后若没有新报告，敌方标记消失。"},
+{"region":"Strip","group":"识别","frame":"StripFriendlyHull","label":"友方装甲","body":"看向己方载具，蓝色标识会显示型号、乘员和耐久条。蓝色车体饰条和灯带表示友军。"},
+{"region":"Strip","group":"识别","frame":"StripEnemyHull","label":"敌方装甲","body":"瞄向有乘员的敌方载具按 Q。红色标记会和驾驶员的情报一起共享到地图上。"},
+{"region":"Strip","group":"载具","frame":"StripOverflight","label":"飞越城市天际线","body":"进攻方飞行员在接近高处前减速爬升，飞过建筑和天线后恢复巡航。"},
+{"region":"Strip","group":"载具","frame":"StripAirDeploy","label":"部署 · 单座固定翼","body":"部署列表中的载具留给玩家。公共载具在基地空置约 10 秒后，由可用的人机接手。固定翼为单人驾驶。","vehicleMode":"wing"},
+{"region":"Strip","group":"载具","frame":"StripBank","label":"A-10C · 侧倾转弯","body":"从己方最初的基地起飞。武器 1 的准心跟随机头，座舱和瞄准视角都要等飞机实际转向。","vehicleMode":"wing"},
+{"region":"Strip","group":"载具","frame":"StripInterior3","label":"A-10C · 驾驶舱","body":"按 V 切换座舱。速度、高度和姿态随飞机变化。飞回最初基地的蓝色补给圈内即可补充载具弹药。","vehicleMode":"wing"},
+{"region":"Strip","group":"载具","frame":"StripTracking","label":"A-10C · 机腹视角","body":"2 号位按住右键。镜头可以从水平线向下越过垂直俯视，再看向机身后下方。观察时飞机保持原有航向。","vehicleMode":"wing"},
+{"region":"Strip","group":"载具","frame":"StripLock","label":"A-10C · 已锁定","body":"持续瞄准 1.5 秒，锁定框变色，游戏内可用左键发射。按 1 切回每分钟 1200 发的机炮。","vehicleMode":"wing"},
+{"region":"Strip","group":"载具","frame":"StripPayload","label":"A-10C · 500 磅炸弹","body":"3 号位只携带一颗。右键向下看，左键投放。返回己方初始基地上空后可补回一颗。","vehicleMode":"wing"},
+{"region":"Strip","group":"载具","frame":"StripVehicle2","label":"AH-64D","body":"驾驶席配备四连发火箭与陶氏导弹，二号位可以切换机炮和 TV 弹，三号位负责运输。"},
+{"region":"Strip","group":"载具","frame":"StripPilot","label":"武直 · 第一人称","body":"驾驶舱转向会改变机身航向。大幅抬头或低头前进时也会随视线升降。按住右键期间可用空格和 Ctrl 控制高度。"},
+{"region":"Strip","group":"载具","frame":"StripCourse","label":"武直 · 跟随视角","body":"按 V 切换镜头。松开按键后，机身仍会朝鼠标选定的方向转动。"},
+{"region":"Strip","group":"载具","frame":"StripPodSight","label":"AH-64D · 四联火箭","body":"驾驶席准心左右各有两条亮格。四枚火箭的飞行速度提高到上一版的两倍。"},
+{"region":"Strip","group":"载具","frame":"StripPodFlight","label":"AH-64D · 左右交错","body":"四个起点与机身两侧的模型对齐。每离开一枚，对应位置的亮格熄灭，剩余数量随连发更新。"},
+{"region":"Strip","group":"载具","frame":"StripCursorReady","label":"AH-64D · 陶氏导弹","body":"AH-64D驾驶席的第二组武器使用菱形准心。无需先锁定，使用鼠标移动游戏内的引导点。"},
+{"region":"Strip","group":"载具","frame":"StripCursor","label":"AH-64D · 持续引导","body":"发射后视角留在驾驶席，弹体跟随准心。切换武器、座位或离开载具，都会结束当前引导。"},
+{"region":"Strip","group":"载具","frame":"StripAutoSight","label":"AH-64D · 二号位机炮","body":"三段开口环标明机炮准心，下方的温度弧线随着连射而增长。"},
+{"region":"Strip","group":"载具","frame":"StripTele","label":"武直 · TV 弹","body":"二号位按 2 选择 TV 弹，发射后移动鼠标控制方向。命中、超时或按右键都能返回载具视角。"},
+{"region":"Strip","group":"载具","frame":"StripVehicle0","label":"M1151","body":"八轮装甲车配有独立的车轮悬挂。驾驶席使用火炮和机枪，二、三号位负责运输。"},
+{"region":"Strip","group":"载具","frame":"StripVehicle1","label":"M1A2","body":"驾驶席可以使用火炮和机枪。二号位有五连发榴弹炮，三号位用于运送队员。"},
+{"region":"Strip","group":"载具","frame":"StripBeltSight","label":"坦克 · 机枪准心","body":"紧凑十字周围留有命中反馈的空隙。持续开火时准心扩开，温度弧线逐渐填满。"},
+{"region":"Strip","group":"载具","frame":"StripVolley","label":"坦克 · 五连发","body":"坦克二号位使用五连发榴弹炮。准心下方五格显示本轮余量，装填与驾驶席分开。"},
+{"region":"Strip","group":"载具","frame":"StripAft","label":"装甲车 · 运输席","body":"二号位和三号位只能搭乘，F1 可切回驾驶席。"},
+{"region":"Strip","group":"载具","frame":"StripGrade","label":"排水渠北坡","body":"从 C 点下方的排水渠沿坡道驶出。车辆会随坡度俯仰，车身会碾碎独立的低矮凸起。"},
+{"region":"Strip","group":"载具","frame":"StripImpact","label":"碰撞 · 推开挡路的车","body":"倾斜接触会使车身转动。空车受到推力后能继续滑行一段，再逐渐停下。达到一定速度时，前进或倒车均可碾压敌军。"},
+{"region":"Strip","group":"载具","frame":"StripPrivacy","label":"小队 · 保留空座","body":"右下角显示锁定状态。换座时仍阻止新乘员进入，已有乘员可以留下。离开后，这辆载具向队友开放。","vehicleMode":"lock"},
+{"region":"Strip","group":"载具","frame":"StripStation","label":"载具补给站","body":"带十字灯的补给箱已竖直落地。全图有 6 座。双方总部各有一座，其余站点共用。"},
+{"region":"Strip","group":"载具","frame":"StripWeld","label":"焊枪 · 维修友车","body":"工程兵按 4 切换焊枪。靠近受损友方载具，按住左键恢复耐久。"},
+{"region":"Strip","group":"破坏","frame":"StripThicket","label":"草木与掩蔽","body":"点射可以打落叶片，爆炸和载具可以清出通路。拖动查看同一片灌木的变化。","base":"破坏前","state":"破坏后","after":"StripClearing"},
+{"region":"Strip","group":"破坏","frame":"StripLeaves","label":"破碎的枝叶","body":"破坏会留下局部缺口，叶片与木屑飞散。镜头移开再回来，缺口仍然保留。"},
+{"region":"Strip","group":"破坏","frame":"Film1414","label":"楼体 · 冲击前后","body":"拖动黄线，对照同一局中受损前后的楼体。两帧随摄影机略微移动，底层仍能提供部分掩体。","after":"Film1532","base":"冲击前","state":"坍塌后","clip":46.35},
+{"region":"Strip","group":"破坏","frame":"StripHullBreak","label":"车体残片","body":"车辆被击毁后，破口会随分离的部件保留。残片在地面翻滚、落水后溅起水花，数秒后自动回收。"},
+{"region":"Strip","group":"破坏","frame":"StripSpan","label":"霓虹天桥","body":"左右拖动黄色分隔线。损毁的桥段会落向街面，两端楼梯与桥台保留，下面的车道仍可通行。","after":"StripMissing","fix":"StripRestored","tab":2},
+{"region":"Strip","group":"破坏","frame":"StripRestored","label":"重构完成","body":"桥面重新接合，碰撞和通行路线恢复。正式对局中选工程兵，按 4 切换焊枪，靠近受损段后按住左键。"},
+{"region":"Strip","group":"破坏","frame":"StripCover2","label":"C 排水隧道","body":"03 号哨站位于大道下层。哨站门窗受损后，两面高墙和一面矮墙仍保有碰撞，缆绳入口也保持开放。","after":"StripAfter2","tab":3},
+{"region":"Strip","group":"破坏","frame":"StripTourMarker","label":"风暴 · 星环灯塔","body":"拖动黄线查看天气变化。地标与据点承重结构受到保护。实地预览按 4，再按空格切换晴雨。","after":"StripTourSquall","base":"晴朗","state":"雷雨","tab":4},
+{"region":"Strip","group":"缆绳","frame":"StripRopes","label":"全城缆绳路线","body":"绿色双箭头标出 12 处升降口，橙线连接 3 对楼顶。在战术地图点选缆绳名称，回到场景就能看到金色路标。"},
+{"region":"Strip","group":"缆绳","frame":"StripWalkStart","label":"C 点南口","body":"主菜单切到拉斯维加斯大道，按 7 直接来到这里。前方滑轮通往街面，向另一端走能找到北口。"},
+{"region":"Strip","group":"缆绳","frame":"Lower1","label":"隧道下层","body":"征服的 C 点和突破第二防区的 2A 在排水道下层。地面车道与据点分开判定，悬挂在缆绳上也不会计入占领人数。"},
+{"region":"Strip","group":"缆绳","frame":"Upper1","label":"上层大道","body":"大道从据点上方穿过。路两边有升降口，南北坡道提供步行通路。"},
+{"region":"Strip","group":"缆绳","frame":"RopeThird0","label":"从下层上升","body":"先按 V 切成第三人称，再按 E 挂接。行程中有剩余距离提示，抵达出口后自动站稳。"},
+{"region":"Strip","group":"缆绳","frame":"StripRopeDown","label":"街面入口","body":"靠近带青色灯带的支架，按 E 下到隧道。每条缆绳一次运送一人，使用中会暂时变灰。"},
+{"region":"Strip","group":"缆绳","frame":"RopeRide0","label":"下降过程","body":"按 E 可在途中反向，空格可跳离。通过缆绳时会收起随身装备，落地后自动恢复。"},
+{"region":"Strip","group":"缆绳","frame":"RopeBase2","label":"奥林匹斯穹顶","body":"在 A 点大堂的挑空处找到升降缆绳。出站后可走上高台，转向旁边的橙色横渡架。"},
+{"region":"Strip","group":"缆绳","frame":"RopeView3","label":"东塔露台","body":"从露台回望街区。两条升降缆绳和一条楼间滑索串起奥林匹斯高处。"},
+{"region":"Strip","group":"缆绳","frame":"RopeThird12","label":"奥林匹斯连线","body":"两座平台的落点分开布置。先下升降缆绳，再走到滑索支架旁按 E 横渡。"},
+{"region":"Strip","group":"缆绳","frame":"RopeThird7","label":"礼堂东楼","body":"在礼堂花园附近乘升降缆绳上楼。礼堂东西两侧和天井一共设有三处入口。"},
+{"region":"Strip","group":"缆绳","frame":"RopeView7","label":"楼顶换乘","body":"抵达礼堂东楼高台后，沿橙色滑索可以到达艺廊酒店的东翼。"},
+{"region":"Strip","group":"缆绳","frame":"RopeThird14","label":"礼堂至艺廊","body":"三条楼间滑索均可往返。这条线从礼堂经过霓虹大道上空，一直通往艺廊酒店。"},
+{"region":"Strip","group":"缆绳","frame":"StripWalkGlide","label":"第一人称横渡","body":"试走时用左右方向键选第 15 处。按 E 挂接，在横渡时按 V 比较第一人称和跟随视角。"},
+{"region":"Strip","group":"装备","frame":"StripKit0","label":"突击兵","body":"榴弹炮、肾上腺素针和两颗手雷。使用针剂后恢复生命并加速八秒。"},
+{"region":"Strip","group":"装备","frame":"StripKit1","label":"医疗兵","body":"起搏器救人，医疗补给包回复生命，补充主副武器备弹、投掷物和兵种装备。携带两颗烟雾弹。"},
+{"region":"Strip","group":"装备","frame":"StripKit2","label":"工程兵","body":"携带火箭筒、焊枪和一颗手雷。焊枪可修友车、修城区天桥或破坏敌车。"},
+{"region":"Strip","group":"装备","frame":"StripKit3","label":"侦察兵","body":"四颗 C4、探测仪和一颗手雷。探测仪可放置在地面，兼作短时再部署信标。"},
+{"region":"Strip","group":"装备","frame":"Rescue","label":"救援队友","body":"按 3 切出起搏器，靠近倒地的友军后按住左键。"},
+{"region":"Strip","group":"装备","frame":"FieldBag","label":"医疗补给包","body":"为附近队员补充生命、主副武器备弹、职业装备和投掷物，也能加快针剂、补给包与探测仪恢复。"},
+{"region":"Strip","group":"装备","frame":"FieldSmoke","label":"烟雾效果","body":"医疗兵每次部署携带两颗烟雾弹。按 G 投出，烟雾会暂时影响视线。"},
+{"region":"Strip","group":"装备","frame":"Charges","label":"侦察装备","body":"3 键选中 C4 后，右键丢出，左键引爆本次放置的全部 C4。切换装备后放置物保留。"},
+{"region":"Strip","group":"装备","frame":"Detector","label":"探测仪","body":"按 4 取出探测仪，点击地面放置。工作时会定期扫描 52 米内的敌人。"},
+{"region":"Strip","group":"装备","frame":"Blade","label":"持刀检视","body":"F 点按快速出刀，长按则保持持刀。I 检视，按 1 或 2 换回主副武器。"},
+{"region":"Strip","group":"装备","frame":"Review","label":"主武器检视","body":"按 I 近看手持装备的方块细节。再次按 I 或使用装备即可中止。"},
+{"region":"Strip","group":"装备","frame":"StripLobCycle","label":"榴弹炮 · 装填","body":"每发之后单独装填。切换装备会中断，切回来后会继续准备下一发。"},
+{"region":"Strip","group":"装备","frame":"StripTubeCycle","label":"火箭筒 · 装填","body":"右下角分别显示当前一发和剩余弹药。用完后可在医疗补给包旁补充。"},
+{"region":"Strip","group":"装备","frame":"StripSight2","label":"M4A1 · 2.3×","body":"青绿色双弧。不同枪的腰射、开镜和连续射击扩散各有差异。"},
+{"region":"Strip","group":"装备","frame":"StripSight5","label":"P90 · 2.1×","body":"短翼与下方立线。不同枪的腰射、开镜和连续射击扩散各有差异。"},
+{"region":"Strip","group":"载具","frame":"StripHorizon","label":"平视 · 左右各 90°","body":"固定翼镜头覆盖完整的前方水平半圈。按鼠标中键回到平视。左下角蓝圈是己方初始空勤基地，补给半径为 92 米。","vehicleMode":"wing"},
+{"region":"Strip","group":"破坏","frame":"StripMuzzle","label":"开火扬尘","body":"画面中有两处独立的烟尘。上方的烟团沿发射方向散开，地面尘土沿路面向外扩散。","after":"StripDrift","base":"开火瞬间","state":"烟尘扩散","effect":true},
+{"region":"Strip","group":"破坏","frame":"StripFallingDust","label":"楼板断裂","body":"外墙和楼板分组脱落。碎块下落时拖出细尘，落地时按速度和体量产生第二次扬尘。","effect":true},
+{"region":"Strip","group":"破坏","frame":"StripAfterDust","label":"落地与消散","body":"大块残片落地后，烟尘仍在随风漂移。潮湿路面会减少扬尘，动态烟尘不改变烟雾弹的遮蔽规则。","effect":true}
+]
+</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const each=(s,f)=>document.querySelectorAll(s).forEach(f);
+const names={Wake:'威克岛',Strip:'拉斯维加斯大道'};
+const cards=JSON.parse($('#frames').textContent);
+const regions=Object.keys(names);
+const file=item=>item+'.webp';
+const gallery=$('#gallery'), groups=$('.controls');
+let current=null,shown=[],idx=0;
+const memo={Wake:{},Strip:{}};
+const total=new Set(cards.flatMap(c=>[c.frame,c.after,c.fix]).filter(Boolean)).size;
+$('#track').textContent=total+' 张实机画面　 /　 1920 × 1080';
+const msg=document.createElement('span');
+msg.hidden=true;msg.id='msg';msg.textContent='图片未找到，请确认图片和本页位于同一文件夹内。';
+$('.image').append(msg);
+$('#right').onerror=$('#left').onerror=()=>{msg.hidden=false};
+function button(t,action){
+  let b=document.createElement('button');b.textContent=t;b.onclick=action;return b;
+}
+function active(el,on){el.setAttribute('aria-pressed',String(on))}
+function home(r){return cards.find(c=>c.region===r)}
+function openMap(r){
+  if(current&&current.region===r)return;
+  show(memo[r].last||home(r));
+}
+function split(n){
+  $('#handle').value=n;
+  document.documentElement.style.setProperty('--rail',n+'%');
+  $('#before').style.visibility=n<18?'hidden':'visible';
+  $('#after').style.visibility=n>82?'hidden':'visible';
+}
+
+function topics(c){
+  let r=c.region;
+  groups.replaceChildren();
+  const labels=[...new Set(cards.filter(q=>q.region===r).map(q=>q.group))];
+  labels.forEach(k=>{
+    const b=button(k,()=>show(memo[r][k]||cards.find(q=>q.group===k&&q.region===r)));
+    b.dataset.topic=k;groups.append(b);
+  });
+  each('[data-map]',(b,i)=>active(b,regions[i]===r));
+}
+function thumbnails(c){
+  shown=cards.filter(it=>it.region===c.region&&it.group===c.group);
+  each('[data-topic]',b=>active(b,b.dataset.topic===c.group));
+  $('#group').textContent=c.group+'实录';
+  gallery.replaceChildren();
+  shown.forEach((it,n)=>{
+    const b=button('',()=>{show(it);if(innerWidth<1051)$('.focus').scrollIntoView({block:'start'})});
+    const img=new Image(),t=document.createElement('b');
+    img.loading=n<7||Math.abs(n-shown.indexOf(c))<5?'eager':'lazy';img.alt='';img.src=file(it.frame);
+    t.textContent=it.label;b.title=it.label;
+    b.append(img,t);gallery.append(b);
+  });
+  gallery.scrollLeft=0;
+}
+const spots=document.createElement('div');
+spots.id='spots';$('.image').append(spots);
+function points(c){
+  spots.replaceChildren();
+  const links=$('#links'),map=cards.find(q=>q.region===c.region&&q.links);
+  links.replaceChildren();
+  const compact=!c.links&&!Number.isInteger(c.point);
+  links.classList.toggle('compact',compact);
+  let home=button(compact?'查看五点部署图  ↗':'部署图',()=>show(map));
+  active(home,!!c.links);links.append(home);
+  if(compact)return;
+  map.links.forEach((p,i)=>{
+    const dest=cards.find(q=>q.region===c.region&&q.point===i);
+    const jump=()=>show(dest);
+    const key=button(p.title[0],jump);key.title=p.title;key.setAttribute('aria-label',p.title);
+    active(key,i===c.point);links.append(key);
+    if(!c.links)return;
+    const mark=button('',jump);
+    mark.title=p.title;mark.setAttribute('aria-label','查看 '+p.title);
+    mark.style.left=p.x+'%';mark.style.top=p.y+'%';spots.append(mark);
+  });
+}
+function howTo(c){
+  const k=t=>'<kbd>'+t+'</kbd>';
+  const tour='主菜单按 '+k('T')+' 进入实地预览<br>';
+  if(Number.isFinite(c.clip)){
+    const seconds=Math.floor(c.clip),stamp=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+    return '<a class="clip" href="../67风云-实机演示.mp4#t='+c.clip+'" data-at="'+c.clip+'"><span aria-hidden="true">▶</span>播放此段 <span class="stamp">'+stamp+'</span></a>';
+  }
+  if(c.frame.includes('Last'))return '倒地时自动显示击杀报告<br>'+k('空格')+' 重新部署，或等待队友救起';
+  if(c.frame.includes('TourKit'))return tour+'按 '+k('6')+' 进入装备陈列　'+k('Q')+' '+k('E')+' 切换';
+  if(c.group==='编辑')return '主界面右上角连续点击三次斜杠<br>'+k('Ctrl + S')+' 保存　'+k('Ctrl + Z')+' 撤销';
+  if(c.group==='分路')return '左右拖动分隔线，对照同一时刻的轨迹<br>开发者模式中可调整人机分路宽度';
+  if(c.effect)return '开发者模式 → 对局规则 → 动态烟尘<br>可调整烟尘浓度并预览天气';
+  if(c.frame.endsWith('Horizon'))return '选固定翼，按 '+k('2')+' 后按住右键<br>鼠标中键回到水平视角';
+  if(c.group==='识别')return k('Q')+' 标记敌人　'+k('M')+' 查看战术地图<br>蓝色三角为友军，红色菱形为已标记的敌兵';
+  if(c.frame.endsWith('Restricted'))return '跟随返回箭头回到亮色区域<br>'+k('M')+' 查看本方基地和当前防线';
+  if(c.frame.endsWith('HullBreak'))return '残片沿车辆原有运动方向散开<br>自动清理后，路面继续通行';
+  if(c.tab===4)return tour+'按 '+k('4')+' 选择天气，按 '+k('空格')+' 切换晴雨';
+  if(/(Floor|Sky|Order)Hint$/.test(c.frame))return '部署时悬停在据点上查看占领条件<br>对局中按 '+k('M')+' 查看战术地图';
+  if(c.links)return '正式比赛中按 '+k('M')+' 查看战术地图<br>点击据点即可给小队下令';
+  if(c.group==='地表')return '主菜单按 '+k('7')+' 进入试走，'+k('P')+' 隐藏界面<br>设置中可切换天气和画面精度';
+  if(c.group==='瞄具')return k('1')+' '+k('2')+' 切换枪械　'+k('3')+' 选职业装备<br>按住鼠标右键开镜　'+k('V')+' 切换视角';
+  if(c.after)return tour+'按 '+k(c.tab)+' 切换场景，按 '+k('空格')+(c.fix?' 断桥或重构':c.tab===2?' 测试冲击':' 击碎门窗');
+  if(c.group==='缆绳')return '城区按 '+k('7')+' 试走，'+k('←')+' '+k('→')+' 切换路线<br>'+k('E')+' 挂接或反向　'+k('空格')+' 跳离';
+  if(c.group==='陈列')return tour+'按 '+k('6')+' 查看装备，'+k('Q')+' '+k('E')+' 切换';
+  if(c.vehicleMode==='wing')return k('1')+' 机炮　'+k('2')+' 导弹　'+k('3')+' 炸弹<br>'+k('A')+' '+k('D')+' 转弯　'+k('V')+' 视角　'+k('E')+' 跳伞';
+  if(c.frame.includes('TourKit'))return tour+k('6')+' 查看积木模型，右键拖动旋转';
+  if(c.group==='装备')return k('1')+' '+k('2')+' 主副武器　'+k('3')+' '+k('4')+' 兵种装备<br>'+k('G')+' 投掷　'+k('F')+' 出刀　'+k('I')+' 检视';
+  if(c.vehicleMode==='lock')return '选“游戏设置” → “锁定载具” → “开启”<br>'+k('F')+' 换座　'+k('F1')+' 返回驾驶席';
+  if(c.group==='载具')return k('E')+' 上下车　'+k('1')+' '+k('2')+' 选武器<br>'+k('F')+' 换座　'+k('F1–F3')+' 选座　'+k('V')+' 视角';
+  if(c.group==='兵种')return k('1')+' '+k('2')+' 主副武器　'+k('3')+' '+k('4')+' 兵种装备<br>'+k('G')+' 投掷　'+k('F')+' 出刀　'+k('I')+' 检视';
+  if(c.group==='破坏')return tour+'按 '+k('Q')+' '+k('E')+' 切换场景，按 '+k('R')+' 重置';
+  if(c.frame.startsWith('WakeWreck'))return '威克岛征服按 '+k('7')+' 进入自由试走<br>再按一次 '+k('←')+' 前往 E 沉船平台';
+  return '主菜单按 '+k('Tab')+' 换图，按 '+k('7')+' 试走<br>'+k('Enter')+' 参战　'+k('M')+' 战术地图';
+}
+function show(c){
+  if(!c||current===c)return;
+  if(!current||current.region!==c.region)topics(c);
+  if(!current||current.region!==c.region||current.group!==c.group)thumbnails(c);
+  current=c;idx=shown.indexOf(c);memo[c.region][c.group]=memo[c.region].last=c;
+  points(c);
+  const cmp=!!c.after;
+  msg.hidden=true;
+  const right=$('#right'),left=$('#left');
+  right.alt=c.label+(cmp?' · '+(c.state||'受击后'):'');
+  right.src=file(c.after||c.frame);
+  left.hidden=!cmp;
+  if(cmp){left.alt=c.label+' · '+(c.base||'完好');left.src=file(c.frame)}
+  $('#region').textContent=names[c.region]+'　/　'+c.group;
+  $('#subject').textContent=c.label;
+  $('#desc').textContent=c.body;
+  $('#how').innerHTML=howTo(c);
+  $('#counter').textContent=String(idx+1).padStart(2,'0')+' / '+String(shown.length).padStart(2,'0');
+  document.title=c.label+' · 67风云实机对照';
+  each('#handle,.cursor,.tag,#hints',node=>{node.hidden=!cmp});
+  $('#before').textContent=$('#whole').textContent=c.base||'完好';
+  $('#after').textContent=$('#broken').textContent=c.state||(c.fix?'断开':'门窗破损');
+  $('#repair').hidden=!c.fix;
+  $('#photoLink').hidden=cmp;$('#photoLink').href=file(c.frame);
+  if(cmp)split(c.fix?48:56);
+  each('#gallery button',(b,i)=>active(b,i===idx));
+  const box=gallery.children[idx],gap=box.offsetWidth+12;
+  const target=box.getBoundingClientRect(),rail=gallery.getBoundingClientRect();
+  if(target.left<rail.left-1||target.right>rail.right+1||idx===0)
+    gallery.scrollTo({left:Math.max(0,idx*gap-gallery.clientWidth*.3),behavior:'instant'});
+  try{history.replaceState(null,'','#'+c.frame)}catch{}
+}
+function byHash(){
+  const target=location.hash.substring(1).toLowerCase();
+  return cards.find(c=>c.frame.toLowerCase()===target)||home(target==='strip'?'Strip':'Wake');
+}
+function jump(n){show(shown[(idx+n+shown.length)%shown.length])}
+each('[data-map]',(b,i)=>b.onclick=()=>openMap(regions[i]));
+const handle=$('#handle');
+handle.oninput=e=>split(Number(e.target.value));
+function scrub(e){
+  const area=handle.getBoundingClientRect();
+  split(Math.min(100,Math.max(0,100*(e.clientX-area.left)/area.width)));
+}
+handle.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();handle.focus({preventScroll:true});handle.setPointerCapture(e.pointerId);scrub(e)};
+handle.onpointermove=e=>{if(handle.hasPointerCapture(e.pointerId))scrub(e)};
+handle.onpointerup=e=>{if(handle.hasPointerCapture(e.pointerId)){scrub(e);handle.releasePointerCapture(e.pointerId)}};
+$('#broken').onclick=()=>split(0);
+$('#whole').onclick=()=>split(100);
+
+$('#repair').onclick=()=>show(shown.find(c=>c.frame===current.fix));
+$('#prev').onclick=()=>jump(-1);$('#next').onclick=()=>jump(1);
+window.addEventListener('keydown',e=>{
+  if($('#player').open||e.target===handle||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();jump(e.key==='ArrowLeft'?-1:1)}
+});
+const player=$('#player'),movie=$('#movie');
+document.addEventListener('click',e=>{
+  const link=e.target.closest('a.film,a.clip');
+  if(!link||e.metaKey||e.altKey||e.ctrlKey||e.shiftKey||!player.showModal)return;
+  e.preventDefault();
+  const at=Number(link.dataset.at||0);
+  $('#filmTitle').textContent=link.dataset.at?'67风云　/　'+current.label:'67风云　/　实机演示';
+  player.showModal();
+  movie.currentTime=at;
+  movie.play().catch(()=>{});
+});
+$('#closeMovie').onclick=()=>player.close();
+player.addEventListener('close',()=>movie.pause());
+player.addEventListener('click',e=>{if(e.target===player)player.close()});
+window.addEventListener('hashchange',()=>show(byHash()));
+show(byHash());
+</script>
+</body>
+</html>

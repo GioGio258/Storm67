@@ -1,0 +1,281 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Clay;
+
+public partial class Frontline
+{
+    class Jet {
+        public Transform t;
+        public Renderer r;
+        public int col;
+        public Vector3 v;
+        public float end,born,radius;
+    }
+    readonly List<Jet> beams=new List<Jet>(),smoke=new List<Jet>(),flashes=new List<Jet>(),rings=new List<Jet>();
+    const float MuzzleDim=.4f;
+    int nextBeam,nextSmoke,nextFlash,nextRing;
+    GameObject[] cuffs=new GameObject[23];
+    Transform hand,energyBar,pack,spark;
+    Vector3 barOrigin,packOrigin;
+    float previousYaw,previousPitch,leanLead,leanLift,sprintBlend;
+    GameObject hold;
+    GameObject glove,exhibition,avatar,wingman,flyer;
+    Transform lArm,rArm,lh,rh,helm,showcaseKit;
+    float equipTime;
+    int cuff=-1,showRole=-1,showSide=-1,gloveSide,showPrimary=-1;
+    Material wrist;
+    Jet AddEffect(string name,List<Jet> set,Mesh model,Material material){
+        var go=Node(name,default,null,Effect);
+        var item=new Jet{t=go.transform,r=RenderMesh(go,model,false,material)};
+        go.SetActive(false);set.Add(item);return item;
+    }
+    void SetupFx(){
+        BuildAsh();
+        var view=new Batch();
+        for(int i=0;i<60;i++){
+            var rot=Y(i*6);
+            view.Box(rot*V(0,0,1),V(.091f,.016f,.034f),Color.white,rot);
+        }
+        var mesh=view.Bake();
+        for(int i=0;i<219;i++)AddEffect("粒子束",beams,cube,Mat("Jet"));
+        for(int i=0;i<243;i++)AddEffect("方雾",smoke,cube,Mat("Jet"));
+        for(int i=0;i<43;i++)AddEffect("极光",flashes,halo,Mat("Aura"));
+        for(int i=0;i<57;i++)AddEffect("脉冲圈",rings,mesh,Mat("Jet"));
+    }
+    void Beam(Vector3 a,Vector3 b,int c,float w,float life){
+        var d=b-a;if(d.sqrMagnitude<.000021f)return;
+        var q=beams[nextBeam++%beams.Count];q.t.gameObject.SetActive(true);
+        q.t.SetPositionAndRotation((a+b)*.5f,Quaternion.LookRotation(d));
+        q.t.localScale=V(w,w,d.magnitude);
+        q.col=c;q.born=Time.time;q.end=Time.time+life;q.radius=w;
+        Tint(q.r,C(c,.971f));
+    }
+    void Lightning(Vector3 p){
+        var a=p;
+        for(int j=0;j<20;j++){
+            Vector3 b=p+Up((j+1)*4.84f)+XZ(Random.Range(-3.76f,3.76f),Random.Range(-2.87f,2.77f));
+            Beam(a,b,0xCCFCFF,.278f,.328f);Beam(a,b,0x4382FF,.616f,.253f);
+            if(j%4==0)Beam(a,b+Random.insideUnitSphere*11,0x8FCFFF,.144f,.186f);
+            a=b;
+        }
+        flash=.791f;Sound("storm",.45f);
+    }
+    void FlashAt(Vector3 p,float radius,int c){
+        var f=flashes[nextFlash++%flashes.Count];f.t.gameObject.SetActive(true);
+        f.t.SetPositionAndRotation(p,cam.transform.rotation);
+        f.t.localScale=Vector3.one*radius;f.end=Time.time+.241f;f.born=Time.time;f.col=c;f.radius=radius;
+        Tint(f.r,C(c,.953f));
+    }
+    void RingFX(Vector3 p,int c,float radius,float height,float life){
+        var f=rings[nextRing++%rings.Count];f.t.gameObject.SetActive(true);
+        f.t.position=p;f.end=Time.time+life;f.born=Time.time;f.col=c;f.radius=radius;
+        f.t.localScale=V(.036f,height,.036f);Tint(f.r,C(c,.88f));
+    }
+    void Cloud(Vector3 p,float radius,int count){
+        if(Distance(cam.transform.position,p)>146)return;
+        for(int i=0;i<count;i++){
+            var q=smoke[nextSmoke++%smoke.Count];
+            q.t.gameObject.SetActive(true);
+            var noise=Random.insideUnitSphere;
+            noise.y=Abs(noise.y);
+            q.t.SetPositionAndRotation(p+noise*radius*.38f,Random.rotation);
+            q.v=noise*radius*Random.Range(.28f,.814f)+Up(.42f);
+            q.born=Time.time;q.end=Time.time+Random.Range(.85f,2.539f);
+            q.col=i%3==0?0x857964:i%2==0?0x5D6056:0x9D8F7B;
+            q.radius=Random.Range(.41f,1.31f)*radius;
+            q.t.localScale=Vector3.one*radius*.251f;
+            Tint(q.r,C(q.col,.33f));
+        }
+    }
+    bool Fade(Jet q,out float ratio){
+        ratio=0;if(!q.t.gameObject.activeSelf)return false;
+        if(Time.time>=q.end){q.t.gameObject.SetActive(false);return false;}
+        ratio=(q.end-Time.time)/Max(.001f,q.end-q.born);return true;
+    }
+    readonly Vector4[] poolsFx=new Vector4[4];
+    readonly Vector4[] hueFx=new Vector4[4];
+    void EffectFrame(float dt){
+        foreach(var q in beams)if(Fade(q,out float a)){
+            float w=q.radius*(.53f+.47f*a);
+            q.t.localScale=V(w,w,q.t.localScale.z);Tint(q.r,C(q.col,a*.87f));
+        }
+        foreach(var q in smoke)if(Fade(q,out float a)){
+            q.t.position+=(q.v+V(.81f,.46f,.113f))*dt;
+            q.t.localScale=Vector3.one*(q.radius*(1.16f-.92f*a));
+            q.t.Rotate(8*dt,27*dt,6*dt);
+            Tint(q.r,C(q.col,.34f*a*a));
+        }
+        foreach(var q in rings)if(Fade(q,out float a)){
+            float r=q.radius*Max(.022f,1-a*a);
+            q.t.localScale=V(r,Min(q.radius,11f),r);Tint(q.r,C(q.col,a*.81f));
+        }
+        var eye=cam.transform.position;
+        for(int k=0;k<4;k++){poolsFx[k]=default;hueFx[k]=default;}
+        foreach(var q in flashes)if(Fade(q,out float a)){
+            var p=q.t.position;q.t.rotation=cam.transform.rotation;
+            float d=(eye-p).sqrMagnitude;
+            float fade=Clamp01((d-.067f)/.5f);
+            Tint(q.r,C(q.col,fade*Min(1,a*2)));
+            if(d>56*56||q.radius<1.6f)continue;
+            int k=0;float low=10000;
+            for(int j=0;j<4;j++)if(hueFx[j].w<low){low=hueFx[j].w;k=j;}
+            float f=a*q.radius/(13+Sqrt(d));
+            if(f<=low)continue;
+            poolsFx[k]=new Vector4(p.x,p.y,p.z,q.radius*.763f);
+            var c=C(q.col);hueFx[k]=new Vector4(c.r*a,c.g*a,c.b*a,f);
+        }
+        Shader.SetGlobalVectorArray("FX_Spots",poolsFx);Shader.SetGlobalVectorArray("FX_Hues",hueFx);
+        AshFrame(dt);
+    }
+    GameObject Sleeve(string id){
+        var go=Make(id,default,0,cam.transform,Coat(side));
+        foreach(var g in go.GetComponentsInChildren<Renderer>()){
+            g.sharedMaterial=wrist;g.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+        go.SetActive(false);return go;
+    }
+    void SetupGloves(){
+        gloveSide=side;wrist=new Material(brick);wrist.renderQueue=2563;wrist.SetFloat("_Hand",1);
+        for(int k=0;k<equipment.Length;k++)cuffs[k]=Sleeve(equipment[k]);
+        glove=Sleeve("LeadHand");hold=Sleeve("HoldHand");
+    }
+    void HideGloves(){
+        foreach(var o in cuffs)o.SetActive(false);
+        glove.SetActive(false);hold.SetActive(false);
+    }
+    void SetGloves(){
+        HideGloves();
+        if(gloveSide!=side){
+            foreach(var o in cuffs)Destroy(o);
+            Destroy(glove);Destroy(hold);Destroy(wrist);SetupGloves();
+        }
+        cuff=CurrentViewItem;hand=cuffs[cuff].transform;
+        energyBar=hand.Find("glint");pack=hand.Find("power");spark=hand.Find("spark");
+        barOrigin=JointOrigin(equipment[cuff],"glint");packOrigin=JointOrigin(equipment[cuff],"power");
+        previousYaw=yaw;previousPitch=pitch;leanLead=leanLift=0;
+        equipTime=Time.time;sprintBlend=0;
+    }
+    static Vector3 JointOrigin(string id,string name){
+        foreach(var j in models[id].joints)if(j.key==name)return j.Offset;
+        return default;
+    }
+    void PoseGloves(float dt,float amount){
+        if(cuff<0)return;
+        if(active&&cuff!=CurrentViewItem)SetGloves();
+        if(player.cable!=null){ClimbingHands();return;}
+        bool on=active&&!third&&Seat==null&&!player.swimming&&!player.glide&&!GlassView;
+        if(hand.gameObject.activeSelf!=on){hand.gameObject.SetActive(on);glove.SetActive(on);hold.SetActive(on);}
+        if(!on)return;
+        float start=throwEnd>Time.time?0:Clamp01(1-(Time.time-equipTime)*4.57f);
+        float cycling=player.recharge<=0?0:Sin(PI*Clamp01((player.recharge-Time.time)/cycleTime[cuff]));
+        float focus=SmoothStep(0,1,zoom)*(1-cycling);
+        float swing=Sin(moveBob*.537f)*amount*(1-.83f*focus);
+        float bob=Cos(moveBob)*amount*(1-.85f*focus);
+        float weight=cuff==2?1.25f:cuff==4?.75f:1;
+        float damp=1-Exp(-dt*12/weight);
+        leanLead=Lerp(leanLead,Clamp(DeltaAngle(previousYaw,yaw)/Max(.001f,dt)*-.014f,-4,4),damp);
+        leanLift=Lerp(leanLift,Clamp(DeltaAngle(previousPitch,pitch)/Max(.001f,dt)*.015f,-3,3),damp);
+        previousYaw=yaw;previousPitch=pitch;
+        sprintBlend=MoveTowards(sprintBlend,player.sprinting&&blow<.07f&&!aiming?1:0,dt*6.79f);
+        float run=SmoothStep(0,1,sprintBlend);
+        float f=1-focus;
+        float breath=Sin(Time.time*1.891f)*.0032f*f;
+        Vector3 rest=V(cuff==4?.138f:.174f,cuff==2?-.193f:-.177f,cuff==4?.355f:.438f);
+        if(Compact(cuff))rest=V(.158f,-.176f,.386f);
+        if(cuff==Satchel)rest=V(.119f,-.231f,.516f);
+        if(cuff==Pads)rest=V(.116f,-.174f,.463f);
+        if(cuff==Rocket||cuff==1)rest=V(.201f,-.201f,.465f);
+        var aim=V(0,cuff==4?-.092f:cuff==11?-.117f:-.155f,cuff==4?.299f:.323f);
+        float hop=Clamp(player.vy*.0023f,-.027f,.022f)*f;
+        Vector3 sway=V(swing*.025f+leanLead*.0024f*f,bob*.013f+breath-hop,.009f*bob);
+        Vector3 offset=V(.054f,-.036f,-.034f)*cycling+V(-.04f,-.462f,-.08f)*start;
+        Vector3 sprint=V(-.012f,-.039f-.029f*Cos(moveBob),-.034f)*run;
+        float kick=blow*(.71f+.29f*f);
+        hand.localPosition=Vector3.Lerp(rest,aim,focus)+offset+sway+sprint+V(.0012f,.0095f,-.051f)*kick;
+        float angleX=(-4.8f+leanLift)*f+start*39-19*cycling-3.41f*kick-1.6f*swing+run*12;
+        float angleY=(-8+leanLead)*f-17*cycling-34*run;
+        float angleZ=(-4.3f+2*swing+leanLead*.78f)*f-39*cycling+run*(14+swing*5);
+        var itemPosition=hand.localPosition;
+        var itemRotation=Quaternion.Euler(angleX,angleY,angleZ);
+        AnimateFirstPerson(cuff,ref itemPosition,ref itemRotation);
+        hand.localPosition=itemPosition;hand.localRotation=itemRotation;hand.localScale=Vector3.one;
+        if(energyBar){
+            energyBar.localPosition=barOrigin-Up(cycling*.033f);
+            energyBar.localScale=V(1,1,Clamp((float)player.Remaining/Max(1,allocations[player.role]),.14f,1));
+        }
+        if(pack){
+            pack.localPosition=packOrigin+V(.014f,-.15f,-.028f)*cycling;
+            pack.localRotation=Quaternion.Euler(12*cycling,0,9*cycling);
+        }
+        if(spark)spark.localScale=Vector3.one*(1+2.85f*blow);
+        if(vr)PicoHand(cycling,start,kick);
+        Grasp(cuff,cycling);
+    }
+    static void FindGrip(Transform arm,Transform fore,Vector3 target,int side){
+        // Two-bone pose in the body frame. Keep the elbow on the character's own side.
+        Vector3 origin=arm.localPosition;
+        Vector3 diff=target-origin;
+        float reach=Clamp(diff.magnitude,.101f,.588f);
+        var unit=diff.normalized;
+        float along=(.292f*.292f-.307f*.307f+reach*reach)/Max(.001f,2*reach);
+        float away=Sqrt(Max(0,.292f*.292f-along*along));
+        var normal=Vector3.ProjectOnPlane(V(side*.62f,-1,-.38f),unit).normalized;
+        var mid=unit*along+normal*away;
+        arm.localRotation=Quaternion.FromToRotation(fore.localPosition,mid);
+        fore.localRotation=Quaternion.Inverse(arm.localRotation)*Quaternion.FromToRotation(Vector3.down,diff-mid);
+    }
+    static void Grip(Transform gear,Transform l,Transform left,Transform r,Transform right,bool compact){
+        Vector3 aim=gear.localPosition;Quaternion q=gear.localRotation;
+        FindGrip(l,left,aim+q*(compact?V(-.045f,-.086f,.063f):V(-.051f,-.052f,.288f)),-1);
+        FindGrip(r,right,aim+q*V(.021f,-.084f,-.045f),1);
+    }
+    void Showcase(){
+        exhibition=Node("序幕 · 67");
+        flyer=Make("Cyclone",default,0,exhibition.transform,0);
+        wingman=Make("Cyclone",default,0,exhibition.transform,0);
+        PreviewSoldier();
+    }
+    void PreviewSoldier(){
+        if(showRole==selected&&showSide==side&&showPrimary==picks[selected])return;
+        showPrimary=picks[selected];
+        if(avatar){avatar.SetActive(false);Destroy(avatar);}
+        showRole=selected;showSide=side;
+        avatar=Make(bodies[selected],default,0,exhibition.transform,Coat(side));
+        var t=avatar.transform;helm=t.Find("head");lArm=t.Find("armL");rArm=t.Find("armR");lh=t.Find("foreL");rh=t.Find("foreR");
+        lh.SetParent(lArm,true);rh.SetParent(rArm,true);
+        showcaseKit=Make(equipment[showPrimary],default,0,t,Coat(side)).transform;
+        var lighting=new MaterialPropertyBlock();lighting.SetFloat("_Portrait",1f);
+        foreach(var g in t.GetComponentsInChildren<Renderer>()){
+            g.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            g.SetPropertyBlock(lighting);
+        }
+    }
+    void MenuCamera(){
+        float t=menuAge;
+        var origin=(arena==0?V(-36,13,-73):V(-43,12,-14))+V(Sin(t*.17f)*3.3f,Sin(t*.219f)*1.12f,Sin(t*.13f)*2.1f);
+        cam.transform.position=origin;cam.transform.LookAt(arena==0?V(-78,9,20):V(56,15,4));
+        cam.fieldOfView=47;
+        var q=cam.transform.rotation;
+        var tform=avatar.transform;
+        tform.position=cam.ViewportToWorldPoint(new Vector3(.715f,-.169f,2.069f));
+        tform.rotation=Y(cam.transform.eulerAngles.y+196.5f+Sin(t*.45f)*2.1f);
+        PoseDisplay(0);
+        float offset=Repeat(t*3.94f,154)-77;
+        flyer.transform.position=origin+q*V(offset,12.363f+Sin(t*.48f),46+Cos(t*.21f)*5);
+        flyer.transform.rotation=q*Quaternion.Euler(2,106,-10);
+        wingman.transform.position=origin+q*V(offset-21,18.3f+Cos(t*.44f),59.7f);
+        wingman.transform.rotation=q*Quaternion.Euler(-3,107,-8);
+    }
+    void PoseDisplay(float dt){
+        if(!avatar)return;
+        PreviewSoldier();
+        float t=menuAge;
+        helm.localRotation=Quaternion.Euler(1+Sin(t*1.41f)*2.4f,17.1f+7.13f*Sin(t*.583f),-1.6f);
+        showcaseKit.localPosition=V(.112f,1.267f+.012f*Sin(t*2.35f),.335f);
+        showcaseKit.localRotation=Quaternion.Euler(13+1.58f*Sin(t*2),-72+2*Cos(t*1.25f),-5);
+        Grip(showcaseKit,lArm,lh,rArm,rh,false);
+        foreach(var o in new[]{flyer,wingman})foreach(Transform rotor in o.transform)if(rotor.name=="rotorMain")rotor.Rotate(0,911*dt,0);else if(rotor.name=="tailFan")rotor.Rotate(-1352*dt,0,0);
+    }
+}
