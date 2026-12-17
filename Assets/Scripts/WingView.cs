@@ -88,11 +88,10 @@ public partial class Frontline
         if(b.drop<=0||b.dropLatch)return;
         b.drop=0;b.dropLatch=true;dropsReleased++;
         var p=BellyPoint(r);
-        var prop=Make("Core",p,0,null,Coat(who.team));
-        prop.transform.localScale=V(.57f,.57f,.95f);
-        bolts.Add(new Bolt{kind=WingDropType,from=who,cause=LaunchOrigin(who,r,WingDropType),orb=prop.transform,color=TintOf(who.team),
+        var prop=NewRoundLook(WingDropType,p,r.v,out var ribbon,out var body);
+        bolts.Add(new Bolt{kind=WingDropType,from=who,cause=LaunchOrigin(who,r,WingDropType),orb=prop,ribbon=ribbon,body=body,color=TintOf(who.team),
             pos=p,v=WingDropMotion(r),end=Time.time+WingDropLife,amount=WingDropPower*r.auxScale,r=WingDropRadius,force=7.42f});
-        At("orb",p,.64f);
+        At("dropRelease",p,.68f);
         if(who==player)Advice("500 磅炸弹已投放");
     }
 }

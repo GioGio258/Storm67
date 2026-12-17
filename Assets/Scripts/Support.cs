@@ -119,11 +119,11 @@ public partial class Frontline
             TracePulse(u,u.Eye,dir,u.Eye+dir*.85f-Up(.123f),183,91,124,TintOf(u.team),null);
         }else{
             var at=ArcStart(u,dir);
-            var shell=Make("Core",at,0,null,Coat(u.team));shell.transform.localScale=Vector3.one*.376f;
+            var shell=NewRoundLook(Lob,at,dir,out var ribbon,out var body);
             bolts.Add(new Bolt{from=u,cause=new Strike(u,ItemLabel(Lob)),pos=at,v=ArcMotion(dir),end=Time.time+CastLife,
-                amount=105,force=5.41f,r=8.0f,kind=Lob,orb=shell.transform,color=amber});
+                amount=105,force=5.41f,r=8.0f,kind=Lob,orb=shell,ribbon=ribbon,body=body,color=amber});
         }
-        At("heavy",u.Pos,u==player?.721f:.484f);
+        At(rocket?"rocketLaunch":"tubeShot",u.Pos,u==player?.793f:.481f);
         if(u==player){blow=1.61f;useEnd=Time.time+.41f;}
         return true;
     }

@@ -10,6 +10,7 @@
     <Compile Include="../../Assets/Scripts/CostBuckets67.cs" />
     <Compile Include="../../Assets/Scripts/TraversalRules67.cs" />
     <Compile Include="../../Assets/Scripts/CableFlow67.cs" />
+    <Compile Include="../../Assets/Scripts/SoundForge67.cs" />
     <Compile Include="../../Assets/Scripts/FrameGlyphs67.cs" />
     <Compile Include="../../Assets/Scripts/SectorReader67.cs" />
   </ItemGroup>

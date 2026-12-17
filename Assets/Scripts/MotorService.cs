@@ -156,7 +156,7 @@ public partial class Frontline
         float interval=GunInterval(r);
         r.load=NextBeat(r.load,interval);
         TracePulse(u,p,dir,p+dir*.655f,183,1,GunPower(r),TintOf(r.team),r);
-        At("shot8",p,local?.618f:.317f);
+        At("beltFire",p,local?.722f:.353f);
         AddBurstHeat(r,interval);
         if(local){blow=.61f;Jolt(p,.038f);}
         else botShots++;
@@ -168,7 +168,7 @@ public partial class Frontline
         if(!local)dir=(dir+Random.insideUnitSphere*Random.Range(.01f,.058f)).normalized;
         float power=(r.Heavy?112:r.Boat?74:r.Air?66:72)*(local?1:.66f)*r.mainScale;
         TracePulse(who,p,dir,p+dir*(r.Heavy?2.416f:1.113f),243,90,power,TintOf(r.team),r);
-        At("heavy",p,local?.892f:.505f);r.sway=1;
+        At(r.Heavy?"tankShot":"heavy",p,local?.892f:.518f);r.sway=1;
         if(local){blow=r.Heavy?2.2f:1.28f;Jolt(p,r.Heavy?.223f:.11f);}
         else botShots++;
     }

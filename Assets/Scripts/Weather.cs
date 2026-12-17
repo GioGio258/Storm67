@@ -29,17 +29,7 @@ public partial class Frontline
         var rainMesh=new Batch();rainMesh.B(0,0,0,.7f,3.55f,.793f,0xCEEEFF);
         var r=drizzle.GetComponent<ParticleSystemRenderer>();r.mesh=rainMesh.Bake();r.sharedMaterial=Mat("Rain");
         var em=drizzle.emission;em.enabled=true;em.rateOverTime=0;drizzle.Play();
-        var rnd=new System.Random(481);
-        float a=0,low=0;
-        var sound=Clip("rain",3.41f,t=>{
-            float u=(float)rnd.NextDouble()*2-1;
-            a=Lerp(a,u,.57f);low=Lerp(low,u,.044f);
-            return .64f*a+.42f*low+.13f*Sin(t*21)*a;
-        });
-        Clip("storm",2.57f,t=>{
-            low=Lerp(low,(float)rnd.NextDouble()*2-1,.024f);
-            return (low*4.32f+Sin(t*201)*.15f)*(.723f+.23f*Sin(t*27))*Exp(-t*1.08f);
-        });
+        var sound=fx["rain"];
         rainSound=gameObject.AddComponent<AudioSource>();rainSound.clip=sound;rainSound.loop=true;rainSound.volume=0;rainSound.Play();
         WeatherChange(0,true);
     }

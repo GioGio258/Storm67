@@ -117,6 +117,11 @@ public partial class Frontline
         Check(MountZoom&&Vector3.Dot(cam.transform.forward,VehicleAim(heli,DriverPoint(heli)))>.999f,"zoom aim matches cursor");
         testFire=true;yield return new WaitForSeconds(.087f);testFire=false;
         Check(cursorFired==1&&heli.bay.cursor!=null&&heli.bay.seek==1&&trackedFired==0,"cursor launch without a lock");
+        var visible=bolts.Find(b=>b.kind==CursorType&&b.from==player);
+        Check(visible.body&&visible.ribbon&&visible.ribbon.startColor.r>.91f&&visible.ribbon.startColor.g<.3f&&
+            visible.ribbon.time>.3f&&visible.orb.GetComponentInChildren<Collider>()==null,
+            "in-flight red tail and ribbon are visible components, not collision or light");
+        Check(fx.ContainsKey("rotaryFire.far")&&fx.ContainsKey("tankShot.b")&&fx.ContainsKey("rocketLaunch"),"combat audio bank loads in player");
         SetTarget(TestRoad(12,.04f));Point();
         yield return Snap(name+"Cursor");
         yield return new WaitForSeconds(2.3f);
@@ -128,6 +133,9 @@ public partial class Frontline
         pitch=-9;yield return new WaitForSeconds(.31f);testFire=true;
         yield return new WaitForSeconds(.48f);testFire=false;
         Check(rotaryFired>=3&&heli.heat>0,"gunner cannon");
+        var tiny=flashes.FindAll(f=>f.born>Time.time-.55f&&f.col==0xF4B77E);
+        Check(tiny.Count>0&&tiny.TrueForAll(f=>f.radius<=.12f&&f.opacity<=.24f&&f.end-f.born<.036f),
+            "mounted automatic flash briefly glows without entering the scene-light pool");
         yield return Snap(name+"AutoSight");
         ChooseMount(1);pitch=25;
         yield return new WaitForSeconds(.31f);testFire=true;

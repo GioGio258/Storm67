@@ -104,7 +104,7 @@ New-Storm67Package $root '67风云-工程' '67风云-工程源码.zip' @(
     'Art\Atlas67.py','Art\ReadKits67.py','Art\KitBlocks67.py','Art\Fit67.json','Art\FieldKit67.py','Art\Tune67.py',
     'Art\Setbacks67.py','Art\PicoType67.py','Art\WebAssets','Production\Pico67.ps1','Production\Pico',
     'PICO\游玩说明.txt','Production\PCVR67.ps1','Production\PCVRTest67.ps1','Production\PCVR',
-    'Production\Kits67.ps1','Art\ReadScenery.py','Art\Fields67.py','Art\Stamp67.py','Art\Cook67.py','Art\Contours67.py',
+    'Production\Kits67.ps1','Production\BuildFoley67.py','Production\声音素材.md','Art\ReadScenery.py','Art\Fields67.py','Art\Stamp67.py','Art\Cook67.py','Art\Contours67.py',
     'Art\Mesh67.py','Art\Plan67.py','Art\Support67.py','Art\Pack67.py','Art\Surface67.py','Production\Map67.ps1','Production\Film67.ps1','Production\Preview67.ps1','Production\现场对照.html',
     'Production\游玩说明.txt','Production\Layout.md','Production\测试记录.md','Production\Test67.ps1','Production\Package67.ps1'
 )

@@ -11,7 +11,7 @@ public partial class Frontline
         public Renderer r;
         public int col;
         public Vector3 v;
-        public float end,born,radius,length;
+        public float end,born,radius,length,opacity=1;
         public bool live;
         public void Show(bool value){
             if(live==value)return;
@@ -23,7 +23,7 @@ public partial class Frontline
     int nextBeam,nextSmoke,nextFlash,nextRing;
     GameObject[] cuffs=new GameObject[23];
     Transform hand,energyBar,pack,spark,feedMesh;
-    bool feedMoving;
+    bool feedMoving,heardReloadSeat;
     Vector3 barOrigin,packOrigin;
     float previousYaw,previousPitch,leanLead,leanLift,sprintBlend;
     GameObject hold;
@@ -73,8 +73,15 @@ public partial class Frontline
     void FlashAt(Vector3 p,float radius,int c){
         var f=flashes[nextFlash++%flashes.Count];f.Show(true);
         f.t.SetPositionAndRotation(p,cam.transform.rotation);
-        f.t.localScale=Vector3.one*radius;f.end=Time.time+.241f;f.born=Time.time;f.col=c;f.radius=radius;
+        f.t.localScale=Vector3.one*radius;f.opacity=1;f.end=Time.time+.241f;f.born=Time.time;f.col=c;f.radius=radius;
         Tint(f.r,C(c,.953f));
+    }
+    void SmallVehicleFlash(Vector3 p,bool air){
+        var f=flashes[nextFlash++%flashes.Count];f.Show(true);
+        f.t.SetPositionAndRotation(p,cam.transform.rotation);
+        f.radius=air?.086f:.118f;f.opacity=.24f;f.col=0xF4B77E;
+        f.t.localScale=Vector3.one*f.radius;f.born=Time.time;f.end=f.born+.034f;
+        Tint(f.r,C(f.col,f.opacity));
     }
     void RingFX(Vector3 p,int c,float radius,float height,float life){
         var f=rings[nextRing++%rings.Count];f.Show(true);
@@ -105,7 +112,7 @@ public partial class Frontline
     readonly Vector4[] poolsFx=new Vector4[4];
     readonly Vector4[] hueFx=new Vector4[4];
     void EffectFrame(float dt){
-        float now=Time.time;
+        float now=Time.time;UpdateVisualShots(now);
         foreach(var q in beams)if(Fade(q,now,out float a)){
             float w=q.radius*(.53f+.47f*a);
             q.t.localScale=V(w,w,q.length);Tint(q.r,C(q.col,a*.87f));
@@ -126,7 +133,7 @@ public partial class Frontline
             var p=q.t.position;q.t.rotation=facing;
             float d=(eye-p).sqrMagnitude;
             float fade=Clamp01((d-.067f)/.5f);
-            Tint(q.r,C(q.col,fade*Min(1,a*2)));
+            Tint(q.r,C(q.col,q.opacity*fade*Min(1,a*2)));
             if(d>56*56||q.radius<1.6f)continue;
             int k=0;float low=10000;
             for(int j=0;j<4;j++)if(hueFx[j].w<low){low=hueFx[j].w;k=j;}
@@ -181,7 +188,12 @@ public partial class Frontline
         float start=throwEnd>Time.time?0:Clamp01(1-(Time.time-equipTime)*4.57f);
         float cycling=player.recharge<=0?0:Sin(PI*Clamp01((player.recharge-Time.time)/cycleTime[cuff]));
         bool feeding=cuff<FirearmCount&&player.recharge>Time.time;
-        ReloadPose film=feeding?FilmReload(cuff,ReloadFraction(player,cuff)):default;
+        float progress=feeding?ReloadFraction(player,cuff):0;
+        ReloadPose film=feeding?FilmReload(cuff,progress):default;
+        if(!feeding)heardReloadSeat=false;
+        else if(!heardReloadSeat&&progress>=reloadArt[cuff].seat){
+            heardReloadSeat=true;Sound("ready",.24f);
+        }
         float propCycle=feeding?0:cycling;
         float focus=SmoothStep(0,1,zoom)*(1-cycling);
         float swing=Sin(moveBob*.537f)*amount*(1-.83f*focus);

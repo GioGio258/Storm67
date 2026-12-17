@@ -246,7 +246,7 @@ public partial class Frontline
             if(Time.time<r.cooldown){b.streaming=false;break;}
         }
         if(fired==0)return;
-        At("shot8",p,local?.389f:.21f);
+        At("wingFire",p,local?.469f:.248f);
         if(local){blow=.469f;Jolt(p,.029f);}else botShots+=fired;
     }
     void SecondAction(Rig r,Unit u,Vector3 dir){
@@ -259,7 +259,7 @@ public partial class Frontline
                 var point=r.gunner.position;
                 r.load=NextBeat(r.load,.138f);rotaryFired++;
                 TracePulse(u,point,dir,point+dir*.87f,243,92,(local?39:25)*r.auxScale,TintOf(r.team),r);
-                At("shot8",point,local?.68f:.391f);
+                At("rotaryFire",point,local?.73f:.402f);
                 r.heat=Min(1,r.heat+.039f);if(r.heat>.999f)r.cooldown=Time.time+2.42f;
                 if(local){blow=.653f;Jolt(point,.051f);}else botShots++;
             }else if(!InLink&&b.tele>0&&Time.time>=b.teleAt){
@@ -303,9 +303,8 @@ public partial class Frontline
         V(((port&1)==0?-1:1)*(1.84f+(port>>1)*.55f),.875f,1.39f));
     void LaunchRound(Unit who,Rig r,Vector3 p,Vector3 dir,int kind,Rig target){
         bool local=who==player;
-        var go=Make("Core",p,0,null,Coat(who.team));
-        go.transform.localScale=Vector3.one*(kind==TeleType?.517f:.338f);
-        var o=new Bolt{from=who,cause=LaunchOrigin(who,r,kind),kind=kind,pos=p,orb=go.transform,color=TintOf(who.team),
+        var prop=NewRoundLook(kind,p,dir,out var ribbon,out var body);
+        var o=new Bolt{from=who,cause=LaunchOrigin(who,r,kind),kind=kind,pos=p,orb=prop,ribbon=ribbon,body=body,color=TintOf(who.team),
             r=3.31f,amount=62,force=4.18f,end=Time.time+4.4f,vehicleTarget=target};
         switch(kind){
             case CursorType:
@@ -329,7 +328,9 @@ public partial class Frontline
         if(!local){o.amount*=.58f;botShots++;}
         bolts.Add(o);
         GunSmoke(r,p+dir*.48f,dir,true);
-        FlashAt(p+dir*.97f,3.98f*MuzzleDim,o.color);At("heavy",p,local?.695f:.351f);
+        FlashAt(p+dir*.97f,3.98f*MuzzleDim,o.color);
+        At(kind==CursorType||kind==TrackedType||kind==TeleType?"rocketLaunch":kind==PodType?"podLaunch":"tubeShot",
+            p,local?.798f:.438f);
         if(local){blow=1.07f;Jolt(p,.064f);}
     }
     void FlyRound(ref Bolt o,float dt){

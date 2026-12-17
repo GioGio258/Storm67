@@ -16,6 +16,8 @@ public partial class Frontline
         public LinkCamera link;public CursorLink cursor;public Rig vehicleTarget;
         public int kind;
         public Transform orb;
+        public TrailRenderer ribbon;
+        public MeshRenderer body;
     }
     class Report { public string lhs,rhs;public int color;public float until; }
     readonly List<Bolt> bolts=new List<Bolt>();
@@ -142,8 +144,8 @@ public partial class Frontline
         var start=a.Eye;
         var q=Quaternion.LookRotation(direction);
         direction=Deviate(a,q,direction,local);
-        if(local){blow=k==6||k==11||k==3?1.76f:.826f;Sound(shotSounds[k],.531f);}
-        else if((Focus-a.Pos).sqrMagnitude<94*94)At(shotSounds[k],start,.35f);
+        if(local){blow=k==6||k==11||k==3?1.76f:.826f;Sound(shotSounds[k],.72f);}
+        else if((Focus-a.Pos).sqrMagnitude<94*94)At(shotSounds[k],start,.43f);
         var origin=start+q*V(.136f,-.162f,.76f);
         if(local&&!third&&spark&&spark.gameObject.activeInHierarchy)origin=spark.position;
         else if(a.rig&&a.rig.gameObject.activeInHierarchy){
@@ -168,9 +170,13 @@ public partial class Frontline
         ShakePlants(start,end,heavy?.24f:.095f,heavy);
         if(Vector3.Dot(end-origin,direction)<=0)origin=start;
         var trail=Vector3.Lerp(origin,end,heavy?.06f:local?.245f:Random.Range(.047f,.66f));
-        Beam(trail,end,color,heavy?.055f:id==3?.026f:.017f,id==3?.092f:.051f);
+        bool machine=rig!=null&&!heavy;
+        if(heavy)VisibleShell(origin,end);
+        else Beam(trail,end,machine?0xBD9873:color,machine?.013f:id==3?.026f:.017f,id==3?.092f:.051f);
         if(rig!=null)GunSmoke(rig,origin,direction,heavy);
-        if(local||heavy||Distance(Focus,start)<28)FlashAt(origin,(heavy?4.7f:1.53f)*MuzzleDim,color);
+        if(machine){
+            if(local||Distance(Focus,start)<23)SmallVehicleFlash(origin,rig.Air);
+        }else if(local||heavy||Distance(Focus,start)<28)FlashAt(origin,(heavy?3.2f:1.53f)*MuzzleDim,color);
         if(!hit)return;
         var cause=ShotOrigin(a,rig,id);
         bool direct=false;
@@ -181,6 +187,7 @@ public partial class Frontline
             float amount=heavy?power*1.94f:id==92?power*.55f:rig!=null?power*.33f:RegularVsRig(v,power);
             if(amount>0)Dent(v,a,amount,end,heavy,cause);
             else if(local){contact="装甲抵挡";contactUntil=Time.time+.68f;}
+            if(!heavy&&(local||Distance(Focus,end)<27))At("hitMetal",end,local?.38f:.19f);
         }
         if(heavy){
             float r=rig!=null?7.2f:2.482f;
@@ -246,8 +253,19 @@ public partial class Frontline
                 Destroy(o.orb.gameObject);bolts.RemoveAt(i);continue;
             }
             if(o.link!=null)o.link.pos=o.pos;
-            o.orb.position=o.pos;o.orb.Rotate(216*dt,276*dt,198*dt);
-            if(o.kind!=Charge&&!o.rest)Beam(from,o.pos,o.color,o.orbital?.212f:.047f,.141f);bolts[i]=o;
+            o.orb.position=o.pos;
+            if(o.ribbon){
+                if(!o.rest&&o.v.sqrMagnitude>.001f)o.orb.rotation=Quaternion.LookRotation(o.v);
+                if(o.ribbon.emitting==o.rest)o.ribbon.emitting=!o.rest;
+                if(o.link!=null&&o.body){
+                    bool visible=remote!=o.link||!InLink;
+                    if(o.body.enabled!=visible)o.body.enabled=visible;
+                }
+            }else{
+                if(!o.rest)o.orb.Rotate(216*dt,276*dt,198*dt);
+                if(o.kind!=Charge&&!o.rest)Beam(from,o.pos,o.color,o.orbital?.212f:.034f,.117f);
+            }
+            bolts[i]=o;
         }
     }
     void CallSurge(){

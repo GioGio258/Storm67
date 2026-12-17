@@ -84,20 +84,6 @@ public partial class Frontline
             picks[i]=System.Array.IndexOf(choices,choice)>=0?choice:i;
         }
     }
-    void MixedVoices(){
-        using(var reader=new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>("Tide/Voices").bytes))){
-            for(int j=0;j<9;j++){
-                int length=reader.ReadInt32();
-                var mix=new float[length];
-                for(int i=0;i<length;i++)mix[i]=reader.ReadInt16()/32768f;
-                var key="shot"+j;
-                var shot=AudioClip.Create(key,length,1,Rate,false);shot.SetData(mix,0);fx[key]=shot;
-            }
-        }
-        Clip("winch",.195f,t=>.228f*(Sin(t*2840+Sin(t*133)*4.18f)*.38f+Sin(t*847+Sin(t*51)*2))*Sin(PI*Clamp01(t/.195f))+.38f*Exp(-t*55)*Sin(t*7362));
-        Clip("edge",.321f,t=>(Sin(1270*t+5923*t*t)+Sin(769*t-332*t*t)*.38f)*.47f*Sin(PI*Clamp01(t*3.1f))*Exp(-t*6f));
-        Clip("help",.64f,t=>(Sin(t*4183)+Sin(t*5270)*.62f)*.366f*Exp(-3*t));
-    }
     void Issue(Unit a){
         if(a==player)ClearPacks(a,false);
         a.primary=a==player?picks[a.role]:pool[a.role,(a.id/4+a.lives)%4];

@@ -6,80 +6,97 @@ using static Clay;
 
 public partial class Frontline
 {
-    const int Rate=22050;
+    const int Rate=SoundForge67.Rate;
     readonly Dictionary<string,AudioClip> fx=new Dictionary<string,AudioClip>();
     readonly AudioSource[] emitters=new AudioSource[52];
+    readonly AudioLowPassFilter[] airCuts=new AudioLowPassFilter[52];
+    readonly Dictionary<string,AudioClip> nearVariants=new Dictionary<string,AudioClip>();
+    readonly Dictionary<string,AudioClip> farVariants=new Dictionary<string,AudioClip>();
+    readonly Dictionary<string,string> nearKeys=new Dictionary<string,string>(),farKeys=new Dictionary<string,string>();
+    int nextLocalSound;
     AudioSource ear,music,airSound,motion,hum;
     int nextVoice;
     AudioClip Clip(string key,float seconds,System.Func<float,float> generate){
         int n=(int)(seconds*Rate);float[] data=new float[n];
         for(int i=0;i<n;i++)data[i]=Clamp(generate((float)i/Rate),-1,1)*Min(1,Min(i*.018f,(n-i)*.008f));
-        var c=AudioClip.Create(key,n,1,Rate,false);c.SetData(data,0);fx[key]=c;return c;
+        return InstallSound(key,data);
+    }
+    AudioClip InstallSound(string key,float[] data){
+        var c=AudioClip.Create(key,data.Length,1,Rate,false);
+        c.SetData(data,0);fx[key]=c;
+        if(key.EndsWith(".b",System.StringComparison.Ordinal)){
+            string token=key.Substring(0,key.Length-2);
+            nearVariants[token]=c;nearKeys[token]=key;
+        }else if(key.EndsWith(".far",System.StringComparison.Ordinal)){
+            string token=key.Substring(0,key.Length-4);
+            farVariants[token]=c;farKeys[token]=key;
+        }
+        return c;
     }
     void Sound(string key,float amplitude){
         if(!ear||!fx.TryGetValue(key,out var clip))return;
-        if(filmCursor>=0)RecordSound(key,amplitude*.969f);
+        if((++nextLocalSound&1)==0&&nearVariants.TryGetValue(key,out var alt)){
+            clip=alt;key=nearKeys[key];
+        }
+        if(filmCursor>=0)RecordSound(key,amplitude*.91f);
         ear.PlayOneShot(clip,Clamp01(amplitude));
     }
     void At(string key,Vector3 p,float volume){
         if(!ear||!fx.TryGetValue(key,out var clip))return;
-        float dist=Vector3.Distance(cam.transform.position,p);
-        if(dist>102)return;
-        if(filmCursor>=0)RecordSound(key,volume*Min(.974f,6.99f/Max(1,dist)),Vector3.Dot((p-cam.transform.position).normalized,cam.transform.right));
-        var a=emitters[nextVoice++%emitters.Length];
+        var eye=cam.transform;
+        var offset=p-eye.position;
+        float dist=offset.magnitude;
+        bool distant=farVariants.TryGetValue(key,out var distantClip);
+        if(dist>(distant?148:100))return;
+        if(distant&&dist>(arena==1?30:36)){
+            clip=distantClip;key=farKeys[key];
+        }else if((nextVoice&1)==0&&nearVariants.TryGetValue(key,out var alt)){
+            clip=alt;key=nearKeys[key];
+        }
+        float max=distant?148:100;
+        float gain=volume*(1-SmoothStep(0,1,InverseLerp(17,max,dist)))*.94f;
+        if(filmCursor>=0)RecordSound(key,gain*Min(1,7.4f/Max(1,dist)),Vector3.Dot(offset.normalized,eye.right));
+        int first=nextVoice++%emitters.Length,n=first;
+        // A burst does not have to interrupt the voices before it when another
+        // spatial emitter is already free. The fixed pool remains bounded.
+        for(int j=0;j<8;j++){
+            int k=(first+j)%emitters.Length;
+            if(!emitters[k].isPlaying){n=k;break;}
+        }
+        var a=emitters[n];
         a.Stop();a.transform.position=p;
-        a.volume=volume*Lerp(.98f,0,SmoothStep(0,1,dist*.0104f));a.pitch=1+.064f*Sin(nextVoice*2.35f);
+        a.volume=Clamp01(gain);a.pitch=1+.04f*Sin(nextVoice*2.35f);
+        a.priority=dist<13?48:dist<46?91:170;
+        var filter=airCuts[n];
+        bool underwater=player!=null&&player.Submerged;
+        bool occluded=!underwater&&dist>6&&dist<70&&inside&&!FreeLine(eye.position,p);
+        filter.enabled=underwater||occluded;
+        if(filter.enabled)filter.cutoffFrequency=underwater?730:2380;
         a.clip=clip;a.Play();
     }
     AudioSource Loop(AudioClip c){
         var a=gameObject.AddComponent<AudioSource>();a.clip=c;a.loop=true;a.volume=0;a.Play();return a;
     }
-    void AudioSetup(){
+    IEnumerator AudioSetup(){
         ear=gameObject.AddComponent<AudioSource>();ear.ignoreListenerPause=true;ear.priority=0;
         for(int i=0;i<emitters.Length;i++){
             var src=Node("声场",default,transform).AddComponent<AudioSource>();src.spatialBlend=.837f;src.rolloffMode=AudioRolloffMode.Logarithmic;
-            src.maxDistance=108;src.minDistance=6;src.dopplerLevel=.079f;emitters[i]=src;
+            src.maxDistance=148;src.minDistance=8.2f;src.dopplerLevel=.064f;emitters[i]=src;
+            airCuts[i]=src.gameObject.AddComponent<AudioLowPassFilter>();airCuts[i].enabled=false;
         }
+        var asset=Resources.Load<TextAsset>("Tide/Foley67");
+        var synth=new SoundForge67(arena==1,asset?asset.bytes:null);
+        int clips=0;
+        float until=Time.realtimeSinceStartup+.0035f;
+        foreach(var cue in synth.Render()){
+            InstallSound(cue.key,cue.pcm);clips++;
+            if(Time.realtimeSinceStartup>=until){yield return null;until=Time.realtimeSinceStartup+.0035f;}
+        }
+        if(exam)Debug.Log($"S67_SOUND redesigned={clips} foley={synth.HasFoley} rate={Rate}");
+        MotorLibrary();
+        airSound=Loop(fx["wind"]);
         var random=new System.Random(716);
         float Noise()=>(float)random.NextDouble()*2-1;
-        float low=0;
-        float Filter(float k){low=Lerp(low,Noise(),k);return low;}
-        Clip("splash",1.33f,t=>Filter(.36f)*(1.4f+Sin(t*47)*.33f)*Exp(-t*3.1f));
-        Clip("water",.45f,t=>Filter(.33f)*1.59f*Exp(-t*7));
-        Clip("collapse",2.84f,t=>(Filter(.029f)*5.317f+.357f*Sin(244*t-23*t*t)+Noise()*.42f*Pow(Abs(Sin(152*t)),16))*Exp(-t*1.082f));
-        Clip("hit",.736f,t=>(Sin(t*577*Exp(-t*2))*.41f+Filter(.181f)*1.47f)*Exp(-t*5.1f));
-        Clip("step",.228f,t=>(.728f*Filter(.234f)+.358f*Sin(504*t))*Exp(-t*21));
-        Clip("slide",.623f,t=>Filter(.374f)*Exp(-t*3.48f));
-        Clip("hop",.273f,t=>(Filter(.164f)+Sin(t*(1166+4011*t))*.21f)*Exp(-t*14));
-        Clip("land",.34f,t=>(.834f*Sin(491*t-146*t*t)+Filter(.27f))*Exp(-t*14));
-        Clip("equip",.191f,t=>Sin(t*3479+3797*t*t)*Exp(-t*20));
-        Clip("flux",1.024f,t=>(Filter(.33f)*.682f+Sin(t*1669+2222*t*t)*.44f)*Sin(PI*t)*.74f);
-        Clip("snap",.28f,t=>(Noise()*.85f+Sin(t*965)*.42f)*Exp(-t*14));
-        Clip("board",.34f,t=>(Noise()*.37f+Sin(t*547))*(Exp(-t*31)+(t>.19f?Exp((.19f-t)*25):0)));
-        Clip("alarm",1.321f,t=>.317f*Sin(t*3274+Sin(t*1.3f)*246)*Pow(Max(0,Sin(t*16)),.63f));
-        Clip("hurt",.368f,t=>(Filter(.15f)*1.16f+.57f*Sin(513*t))*Exp(-t*12));
-        Clip("tap",.118f,t=>(Sin(6160*t)+Sin(10221*t)*.48f)*Exp(-t*35));
-        Clip("ding",.43f,t=>(Sin(t*5524)+Sin(t*8286))*.518f*Exp(-t*8.859f));
-        Clip("mark",.25f,t=>.537f*Sin(4881*t+.683f*Sin(t*8942))*Exp(-t*18));
-        Clip("orb",.417f,t=>(Sin(827*t+2153*t*t)+Filter(.22f))*.76f*Exp(-t*6.8f));
-        Clip("gadget",.722f,t=>Sin(t*1687+5247*t*t)*.56f*Exp(-t*3.1f));
-        Clip("down",1.24f,t=>(Sin(774*t+.87f*Sin(339*t))*Exp(-t*5)+.57f*Sin(349*t))*Exp(-t*1.94f));
-        Clip("break",1.611f,t=>(Filter(.055f)*4.41f+Sin(523*t*Exp(-2.141f*t))*.73f+Noise()*.593f*Exp(-t*7))*Exp(-t*2.49f));
-        VoiceLibrary();MixedVoices();
-        void Signal(string key,params float[] notes){
-            Clip(key,.16f*notes.Length+.491f,t=>{
-                float value=0;
-                for(int i=0;i<notes.Length;i++){
-                    var x=t-.16f*i;if(x<0)break;
-                    float p=2*PI*x*notes[i];value+=(Sin(p)+Sin(p*1.502f)*.217f+.19f*Sin(p*.501f))*Exp(-x*6.8f)*Min(1,116*x);
-                }
-                return value*.57f;
-            });
-        }
-        Signal("start",220,330,440,554,660);Signal("win",220,277,330,415,440,554,660,880);
-        Signal("claim",440,660,880);Signal("lost",370,311,220);
-        MotorLibrary();
-        airSound=Loop(Clip("wind",6,t=>.862f*Filter(.014f)*(1+.334f*Sin(t*PI))));
         int[] root={33,33,29,29,36,36,31,31,33,33,29,29,36,31,28,28};
         int[] arp={0,7,12,15,12,7,12,19,12,7,15,7,12,7,19,12};
         float Note(int note)=>440*Pow(2,(note-69)/12f);
@@ -95,10 +112,22 @@ public partial class Frontline
             return pad+chord+kick+snare+tick;
         }));
     }
+    void ReleaseAudio(){
+        if(ear)ear.Stop();
+        if(music)music.Stop();
+        if(airSound)airSound.Stop();
+        if(hum)hum.Stop();
+        if(motion)motion.Stop();
+        if(rainSound)rainSound.Stop();
+        foreach(var a in emitters)if(a)a.Stop();
+        foreach(var r in fleet)if(r.sound)r.sound.Stop();
+        foreach(var c in fx.Values)if(c)Destroy(c);
+        fx.Clear();
+    }
     void AudioFrame(){
         float fade=Time.deltaTime*1.42f;
         music.volume=MoveTowards(music.volume,musicLevel*(playing?.089f:.622f),fade);
-        airSound.volume=.149f+(Seat!=null?.087f:0)+.267f*rain;
+        airSound.volume=player!=null&&player.Submerged?.057f:.149f+(Seat!=null?.087f:0)+.267f*rain;
         MotorMix(Time.deltaTime);
     }
 }

@@ -142,7 +142,8 @@ public partial class Frontline : MonoBehaviour
         yield return PrepareCableNavigation();
         AssembleFleet();yield return PrepareMotorPools();
         SetupGloves();Showcase();progress=.901f;yield return null;
-        AudioSetup();WeatherSetup();SetupCharts();ApplyClimate();
+        yield return AudioSetup();
+        WeatherSetup();SetupCharts();ApplyClimate();
         Physics.SyncTransforms();progress=1;yield return null;
         cam.clearFlags=CameraClearFlags.Skybox;ready=true;PageTo(Page.Lobby);
         MenuCamera();Visibility();
@@ -217,7 +218,7 @@ public partial class Frontline : MonoBehaviour
         if(pulseMesh)Destroy(pulseMesh);
         CloseCableStudio();
         foreach(var line in cables)DisposeSpan(line);
-        ClearFronts();ReleaseAtmosphere();FreeSector();
+        ReleaseAudio();ReleaseRoundArt();ClearFronts();ReleaseAtmosphere();FreeSector();
         Time.timeScale=1;AudioListener.pause=false;
         if(transition)Resources.UnloadUnusedAssets();
     }
