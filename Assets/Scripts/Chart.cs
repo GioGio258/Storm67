@@ -90,11 +90,17 @@ public partial class Frontline
     }
     void DrawMap(float x,float y,float w,float h,bool mini=false,bool interactive=false){
         if(!mini)mapHint=null;
+        bool dropMap=mini&&ShowDropCue;
         bool mortarMap=mini&&mortarArc&&active&&Seat!=null&&player.seat==1&&Seat.passenger==player&&Mounted(Seat,1)==MountMode.Mortar;
         var center=mini?(mortarMap?arcEnd:Focus):default;
         bool wide=WideChart;
         float mapSpan=wide?1180:640,depth=wide?944:512;
         float z=mini?(wide?(Seat!=null&&Seat.Air?.54f:.831f):1.375f):Min(w/mapSpan,h/depth);
+        if(dropMap){
+            // Keep both icons visible without moving the player's minimap origin.
+            var delta=dropPreviewPoint-center;
+            z=Min(z,Min((w*.5f-14)/Max(1,Abs(delta.x)),(h*.5f-14)/Max(1,Abs(delta.z))));
+        }
         if(!mini){w=z*mapSpan;h=z*depth;}
         float U(float u)=>wide?.5f+u/CW:MX(u);
         float VMap(float v)=>wide?.75f+v/(CH*2):MY(v)*.5f;
@@ -187,7 +193,7 @@ public partial class Frontline
             var p=At(beacon.transform.position);
             if(show(p)){Ring(p.x,p.y,8,2,green);Cross(p.x,p.y,4,green);}
         }
-        if(mortarMap||mini&&ShowDropCue){
+        if(mortarMap||dropMap){
             var m=At(mortarMap?arcEnd:dropPreviewPoint);var from=At(Focus);
             if(show(m)){
                 if(show(from)&&(from-m).sqrMagnitude>36)Line(from.x,from.y,m.x,m.y,1.6f,gold,.48f);
