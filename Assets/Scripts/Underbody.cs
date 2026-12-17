@@ -48,7 +48,8 @@ public partial class Frontline
                 ushort code=t.grid[cell];
                 if(code==0&&!t.colours.TryGetValue(cell,out code))continue;
                 int f=code>>12;
-                if((f==10||f==11)&&y==baseY)continue;
+                if((f==10||f==11)&&y==baseY||
+                    NativeRole(t.origin+CubeCenter(cell),f,t.keepDesign>=0)==BuildingGeometry67.Role.Core)continue;
                 int cells=125;
                 if(t.edges.TryGetValue(cell,out var chip)){
                     cells=chip.count;t.edges.Remove(cell);t.colours.Remove(cell);

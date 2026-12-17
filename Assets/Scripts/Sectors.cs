@@ -341,7 +341,7 @@ public partial class Frontline
             crossings=rd.Group(6);foliage=rd.Group(6);objectives=rd.Group(6);garages=rd.Group(4);
             protectedPads=objectives;
             ReadPlacements();
-            ProtectDistricts();
+            ProtectDistricts();SurveyWakeRooms();
             wearAtlas=new Texture2D(2,2,TextureFormat.RGBA32,true,true){wrapMode=TextureWrapMode.Clamp,anisoLevel=4,filterMode=FilterMode.Trilinear};
             if(!wearAtlas.LoadImage(rd.Atlas(),true))throw new InvalidDataException("Sector atlas");
             SetGround();
@@ -349,6 +349,7 @@ public partial class Frontline
             TerrainMesh();progress=.161f;yield return null;
             var options=MeshColliderCookingOptions.UseFastMidphase;
             var contacts=new List<Facade>();
+            var remodeled=new List<Facade>();
             while(rd.ReadTile(out var tile)){
                 int type=tile.type;
                 var t=new Facade{type=type,origin=V(tile.x,tile.y,tile.z),scale=tile.scale,
@@ -358,15 +359,20 @@ public partial class Frontline
                 var go=Node(type==0?"街区":type==1?"上层":"天际线",t.origin,district);
                 t.renderer=RenderMesh(go,null,type==0||type==1&&t.origin.y<82,sectorMat);
                 t.filter=go.GetComponent<MeshFilter>();t.renderer.enabled=false;
-                if(tile.solid>0){
-                    t.solid=ContactMesh(rd.Contacts(tile.solid),tile.solid,t.scale);
-                    t.meshID=t.solid.GetInstanceID();contacts.Add(t);
-                }
+                byte[] contactData=tile.solid>0?rd.Contacts(tile.solid):null;
+                bool adjusted=false;
                 if(tile.runs>0){
-                    t.runs=rd.Runs(tile.runs);
+                    var stock=rd.Runs(tile.runs);
+                    t.runs=RemoveSurveyFittings(t,stock);
+                    adjusted=!ReferenceEquals(stock,t.runs);
                     var key=Vector3Int.RoundToInt((t.origin+V(320,8,256))/16);
                     if(field.ContainsKey(key))throw new InvalidDataException("Duplicate sector tile");
                     field.Add(key,t);
+                }
+                if(adjusted)remodeled.Add(t);
+                else if(contactData!=null){
+                    t.solid=ContactMesh(contactData,tile.solid,t.scale);
+                    t.meshID=t.solid.GetInstanceID();contacts.Add(t);
                 }
                 if(type==1)highBlocks[Vector3Int.RoundToInt((t.origin+V(320,-24,256))/32)]=t;
                 facades.Add(t);
@@ -382,6 +388,7 @@ public partial class Frontline
             while(!task.IsCompleted){progress=MoveTowards(progress,.381f,Time.unscaledDeltaTime*.019f);yield return null;}
             if(task.IsFaulted)throw task.Exception;
             foreach(var t in contacts)t.collider=MeshSolid(t.renderer.gameObject,t.solid);
+            foreach(var t in remodeled){OpenTile(t);Refresh(t);yield return null;}
         }
         PlaceServicesRoadside();
         BuildBridges();

@@ -25,18 +25,7 @@ public partial class Frontline
                         k%5==1?0xAF906C:k%3==0?0x88715D:0x9C8061,Matter.Timber);
                 for(int t=-1;t<=1;t+=2){
                     float z=t*(wide*.5f-.25f);
-                    h.B(0,.26f,z,length,.34f,.43f,main?0x674F3E:ivory,Matter.Timber,true);
                     h.B(0,.151f,z-.32f*t,length,.01f,.116f,amber,Matter.Plaster);
-                    h.B(0,.806f,z,length,.126f,.163f,dark,Matter.Frame,true);
-                    h.B(0,1.237f,z,length,.128f,.135f,main?ivory:amber,Matter.Frame,true);
-                    for(int k=-2;k<=2;k++){
-                        float x=k*length*.211f;
-                        h.B(x,.816f,z,.166f,1.1f,.19f,metal,Matter.Frame,true);
-                        if(k%2==0){
-                            h.B(x,.41f,z,.229f,.51f,.27f,amber,Matter.Plaster);
-                            h.B(x,1.356f,z,.151f,.122f,.17f,0xFFE581,Matter.Glass,false,.123f);
-                        }
-                    }
                     if(main){
                         h.B(-length*.466f,-4.546f,z*.88f,.462f,9.08f,.52f,0x745846,Matter.Timber);
                         h.B(-length*.466f,-1.28f,0,.544f,.292f,wide,metal,Matter.Steel);
@@ -102,14 +91,8 @@ public partial class Frontline
             h.B(0,.103f,0,6.77f,.073f,span,0xBCB1AA,Matter.Tile,true);
             for(int s=-1;s<=1;s+=2){
                 h.B(s*3.23f,-.28f,0,.51f,1.08f,span,0x4C6369,Matter.Frame,true);
-                h.B(s*3.29f,1.23f,0,.136f,.115f,span,ivory,Matter.Steel,true);
                 h.B(s*3.5f,-.037f,0,.053f,.116f,span,0x5DFFDF,Matter.Glass,false,.13f);
                 h.B(s*3.515f,-.5f,0,.07f,.257f,span,0xED4873,Matter.Glass,false,.144f);
-                for(int j=0;j<7;j++){
-                    float a=(j-3)*span/7;
-                    h.B(3.21f*s,.671f,a,.135f,1.08f,span/7-.092f,0x498999,Matter.Glass,true,.495f);
-                    h.B(3.26f*s,.778f,a+span/14,.13f,1.333f,.137f,dark,Matter.Frame,true);
-                }
             }
             RegisterSpan(h);
         }
@@ -126,7 +109,7 @@ public partial class Frontline
         }
     }
     Shell Station(float x,float z,int n,int trim,int code,float width=14,float depth=14){
-        var h=new Shell(AtGround(x,z),width,depth,n,0,0,"观测站 "+code,blocks.Count){guarded=ProtectedLot(x,z)};
+        var h=new Shell(AtGround(x,z),width,depth,n,0,0,"观测站 "+code,blocks.Count){guarded=ProtectedLot(x,z),clearable=true,resistance=.39f};
         float a=width*.5f,b=depth*.5f;
         StationPad(h,trim);
         int roof=arena==0?0xBBC1BB:0xCDB99A;

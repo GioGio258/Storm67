@@ -70,6 +70,19 @@ public sealed class MicroVolume
         count-=removed;
         return removed;
     }
+    // Used only by the 25 cm district cells (5³ microvoxels).
+    // Both sides enumerate the same global axes in the same order.
+    public uint ContactFace(int face){
+        int a=face>>1,b=(a+1)%3,c=(a+2)%3;
+        uint bits=0;
+        Vector3Int p=default;
+        p[a]=(face&1)==0?0:4;
+        for(int i=0;i<5;i++)for(int j=0;j<5;j++){
+            p[b]=i;p[c]=j;
+            if((columns[p[u]+p[v]*nx]&(1UL<<p[d]))!=0)bits|=1u<<(i*5+j);
+        }
+        return bits;
+    }
     public void Merge(Batch dst,Batch collider,Color c,Vector3 offset){
         if(count==0)return;
         if(pass.Length<columns.Length)pass=new ulong[columns.Length];
@@ -110,7 +123,8 @@ public partial class Frontline
     sealed class Piece {
         public Vector3 p,s;
         public Color c;
-        public int band,serial;
+        public int band,serial,assembly;
+        public BuildingGeometry67.Role role;
         public bool solid,userPiece;
         public Matter matter;
         public MicroVolume damage;
@@ -129,11 +143,14 @@ public partial class Frontline
         public string label;
         public bool damaged,ruin,landmark,rubble,pavement;
         public bool span,fort,permanent,guarded;
-        public bool customLock;
+        public bool customLock,gameFrame,clearable;
         public float resistance=.235f,hardnessScale=1;
         public float[] baseline,lost,shell;
         public Bounds bounds;
         public GameObject go;
+        public List<BridgeRail> rails;
+        public Mesh railMesh,foundationSkin;
+        public MeshRenderer railView;
         public MeshRenderer detailed,simple;
         Mesh mesh,physics,silhouette;
         MeshCollider walls;
@@ -185,6 +202,7 @@ public partial class Frontline
         }
         public void Release(){
             Destroy(go);Destroy(mesh);Destroy(physics);if(silhouette)Destroy(silhouette);
+            if(railMesh)Destroy(railMesh);if(foundationSkin)Destroy(foundationSkin);
         }
         public void Cull(Vector3 eye,float far){
             // Pavement and empty editor lots do not necessarily have a distant mesh.
@@ -195,12 +213,14 @@ public partial class Frontline
             visibleLod=level;
             detailed.enabled=level==0;
             if(simple)simple.enabled=level==1;
+            if(railView)railView.enabled=level<2;
         }
         public static bool Skeleton(Piece b)=>!b.userPiece&&(b.matter==Matter.Frame||b.matter==Matter.Steel);
         public void EnsureShell(){
             if(shell!=null||span)return;
             shell=new float[floors];
-            foreach(var b in pieces)if(!Skeleton(b))shell[b.band]+=b.Weight;
+            foreach(var b in pieces)
+                if(gameFrame?b.role!=BuildingGeometry67.Role.Core:clearable||!Skeleton(b))shell[b.band]+=b.Weight;
         }
         public float Health(int band){
             if(ruin||band>=floors)return 0;
@@ -223,16 +243,17 @@ public partial class Frontline
         public void Damage(Frontline game,Vector3 world,float r,float force,ref HitStats hit){
             if(ruin||permanent||bounds.SqrDistance(world)>r*r||AcrossDeck(world,bounds.center)||BehindUpperCover(world))return;
             EnsureShell();
+            if(gameFrame){game.ChipRoom(this,world,r,force,ref hit);return;}
             Vector3 p=world-origin;
             int before=hit.cells,changed=0,at=0;
             float closest=1000;
             int minPieces=Min(Max(3,baseline.Length+2),Max(1,pieces.Count-2));
             for(int i=pieces.Count-1;i>=0;i--){
                 Piece b=pieces[i];
-                // Every building shares the same destructible rules. Its frame, steel
-                // skeleton and a minimum remnant stay standing while walls break away.
-                if(!span&&Skeleton(b))continue;
-                if(!span&&!b.userPiece&&pieces.Count<=minPieces)continue;
+                // Legacy landmarks and field posts keep their existing behavior.
+                // Numbered stations have no indestructible steel or token remnant.
+                if(!span&&!clearable&&Skeleton(b))continue;
+                if(!span&&!clearable&&!b.userPiece&&pieces.Count<=minPieces)continue;
                 float hardness=hardnessScale*Solids.Hardness[(int)b.matter];
                 float effective=r*Clamp01(1-hardness/(force+.001f));
                 if(pavement&&!b.solid&&effective>.03f)effective+=.067f;
@@ -260,10 +281,11 @@ public partial class Frontline
             for(int j=0;j<floors&&!rubble;j++)if(Health(j)<=0){
                 if(span){game.BreakFloors(this,j);hit.integrity=0;}
                 else if(j>0){game.BreakFloors(this,j);hit.integrity=Health(j-1);}
+                else if(clearable){game.BreakFloors(this,0);hit.integrity=0;}
                 else {game.CollapseWalls(this);hit.integrity=Health(0);}
                 hit.collapses++;collapsed=true;break;
             }
-            if(collapsed&&!span&&floors<=0)floors=1;
+            if(collapsed&&!span&&!clearable&&floors<=0)floors=1;
             Bake();
             game.ChangedGround(this);
         }
@@ -277,10 +299,12 @@ public partial class Frontline
         public Vector3 velocity,angular;
         public bool landed;
         public List<Piece> shape;public Vector3 source;
+        public Facade[] awaitingContact;
     }
     readonly List<DebrisBlock> falling=new List<DebrisBlock>();
     void BreakFloors(Shell h,int band){
         if(h.permanent)return;
+        if(h.span)DropSpanRails(h);
         int n=h.floors;
         // Transfer remaining geometry to independent falling quadrants instead of cloning whole storeys.
         var groups=new List<Piece>[(n-band)*4];
@@ -301,6 +325,16 @@ public partial class Frontline
         for(int i=falling.Count-1;i>=0;i--){
             var a=falling[i];
             if(!a.body){falling.RemoveAt(i);continue;}
+            if(a.awaitingContact!=null){
+                bool done=true;
+                foreach(var tile in a.awaitingContact)if(tile.pending){done=false;break;}
+                if(!done)continue;
+                float lag=Time.time-a.release;
+                a.expires+=lag;a.split+=lag;
+                a.awaitingContact=null;a.release=Time.time;
+                a.body.gameObject.SetActive(true);
+                falling[i]=a;
+            }
             if(a.body.isKinematic){
                 if(Time.time<a.release)continue;
                 a.body.detectCollisions=true;a.body.isKinematic=false;

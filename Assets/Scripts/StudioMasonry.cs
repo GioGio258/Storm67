@@ -50,7 +50,7 @@ public partial class Frontline
         bool paint=change!=Matter.Air;
         dst.Add(new Piece{p=(low+high)*.5f,s=dimensions,band=original.band,solid=original.solid,
             c=paint?PanelTint(change):original.c,matter=paint?change:original.matter,
-            userPiece=paint||original.userPiece,serial=original.serial});
+            userPiece=paint||original.userPiece,serial=original.serial,role=original.role,assembly=original.assembly});
     }
     bool ShapePiece(Shell h,PartEdit edit){
         Vector3 center=edit.center-h.origin,half=edit.size*.5f,low=center-half,high=center+half;
@@ -63,7 +63,7 @@ public partial class Frontline
             var b=list[k];
             if(edit.action==BuildMode.Remove)list.RemoveAt(k);
             else list[k]=new Piece{p=b.p,s=b.s,band=b.band,solid=b.solid,c=PanelTint(edit.material),
-                matter=edit.material,serial=b.serial,userPiece=true};
+                matter=edit.material,serial=b.serial,userPiece=true,role=b.role,assembly=b.assembly};
             return true;
         }
         bool touched=false;
@@ -86,7 +86,7 @@ public partial class Frontline
         if(edit.action==BuildMode.Add){
             touched=true;
             slicePass.Add(new Piece{p=center,s=edit.size,c=PanelTint(edit.material),
-                band=Clamp(FloorToInt(center.y/(h.style==4?3.376f:4)),0,h.floors-1),
+                band=Clamp(FloorToInt(center.y/(h.gameFrame?BuildingGeometry67.Storey:h.style==4?3.376f:4)),0,h.floors-1),
                 solid=true,matter=edit.material,userPiece=true,serial=list.Count});
         }
         if(touched){list.Clear();list.AddRange(slicePass);}

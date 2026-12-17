@@ -115,7 +115,14 @@ static partial class Program
                     for (int k = 3; k < tile.solid * 8; k += 8)
                         Require(contactData[k] < 6, "unexpected collision direction");
                 }
-                if (tile.runs > 0) Bytes(reader.Runs(tile.runs));
+                if(tile.runs>0){
+                    var data=reader.Runs(tile.runs);Bytes(data);
+                    int end=0;
+                    for(int i=0;i<data.Length;i+=6){
+                        int n=VoxelSupport67.Index(data[i],data[i+1],data[i+2]);
+                        Require(end<=n,"V67 run stream is not sorted for cold access");end=n+data[i+3];
+                    }
+                }
                 tileCount++;
             }
             Require(Int() == -1, "map terminator");
@@ -302,6 +309,8 @@ static partial class Program
         FrontRecovery();
         KitAndWeather();
         WestShore(Path.Combine(folder,"Wake.v67"));
+        CrossTileSupport();
+        WakeArchitecture(Path.Combine(folder,"Wake.v67"),Path.Combine("Assets","Resources","Tide","Routes.json"));
         AudioDesign(args.Length>1?args[1]:Path.Combine("Assets","Resources","Tide","Foley67.bytes"));
         CorruptInput();
         PageBoundaries();

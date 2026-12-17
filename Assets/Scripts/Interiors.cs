@@ -6,8 +6,8 @@ using static Clay;
 
 public partial class Frontline
 {
-    // The foundation stays in place. Its top is just above the graded terrain
-    // and below the first stair, so a lane stripe cannot run through a room.
+    // During use the graded foundation sits just below the first stair.
+    // It belongs to the numbered shell and leaves with a complete collapse.
     void StationPad(Shell h,int trim){
         float w=h.width+.148f,d=h.depth+.148f;
         var q=new Batch();
@@ -25,7 +25,8 @@ public partial class Frontline
                 q.Box(V((j-3)*.295f,.07f,s*4.86f),V(.156f,.02f,.266f),C(ivory),Y(29));
             }
         }
-        var pad=q.Place("观测站地基",h.origin,false);
+        var pad=q.Place("观测站地基",default,false,h.go.transform);
+        h.foundationSkin=pad.GetComponent<MeshFilter>().sharedMesh;
         Solid(pad,Up(-.125f),V(w,.361f,d));
     }
     // Interior fittings live in their own storey, so a damaged floor takes its furnishings with it.

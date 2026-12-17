@@ -11,7 +11,7 @@ public partial class Frontline
     readonly HashSet<int> mending=new HashSet<int>();
     int bridgeFixes;
     void RegisterSpan(Shell h){
-        h.Bake();bridges.Add(h);barriers.Add(h);
+        h.Bake();MakeBridgeRails(h);bridges.Add(h);barriers.Add(h);
         var kit=new Piece[h.pieces.Count];int n=0;
         foreach(var b in h.pieces)kit[n++]=new Piece{p=b.p,s=b.s,c=b.c,matter=b.matter,solid=b.solid};
         patterns.Add(kit);
@@ -68,11 +68,11 @@ public partial class Frontline
             mending.Remove(k);var old=bridges[k];
             if(!old.damaged)continue;
             int id=barriers.IndexOf(old);if(id<0)continue;
-            if(!old.ruin){old.go.SetActive(false);old.Release();}
+            if(!old.ruin){DropSpanRails(old);old.go.SetActive(false);old.Release();}
             var h=new Shell(old.origin,old.width,old.depth,1,0,0,old.label,k){resistance=old.resistance,hardnessScale=old.hardnessScale,span=true};
             h.go.layer=RoadLayer;
             foreach(var b in patterns[k])h.Block(b.p,b.s,b.c,b.matter,b.solid);
-            h.Bake();bridges[k]=h;barriers[id]=h;
+            h.Bake();MakeBridgeRails(h);bridges[k]=h;barriers[id]=h;
             ChangedGround(h);restored++;
             FlashAt(h.origin+Up(.471f),5.14f,teal);
             RingFX(h.origin+Up(.389f),teal,3.8f,1,.46f);

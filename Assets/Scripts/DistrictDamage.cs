@@ -72,6 +72,8 @@ public partial class Frontline
         Vector3Int lo=Vector3Int.FloorToInt((p-Vector3.one*extent)/16);
         Vector3Int hi=Vector3Int.FloorToInt((p+Vector3.one*extent)/16);
         int pieces=0;float best=1e5f;
+        supportSeeds.Clear();
+        int firstCells=hit.cells;
         for(int x=lo.x;x<=hi.x;x++)for(int y=lo.y;y<=hi.y;y++)for(int z=lo.z;z<=hi.z;z++){
             if(!field.TryGetValue(new Vector3Int(x,y,z),out var t))continue;
             Vector3 local=point-t.origin;
@@ -80,7 +82,7 @@ public partial class Frontline
             int removed=0;
             bool structural=radius>1.17f&&force>2.42f;
             if(t.hardnessScale==0)continue;
-            freed.Clear();OpenTile(t);
+            OpenTile(t);
             for(int i=a.x;i<=b.x;i++)for(int j=a.y;j<=b.y;j++)for(int k=a.z;k<=b.z;k++){
                 int cell=(i<<12)+(j<<6)+k;ushort code=t.grid[cell];
                 if(code==0&&(t.colours.Count==0||!t.colours.TryGetValue(cell,out code)))continue;
@@ -90,11 +92,17 @@ public partial class Frontline
                 if(size<.028f)continue;
                 Vector3 c=CubeCenter(cell);
                 float d=(c-local).sqrMagnitude;
-                if(d>(size+.214f)*(size+.214f)||!CanCutCell(finish,t.origin+c))continue;
-                if(t.alive<=KeepCells(t))continue;
+                var world=t.origin+c;
+                if(d>(size+.214f)*(size+.214f))continue;
+                var role=NativeRole(world,finish,t.keepDesign>=0);
+                if(!CanCutCell(finish,world,role))continue;
+                if((role==BuildingGeometry67.Role.GroundPanel||role==BuildingGeometry67.Role.UpperPanel)&&
+                    (radius<.66f||force<2.28f*t.hardnessScale))continue;
+                bool assigned=role!=BuildingGeometry67.Role.Stock;
+                if(!assigned&&t.alive<=KeepCells(t))continue;
                 int count;
                 bool chipped=t.edges.TryGetValue(cell,out var fragment);
-                if((chipped||size<.85f&&t.edges.Count<112)&&(size<.214f||d>Pow(size-.214f,2))){
+                if((chipped||!assigned&&size<.85f&&t.edges.Count<112)&&(size<.214f||d>Pow(size-.214f,2))){
                     if(!chipped)fragment=new MicroVolume(c,smallCell);
                     count=fragment.Excise(local,size);
                     if(count==0)continue;
@@ -107,19 +115,20 @@ public partial class Frontline
                     if(chipped){t.edges.Remove(cell);t.colours.Remove(cell);}
                 }
                 RemoveCell(t,cell);removed+=count;
-                if(structural&&!t.edges.ContainsKey(cell))freed.Add(cell);
+                if(structural)supportSeeds.Add(SupportAddress(t,cell));
                 if(d<best){best=d;hit.material=material;hit.integrity=1-Clamp01(count/125f);}
                 if(pieces++<10)ChipsFrom(t.origin+c,point,Swatch(code),radius,count,material);
             }
             if(removed==0)continue;
-            if(structural)removed+=DetachUnsupported(t,point);
             hit.cells+=removed;hit.buildingCount++;
             lostCells+=removed;districtEdits++;
             if(!t.pending){t.pending=true;dirtyTiles.Enqueue(t);}
         }
+        int loose=DetachUnsupported(point);
+        hit.cells+=loose;lostCells+=loose;
         // The chart draws the pre-baked district base plus live shells and bridges.
         // Editing a facade alone cannot change any of those layers.
-        if(pieces>0)FlagNavigation(point,radius);
+        if(firstCells<hit.cells)FlagNavigation(point,radius);
     }
     static readonly Batch splinters=new Batch();
     byte[] facesWork=new byte[32768*8];

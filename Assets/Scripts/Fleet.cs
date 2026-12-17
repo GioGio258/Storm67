@@ -296,15 +296,17 @@ public partial class Frontline
         r.motionRotation=Y(r.yaw);r.motionStart=r.pos;
     }
     readonly RaycastHit[] probes=new RaycastHit[40];
-    bool Obstacle(Rig r,Vector3 direction,float dist,out RaycastHit hit){
+    bool Obstacle(Rig r,Vector3 direction,float dist,out RaycastHit hit,bool crushRail=false){
         float low=r.Boat?.25f:r.Air?.53f:.671f;
         Vector3 half=V(r.width*.444f,r.Air?.95f:r.Boat?.621f:.634f,r.length*.428f);
         Vector3 p=r.pos+Up(low+half.y);
         Quaternion q=Quaternion.Euler(r.bank,r.yaw,r.roll);
         int n=Physics.BoxCastNonAlloc(p,half,direction,probes,q,dist,Scenery,QueryTriggerInteraction.Ignore);
+        bool crush=crushRail&&BuildingGeometry67.CanRamRail(r.Land,r.speed);
         float near=1e7f;hit=default;
         for(int i=0;i<n;i++){
             var h=probes[i];if(h.distance>=near)continue;
+            if(crush&&bridgeRails.ContainsKey(h.collider))continue;
             // Roadside props (lamp posts, reels, cases, barrels) are crushed under the
             // chassis instead of acting like immovable walls that catch the wheels.
             if(scenery.TryGetValue(h.collider,out var prop)&&(!prop.canopy||Abs(r.speed)>(r.Heavy?1.13f:3.26f))){
@@ -325,6 +327,14 @@ public partial class Frontline
                 if(c!=p&&Vector3.Dot(direction,c-p)<.22f)continue;
             }
             hit=h;near=h.distance;
+        }
+        if(crush)for(int i=0;i<n;i++){
+            var h=probes[i];
+            if(h.distance>near+.008f||!bridgeRails.TryGetValue(h.collider,out var rail))continue;
+            // A zero-distance overlap behind the hull must not tear down a
+            // bay while the driver is steering away from the edge.
+            if(h.distance<.001f&&Vector3.Dot(Flat(rail.p-p),direction)<-.052f)continue;
+            DropRail(rail,p,true);
         }
         return near<1e6f;
     }
@@ -430,7 +440,7 @@ public partial class Frontline
         var travel=heading*r.speed+across*r.slip+(r.Air?Up(r.yVel):default);
         var step=travel*dt;
         if(r.Land&&step.sqrMagnitude>.0000001f)CrushSweep(r,r.speed<0?-heading:heading,across,step.magnitude);
-        if(step.sqrMagnitude>.000002f&&Obstacle(r,step.normalized,step.magnitude+.047f,out var obstruction)){
+        if(step.sqrMagnitude>.000002f&&Obstacle(r,step.normalized,step.magnitude+.047f,out var obstruction,true)){
             bool crash=true;
             float magnitude=travel.magnitude;
             Vector3 point=obstruction.point==default?r.pos+step.normalized*r.length*.5f:obstruction.point;

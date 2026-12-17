@@ -19,5 +19,7 @@
     <Compile Include="../../Assets/Scripts/SoundForge67.cs" />
     <Compile Include="../../Assets/Scripts/FrameGlyphs67.cs" />
     <Compile Include="../../Assets/Scripts/SectorReader67.cs" />
+    <Compile Include="../../Assets/Scripts/BuildingGeometry67.cs" />
+    <Compile Include="../../Assets/Scripts/VoxelSupport67.cs" />
   </ItemGroup>
 </Project>

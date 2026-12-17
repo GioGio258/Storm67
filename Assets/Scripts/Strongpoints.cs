@@ -36,6 +36,7 @@ public partial class Frontline
         return 1;
     }
     bool Foundation(Vector3 point,float margin){
+        if(WakeRoomFoundation(point,margin))return true;
         foreach(var g in garages)if(Abs(point.x-g[0])<2.8f+margin&&Abs(point.z-g[1])<2.8f+margin)return true;
         foreach(var f in objectives){
             if(Abs(point.x-f[0])<f[4]+margin&&Abs(point.z-f[1])<f[5]+margin)return true;

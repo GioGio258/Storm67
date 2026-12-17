@@ -41,10 +41,10 @@ public partial class Frontline
         return false;
     }
     static bool SoftFinish(int f)=>f==1||f==2||f==3||f==4||f==12||f==13||f==15;
-    bool CanCutCell(int f,Vector3 c){
-        if(f==0||f==10||f==11||BridgeFoot(c.x,c.z))return false;
-        // Every building surface can be broken in any district. A per-tile retained
-        // core fraction keeps the overall architecture standing after heavy damage.
+    bool CanCutCell(int f,Vector3 c)=>CanCutCell(f,c,NativeRole(c,f,false));
+    bool CanCutCell(int f,Vector3 c,BuildingGeometry67.Role role){
+        if(f==0||f==10||f==11||BridgeFoot(c.x,c.z)||role==BuildingGeometry67.Role.Core)return false;
+        // Other imported districts keep their legacy partial-impact policy.
         if(SoftFinish(f))return true;
         return c.y>Soil(c.x,c.z)+.095f;
     }

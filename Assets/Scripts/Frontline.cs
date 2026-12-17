@@ -136,7 +136,7 @@ public partial class Frontline : MonoBehaviour
         yield return LoadSector();
         if(sectorProblem!=null)yield break;
         yield return BuildCarriers();
-        BuildOutposts();LoadParts();ReadStudioLots();BuildServices();Physics.SyncTransforms();if(arena==1)BuildCables();Physics.SyncTransforms();TerrainDecor();
+        BuildOutposts();BuildWakeRooms();LoadParts();ReadStudioLots();BuildServices();Physics.SyncTransforms();if(arena==1)BuildCables();Physics.SyncTransforms();TerrainDecor();
         progress=.45f;yield return null;
         SetupSites();SeaSetup();Physics.SyncTransforms();if(Naval){BuildCables();Physics.SyncTransforms();}progress=.55f;yield return null;
         yield return BakeNavigation();
@@ -220,7 +220,7 @@ public partial class Frontline : MonoBehaviour
         if(pulseMesh)Destroy(pulseMesh);
         CloseCableStudio();
         foreach(var line in cables)DisposeSpan(line);
-        FreeKits();ReleaseAudio();ReleaseRoundArt();ClearFronts();ReleaseAtmosphere();FreeSector();
+        FreeKits();FreeBridgeRails();ReleaseAudio();ReleaseRoundArt();ClearFronts();ReleaseAtmosphere();FreeSector();
         Time.timeScale=1;AudioListener.pause=false;
         if(transition)Resources.UnloadUnusedAssets();
     }

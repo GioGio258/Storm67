@@ -137,6 +137,7 @@ public partial class Frontline
         if(point.y<WaterY+.152f&&Wet(point)){Splash(point,Clamp(force*2.7f,4,22));return hit;}
         GardenImpact(point,radius,ref hit);
         Scar(point,radius,force,ref hit);Scour(point,radius,force,ref hit);
+        RailImpact(point,radius,force,ref hit);
         foreach(var h in blocks)h.Damage(this,point,radius,force,ref hit);
         foreach(var h in barriers)h.Damage(this,point,radius,force,ref hit);
         int n=Physics.OverlapSphereNonAlloc(point,radius,affected,1<<Detail);

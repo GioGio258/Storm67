@@ -45,6 +45,7 @@ public partial class Frontline
     }
     IEnumerator SettleRubble(Shell h,int levels){
         yield return new WaitForSeconds(.523f);
+        if(h.clearable){LeaveStationRubble(h,levels);yield break;}
         bool tall=blocks.Contains(h);
         float extent=Clamp((h.depth+h.width)*.321f,1,16);
         if(!tall){
