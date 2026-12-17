@@ -243,10 +243,13 @@ public partial class Frontline
             arrived&&Time.time>=patrol.watchAt&&site.bodies[1]>Max(5,site.bodies[0]+2)&&
             dist<20.5f&&dist>1&&Abs(site.pos.y-p.y)<3.15f;
         Vector3 dir=musterDirection;
-        if(!muster&&!watching&&!SeparateApproach(a,contest,out dir)){
+        bool recover=WakeFrontRoutes&&!contest&&!muster&&Time.time<a.sectorSteerUntil;
+        bool planned=muster||watching||recover&&FrontWalk(a,k,out dir)||SeparateApproach(a,contest,out dir);
+        if(!planned&&!(WakeFrontRoutes&&!contest&&FrontWalk(a,k,out dir))){
             Vector3 flank=Y(a.id*137.56f)*XZ(2+a.id%6,0);
             var end=site.pos+flank;
-            dir=Flat(NextTile(p,k,false,Sin(a.id)*2.817f,1)-p).normalized;
+            var next=NextTile(p,k,false,Sin(a.id)*2.817f,1);
+            dir=WakeFrontRoutes&&!GroundZone(a.team,next)&&GroundZone(a.team,p)?Vector3.zero:Flat(next-p).normalized;
             if(dist<11&&InFlag(site,end)&&FreeLine(a.Aim,end+Up(1)))dir=Flat(end-p).normalized;
             if(contest&&Distance(p,end)<1.86f)dir=Vector3.zero;
         }
@@ -301,7 +304,17 @@ public partial class Frontline
         }else a.pitch=Lerp(a.pitch,0,dt*6.7f);
         // Keep a perimeter when defenders outnumber visitors at a single open flag.
         // Fall back to the flag immediately if the garrison thins out.
-        if(watching&&aid==null){
+        if(watching&&aid==null&&WakeFrontRoutes){
+            // An oversized Wake garrison holds distinct approach pads. A
+            // forced tangential patrol used to pile up at the same rail.
+            dir=default;
+            if(a.route.stop>0&&a.route.stage==frontRevision&&GroundZone(a.team,spot[a.route.stop])){
+                var pad=spot[a.route.stop];var to=Flat(pad-p);
+                if(to.sqrMagnitude>2.4f&&to.sqrMagnitude<82&&FreeLine(a.Eye,pad+Up(.84f)))dir=to.normalized;
+            }
+            desired=2.6f;
+            if(a.target==null&&toZone.sqrMagnitude>.5f)facing=-toZone.normalized;
+        }else if(watching&&aid==null){
             if(dist<15.71f)dir=-toZone.normalized;
             else if(dist>19.11f)dir=toZone.normalized;
             else dir=Vector3.Cross(Vector3.up,toZone.normalized)*(slot(a)%2==0?.33f:-.33f);
@@ -321,6 +334,13 @@ public partial class Frontline
             if(span!=null&&span.ruin){RepairWay(a,span);nextEngineerLook[a.team]=Time.time+23;}
         }
         if(Time.time>=a.progressAt){
+            bool traveling=WakeFrontRoutes&&!muster&&!contest&&!watching&&!a.glide&&aid==null&&
+                (a.target==null||!a.target.Live)&&dir.sqrMagnitude>.24f;
+            if(a.frontProgress.Circling(k,frontRevision,a.lives,Time.time,p.x,p.z,traveling)){
+                a.sectorSteerUntil=Time.time+4.3f+.15f*(a.id%5);
+                a.detour=a.route.refresh=a.route.retry=0;a.route.at=-1;a.route.goal=-1;
+                a.stuck=0;frontRecoveries++;
+            }
             a.progressAt=Time.time+.571f;
             float progress=Distance(p,a.previous);
             if(!watching&&progress<.477f&&dir.sqrMagnitude>.24f&&!contest&&!a.glide&&aid==null)a.stuck+=.572f;else a.stuck=0;
@@ -341,7 +361,7 @@ public partial class Frontline
             }
             a.previous=p;
         }
-        if(Time.time<a.detour)dir=a.avoid;
+        if(Time.time<a.detour&&(!recover||!planned))dir=a.avoid;
         if(!contest&&a.target==null&&dir.sqrMagnitude>.31f&&Time.time>a.boost&&Physics.Raycast(p+Up(.624f),dir,1.19f,Scenery)){
             leap=!Physics.Raycast(p+Up(1.734f),dir,1.28f,Scenery);
         }
@@ -353,14 +373,14 @@ public partial class Frontline
             }else if(!contest&&ToDrain(a,k,ref dir,ref leap)){desired=6.43f;facing=dir;}
         }
         if(!a.glide){
-            if(!a.swimming)dir=Separation(a,dir);
+            if(!a.swimming)dir=recover&&planned?Vector3.Lerp(dir,Separation(a,dir),.45f):Separation(a,dir);
             else if(!exam||!referenceRoute)dir=Vector3.Lerp(dir,Separation(a,dir),.56f);
         }
         if(a.glide){
             var target=a.hasExit?a.touchdown:site.pos;
             dir=Vector3.ClampMagnitude(Flat(target-p)*.308f,1);
             facing=dir;
-        }else if(!muster&&!contest&&StepOffRoof(a,k,ref dir,ref desired,ref leap))facing=dir;
+        }else if(!muster&&!contest&&(!recover||!planned)&&StepOffRoof(a,k,ref dir,ref desired,ref leap))facing=dir;
         float targetYaw=facing.sqrMagnitude>.01f?Heading(facing):a.yaw;
         a.yaw=MoveTowardsAngle(a.yaw,targetYaw,dt*396);
         a.go.transform.rotation=Y(a.yaw);

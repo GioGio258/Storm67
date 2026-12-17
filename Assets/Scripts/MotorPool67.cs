@@ -26,29 +26,30 @@ public partial class Frontline
         int cx=cell%NX,cz=cell/NX;
         float cost=1e8f;
         heading=Heading(forward);
-        for(int pass=0;pass<3&&winner<0;pass++){
-            float reach=pass==0?29:pass==1?36:40;
-            for(int x=Max(1,cx-20);x<=Min(NX-2,cx+20);x++)
-            for(int z=Max(1,cz-20);z<=Min(NZ-2,cz+20);z++){
+        for(int pass=0;pass<(plan!=null&&arena==1?5:3)&&winner<0;pass++){
+            float reach=FrontRecovery67.SearchReach(pass);
+            int grid=CeilToInt(reach*.5f);
+            for(int x=Max(1,cx-grid);x<=Min(NX-2,cx+grid);x++)
+            for(int z=Max(1,cz-grid);z<=Min(NZ-2,cz+grid);z++){
                 int k=x+z*NX;
                 if(carCost[k]==0||footCost[k]==0||footCost[k]>20)continue;
                 var p=spot[k];
                 float d=Flat(p-home).sqrMagnitude;
                 if(d>reach*reach||d<(air?10*10:5*5)||OnDeck(p.x,p.z,out _))continue;
-                bool open=plan==null?GroundZone(team,p):(plan.mask[k]&(1<<team))!=0&&InTheatre(p,false);
+                bool open=plan==null?GroundZone(team,p):FrontRecovery67.LandSpawn(InTheatre(p,false),plan.mask[k],team,true,true);
                 if(!air&&(!open||pass==0&&wheels[Assault?first+1:Middle(team)][k]>=INF))continue;
                 float rank=Flat(anchor-p).sqrMagnitude+Max(0,Vector3.Dot(p-home,forward))*3+(RoadAt(p.x,p.z)?0:air?0:64);
                 if(rank>=cost)continue;
                 bool taken=false;
                 foreach(var q in filledPads){
-                    float radius=Distance(q,rotorBase[team])<.2f?10.6f:pass==2?7.08f:8.54f;
+                    float radius=Distance(q,rotorBase[team])<.2f?10.6f:pass>=2?7.08f:8.54f;
                     if(Flat(q-p).sqrMagnitude<radius*radius){taken=true;break;}
                 }
                 if(taken)continue;
                 var direction=forward;
                 if(!air){
                     var next=NextTile(p,Assault?first+1:Middle(team),true,0,4);
-                    if(Distance(next,p)>1)direction=Flat(next-p).normalized;
+                    if(Distance(next,p)>1&&(plan==null||StageAdmits(plan,next,team)))direction=Flat(next-p).normalized;
                 }
                 var rot=Y(Heading(direction));
                 var ext=air?(pass==0?V(6.8f,3.8f,6.8f):V(3,3.4f,4.22f)):V(2.01f,1.26f,3.29f);
@@ -150,10 +151,11 @@ public partial class Frontline
                     Vector3 place=r.Land?RearPad(t,r.id%10,false,out angle,f):
                         r.Boat?FrontBoat(f,r,out angle):FrontAir(f,r,out angle);
                     if(float.IsNaN(place.x)){
-                        // No safe authored bay alongside this front: retain a
-                        // known berth instead of spawning into geometry.
-                        place=r.pad;angle=r.homeYaw;
-                        if(exam)Debug.Log($"S67_PAD_KEEP stage={phase} t={t} rig={r.id}");
+                        // A previous bay is only reusable if it is still in
+                        // the *future* legal zone. NaN marks a deferred bay.
+                        if(!r.Land||StageAdmits(f,r.pad,t)){
+                            place=r.pad;angle=r.homeYaw;
+                        }else if(exam)Debug.Log($"S67_PAD_DEFER stage={phase} t={t} rig={r.id}");
                     }
                     f.pads[r.id]=place;f.headings[r.id]=angle;
                     yield return null;
@@ -163,11 +165,29 @@ public partial class Frontline
     }
     void ShiftMotorPool(FrontPlan f){
         foreach(var r in fleet){
-            r.pad=f.pads[r.id];r.homeYaw=f.headings[r.id];
+            r.searchBerthAt=0;
+            r.berthDeferred=float.IsNaN(f.pads[r.id].x);
+            if(!r.berthDeferred){r.pad=f.pads[r.id];r.homeYaw=f.headings[r.id];}
             // An empty visible vehicle is still a vehicle in use by the world.
             // Never hide it or move its transform as a side effect of capture.
             // The next genuine respawn (or parked reserve launch) uses the plan.
         }
+    }
+    bool CanRestoreInFront(Rig r){
+        if(!Assault||!r.Land||!frontsReady)return true;
+        if(!r.berthDeferred&&GroundZone(r.homeTeam,r.pad)&&carCost[Cell(r.pad)]!=0)return true;
+        // May run only on an actual respawn/deploy retry, never on the
+        // capture frame. Do not spawn an alive hull until a legal bay exists.
+        if(Time.time<r.searchBerthAt)return false;
+        r.searchBerthAt=Time.time+2.4f+.17f*(r.id%4);
+        filledPads.Clear();
+        foreach(var other in fleet)if(other!=r&&other.Land&&!other.berthDeferred&&GroundZone(r.homeTeam,other.pad))
+            filledPads.Add(other.pad);
+        var next=RearPad(r.homeTeam,r.id%10,false,out var angle,liveFront);
+        if(float.IsNaN(next.x)||!GroundZone(r.homeTeam,next))return false;
+        r.pad=next;r.homeYaw=angle;r.berthDeferred=false;
+        if(exam)Debug.Log($"S67_PAD_RECOVER stage={stage} team={r.homeTeam} rig={r.id} pos={next}");
+        return true;
     }
     bool DeployReserve(Rig r)=>r.reserved||page==Page.Deploy&&r.team==side&&deployCar==r.type&&Available(r.type,side)==r;
     bool WaitingForCrew(Rig r)=>!r.blocked&&!DeployReserve(r)&&r.Empty&&r.hp>0&&r.Speed<3&&

@@ -9,7 +9,7 @@ public partial class Frontline
 {
     sealed class CableField {
         public readonly byte[] entry=new byte[Area],step=new byte[Area];
-        public int front;
+        public int revision;
     }
     sealed class CableAccess {
         public Cable span;
@@ -50,57 +50,67 @@ public partial class Frontline
             cableAccess.Add(new CableAccess{span=line,cell=b,reverse=true});
         }
     }
-    bool CablePassable(Cable span,int team){
-        if(!GroundZone(team,span.a)||!GroundZone(team,span.b))return false;
+    bool StageAdmits(FrontPlan plan,Vector3 p,int team){
+        if(plan==null)return GroundZone(team,p);
+        return InTheatre(p,false)&&(plan.mask[Cell(p)]&(1<<team))!=0;
+    }
+    bool CablePassable(Cable span,int team,FrontPlan plan){
+        if(!StageAdmits(plan,span.a,team)||!StageAdmits(plan,span.b,team))return false;
         if(!Assault)return true;
         // A short hop across a marked edge is allowed; an entire leg through
         // inactive sectors would outlast the usual exit warning.
         float outside=0;
         for(int j=1;j<=32;j++){
-            if(GroundZone(team,span.Foot(j/32f)))outside=0;
+            if(StageAdmits(plan,span.Foot(j/32f),team))outside=0;
             else if((outside+=span.time/28)>7.9f)return false;
         }
         return true;
     }
+    bool WakeFrontRoutes=>arena==0&&Assault;
     IEnumerator PrepareCableNavigation(){
         CablePortals();
-        if(cableAccess.Count==0)yield break;
+        if(cableAccess.Count==0&&!WakeFrontRoutes)yield break;
         cableFields=new CableField[SiteCount*2];
         cableSolver=new CableFlow67(NX,footCost,passages);
-        yield return RebuildCableFields();
+        yield return RebuildCableFields(WakeFrontRoutes);
     }
-    IEnumerator RebuildCableFields(){
+    IEnumerator RebuildCableFields(bool precompute=false){
         cableRebuild=true;
         int generation=frontRevision,revision=changes;
+        int first=Assault&&!precompute?stage:0,last=precompute?fronts.Length:first+1;
         var allowed=new byte[Area];
-        for(int i=0;i<Area;i++)
-            allowed[i]=EdgeCell(i)?(byte)0:Assault?groundMask[i]:(byte)3;
-        for(int team=0;team<(Assault?2:1);team++){
-            var arrivals=new Dictionary<int,List<CableFlow67.Link>>();
-            for(int i=0;i<cableAccess.Count;i++){
-                var a=cableAccess[i];var b=cableAccess[i^1];
-                if(!CablePassable(a.span,team))continue;
-                if(!arrivals.TryGetValue(b.cell,out var list))arrivals.Add(b.cell,list=new List<CableFlow67.Link>(1));
-                list.Add(new CableFlow67.Link(a.cell,b.cell,CableFlow67.RidePrice(a.span.time),(byte)(i+1)));
-            }
-            for(int goal=0;goal<SiteCount;goal++){
-                if(Assault&&goal/2!=stage)continue;
-                var field=spareCableField??new CableField();spareCableField=null;
-                cableSolver.Begin(allowed,1<<team,arrivals,field.entry,field.step);
-                var at=SiteAt(goal);int cell=Cell(at),cx=cell%NX,cz=cell/NX;
-                for(int z=Max(1,cz-3);z<=Min(NZ-2,cz+3);z++)
-                for(int x=Max(1,cx-3);x<=Min(NX-2,cx+3);x++){
-                    int i=z*NX+x;
-                    if(footCost[i]>0&&footCost[i]<=25)cableSolver.Goal(i,RoundToInt(11*Distance(spot[i],at)));
+        for(int phase=first;phase<last;phase++){
+            var plan=Assault?fronts[phase]:null;
+            for(int i=0;i<Area;i++)
+                allowed[i]=EdgeCell(i)?(byte)0:plan!=null?plan.mask[i]:(byte)3;
+            for(int team=0;team<(Assault?2:1);team++){
+                var arrivals=new Dictionary<int,List<CableFlow67.Link>>();
+                for(int i=0;i<cableAccess.Count;i++){
+                    var a=cableAccess[i];var b=cableAccess[i^1];
+                    if(!CablePassable(a.span,team,plan))continue;
+                    if(!arrivals.TryGetValue(b.cell,out var list))arrivals.Add(b.cell,list=new List<CableFlow67.Link>(1));
+                    list.Add(new CableFlow67.Link(a.cell,b.cell,CableFlow67.RidePrice(a.span.time),(byte)(i+1)));
                 }
-                float end=Time.realtimeSinceStartup+.002f;
-                while(!cableSolver.Advance(384))
-                    if(Time.realtimeSinceStartup>=end){yield return null;end=Time.realtimeSinceStartup+.002f;}
-                if(generation!=frontRevision){spareCableField=field;cableRebuild=false;yield break;}
-                field.front=generation;
-                int key=goal+team*SiteCount;
-                spareCableField=cableFields[key];cableFields[key]=field;
-                yield return null;
+                int begin=plan==null?0:plan.first,end=plan==null?SiteCount:begin+2;
+                for(int goal=begin;goal<end;goal++){
+                    var field=spareCableField??new CableField();spareCableField=null;
+                    cableSolver.Begin(allowed,1<<team,arrivals,field.entry,field.step);
+                    var at=SiteAt(goal);int cell=Cell(at),cx=cell%NX,cz=cell/NX;
+                    for(int z=Max(1,cz-4);z<=Min(NZ-2,cz+4);z++)
+                    for(int x=Max(1,cx-4);x<=Min(NX-2,cx+4);x++){
+                        int i=z*NX+x;
+                        if(footCost[i]>0&&footCost[i]<=25&&(!WakeFrontRoutes||Abs(spot[i].y-at.y)<2.8f))
+                            cableSolver.Goal(i,RoundToInt(11*Distance(spot[i],at)));
+                    }
+                    float until=Time.realtimeSinceStartup+.002f;
+                    while(!cableSolver.Advance(384))
+                        if(Time.realtimeSinceStartup>=until){yield return null;until=Time.realtimeSinceStartup+.002f;}
+                    if(generation!=frontRevision){spareCableField=field;cableRebuild=false;yield break;}
+                    field.revision=revision;
+                    int key=goal+team*SiteCount;
+                    spareCableField=cableFields[key];cableFields[key]=field;
+                    yield return null;
+                }
             }
         }
         cableFieldFront=generation;cableFieldChanges=revision;cableRebuild=false;
@@ -108,8 +118,33 @@ public partial class Frontline
     }
     void RefreshCableNavigation(){
         if(cableFields==null||cableRebuild||Time.time<checkCablesAt)return;
+        if(cableFieldFront!=frontRevision&&WakeFrontRoutes){
+            var field=cableFields[FirstActive];
+            if(field!=null&&field.revision==changes){cableFieldFront=frontRevision;cableFieldChanges=changes;}
+        }
         if(cableFieldFront!=frontRevision||cableFieldChanges!=changes)
             StartCoroutine(RebuildCableFields());
+    }
+    CableField ObjectiveField(Unit u,int goal){
+        if(cableFields==null||goal<0||goal>=SiteCount||Assault&&goal/2!=stage)return null;
+        return cableFields[goal+(Assault?u.team*SiteCount:0)];
+    }
+    bool FrontWalk(Unit u,int goal,out Vector3 dir){
+        dir=default;
+        if(!WakeFrontRoutes||u.glide||u.ride!=null)return false;
+        var field=ObjectiveField(u,goal);
+        if(field==null)return false;
+        var p=u.Pos;int cell=Cell(p);
+        int dirIndex=field.step[cell]-1;
+        // Step zero is also used by goal seeds. Let the normal perimeter
+        // behavior handle a unit actually inside the capture footprint.
+        if(dirIndex<0||dirIndex>=8||Abs(spot[cell].y-p.y)>2.9f)return false;
+        int next=cell+stride[dirIndex];
+        if(!MayWalk(cell,dirIndex,next)||!GroundZone(u.team,spot[next]))return false;
+        if(dirIndex>=4&&(!GroundZone(u.team,spot[cell+(dirIndex%2==0?1:-1)])||
+                         !GroundZone(u.team,spot[cell+(dirIndex<6?NX:-NX)])))return false;
+        dir=Flat(spot[next]-p).normalized;
+        return true;
     }
     void ForgetCableApproach(Unit u){
         u.cableChoice=0;u.cableQueueAt=u.cableStall=u.cableWalkAt=0;
@@ -122,8 +157,8 @@ public partial class Frontline
            Time.time<u.cableRetry||u.target!=null&&u.target.Live&&(u.target.Pos-u.Pos).sqrMagnitude<14*14){
             ForgetCableApproach(u);return false;
         }
-        var field=cableFields[u.goal+(Assault?u.team*SiteCount:0)];
-        if(field==null||field.front!=frontRevision){ForgetCableApproach(u);return false;}
+        var field=ObjectiveField(u,u.goal);
+        if(field==null){ForgetCableApproach(u);return false;}
         var pos=u.Pos;
         int cell=Cell(pos);
         if(footCost[cell]==0||Abs(spot[cell].y-pos.y)>1.8f){

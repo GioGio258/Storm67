@@ -309,7 +309,8 @@ public partial class Frontline
                     if(u==player)away=0;
                 }
             }
-            u.planAt=0;u.goal=-1;
+            u.planAt=u.sectorSteerUntil=u.detour=u.stuck=0;u.goal=-1;u.frontProgress=default;
+            u.route.goal=u.route.at=u.route.stop=-1;u.route.retry=0;
         }
         if(page==Page.Deploy&&deployId<=-4){deployId=-1;SelectFront();}
         Notify("第 "+(stage+1)+" 防区     "+Letter(FirstActive)+" + "+Letter(FirstActive+1)+

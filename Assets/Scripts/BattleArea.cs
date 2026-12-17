@@ -24,7 +24,7 @@ public partial class Frontline
     byte[] groundMask=>liveFront?.mask;
     const float EvacuationSeconds=TraversalRules67.Evacuation;
     bool frontsReady;
-    int frontRevision,botRecalls;
+    int frontRevision,botRecalls,frontRecoveries;
     // Approach groups follow the coast clockwise, then the boulevard uphill.
     // The first attacker base and final defender base are the original HQs.
     static readonly Vector3[][] muster={

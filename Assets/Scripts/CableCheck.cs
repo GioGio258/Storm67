@@ -113,6 +113,13 @@ public partial class Frontline
                 yield return Snap("Carrier"+t,false);autoView=false;
             }
             for(int j=2*t;j<2*t+2;j++){
+                if(t==1){
+                    var drop=transfers[j];
+                    var innerSeed=j==2?XZ(-230,-14):XZ(-255,8);
+                    var seawards=drop.b+Flat(drop.a-drop.b).normalized*13;
+                    Check(drop.run<Flat(innerSeed-drop.a).magnitude-17&&drop.b.x<=-273&&Soil(seawards.x,seawards.z)<WaterY+.15f,
+                        "west carrier transfer ends on nearer outer shore "+j+" at "+drop.b);
+                }
                 foreach(var line in new[]{launches[j],transfers[j]}){
                     Check(CableCorridorClear(line)&&Land(line.a)&&Land(line.b),"clear span "+line.label);
                     for(int k=0;k<=32;k++)Check(GroundZone(t,line.Foot(k/32f)),"route in zone "+j+" "+k);

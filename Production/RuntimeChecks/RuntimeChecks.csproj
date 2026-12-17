@@ -12,6 +12,7 @@
     <Compile Include="../../Assets/Scripts/CableFlow67.cs" />
     <Compile Include="../../Assets/Scripts/SquadDirective67.cs" />
     <Compile Include="../../Assets/Scripts/ActorCells67.cs" />
+    <Compile Include="../../Assets/Scripts/FrontRecovery67.cs" />
     <Compile Include="../../Assets/Scripts/BattleNotes67.cs" />
     <Compile Include="../../Assets/Scripts/SoundForge67.cs" />
     <Compile Include="../../Assets/Scripts/FrameGlyphs67.cs" />

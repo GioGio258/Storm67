@@ -139,7 +139,7 @@ public partial class Frontline
             Vector3 start=ship.At(j%2==0?-5:4,58,.056f);
             var first=NewSpan(name+" · 航母至平台",-1,start,enter);
             if(!ClearNavalArc(first))first.clearance=15;
-            Cable second=null;
+            Cable second=t==1?WestShoreRoute(name,j,exit):null;
             var seed=j==0?XZ(-62,195):j==1?XZ(-89,219):j==2?XZ(-230,-14):XZ(-255,8);
             for(int n=0;n<675&&second==null;n++){
                 var goal=seed+Y(n*137.5f)*XZ(Sqrt(n)*1.65f,0);
@@ -159,6 +159,27 @@ public partial class Frontline
             BuildSpan(launches[j]=first,true);BuildSpan(transfers[j]=second,true);
             if(exam)Debug.Log($"S67_TRANSFER {j} {start} via {enter} to {second.b} rise={first.clearance},{second.clearance}");
         }
+    }
+    Cable WestShoreRoute(string name,int lane,Vector3 exit){
+        // Rejoin the coastal strip itself, before the old road/yard anchors.
+        // A bound on distance to the water rejects the inland side of the hill.
+        var anchor=FrontRecovery67.WestAnchor(lane);Vector3 seed=XZ(anchor.x,anchor.z);
+        Cable best=null;float top=float.PositiveInfinity;
+        Vector3 ocean=Flat(exit-seed).normalized;
+        for(int z=-11;z<=11;z+=2)
+        for(int x=-12;x<=12;x+=2){
+            var at=seed+XZ(x,z);at.y=Height(at);
+            if(at.x< -limitX+1||at.x> -273||at.y<WaterY+.29f||!SafeSpot(at,out var stand,.52f,false))continue;
+            var offshore=stand+ocean*13;
+            float spacing=lane==3&&transfers[2]!=null?Distance(stand,transfers[2].b):float.PositiveInfinity;
+            if(!InTheatre(stand,false)||!FrontRecovery67.WestLanding(stand.x,stand.y-WaterY,Soil(offshore.x,offshore.z)-WaterY,spacing))continue;
+            float score=Flat(stand-seed).sqrMagnitude+.48f*Flat(stand-exit).magnitude;
+            if(score>=top)continue;
+            var pick=NewSpan(name+" · 平台至外岸",-1,exit,stand);
+            if(!ClearNavalArc(pick))continue;
+            top=score;best=pick;
+        }
+        return best;
     }
     bool ClearNavalArc(Cable span){
         for(int l=span.run<170?3:11;l<=31;l+=2){

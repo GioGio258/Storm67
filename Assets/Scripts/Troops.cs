@@ -18,6 +18,8 @@ public partial class Frontline
         public float downUntil,respawnAt,fireAt,recharge,gadgetAt,orbAt,spotted,focusUntil,aimAt,thinkAt,planAt,clock,stuck,detour,loadAt,charge;
         public Transform mainGear,backupGear,poseGear,bodyFeed;
         public bool bodyFeedMotion;
+        public FrontProgress67 frontProgress;
+        public float sectorSteerUntil;
         public float nextDodge,brake,helpTime,sideStep,phase,panic,jolt,progressAt,low,slideUntil,boost,zoom,animAt,airSince;
         public bool down,swimming,glide,duck,prone,sprinting,bracing;
         public string call;
@@ -95,7 +97,7 @@ public partial class Frontline
         u.duck=u.prone=u.glide=u.swimming=u.sprinting=u.surfaceGasp=false;u.breath=1;
         u.rest.destination=null;u.rest.next=0;
         u.route.obstacle=-1;u.route.retry=0;u.route.held=u.route.goal=-1;u.route.stop=u.route.at=-1;
-        u.hasExit=false;u.exitTime=0;u.touchdown=default;
+        u.hasExit=false;u.exitTime=u.sectorSteerUntil=0;u.touchdown=default;u.frontProgress=default;
         u.lastHurt=-100;u.recoverAfter=0;u.loadAt=u.recharge=u.charge=u.low=u.zoom=u.stuck=u.panic=u.stagger=u.jolt=0;
         u.evacUntil=u.outTime=u.reportAt=u.slideUntil=u.respawnAt=u.spotted=u.detour=u.boost=u.thinkAt=u.planAt=u.brake=u.progressAt=0;
         u.gadgetAt=u.orbAt=Time.time+(u==player?.12f:Random.Range(2f,9f));

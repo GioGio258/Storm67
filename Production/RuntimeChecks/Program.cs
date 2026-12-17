@@ -299,6 +299,8 @@ static partial class Program
         CablePaths();
         SquadControl();
         CrowdNeighbors();
+        FrontRecovery();
+        WestShore(Path.Combine(folder,"Wake.v67"));
         AudioDesign(args.Length>1?args[1]:Path.Combine("Assets","Resources","Tide","Foley67.bytes"));
         CorruptInput();
         PageBoundaries();

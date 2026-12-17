@@ -25,9 +25,12 @@ public partial class Frontline
                         InTheatre(r.pad,true)&&Flat(r.pad-HQ(t)).sqrMagnitude<42*42,"safe air reserve "+r.id);
                     Check(InPlay(t,HQ(1-t),r)&&InPlay(t,XZ(-499,456),r),"aircraft full range "+r.id);
                 }else if(r.Land){
-                    Check(GroundZone(t,r.pad)&&Distance(r.pad,RoadBase(t))<BaseRadius&&Land(r.pad),"vehicle inside own HQ "+r.id+" "+r.pad);
+                    Check(r.berthDeferred?r.Land&&Assault:GroundZone(t,r.pad)&&
+                        Distance(r.pad,RoadBase(t))<(Assault&&arena==1&&stage>0?93:BaseRadius)&&Land(r.pad),
+                        "ground berth legal or explicitly deferred "+r.id+" "+r.pad);
                     bool clear=true;
-                    foreach(var other in fleet)if(other!=r&&other.team==t&&(other.Land||other.Rotor&&other.reserved)&&Distance(other.pad,r.pad)<6.71f)clear=false;
+                    foreach(var other in fleet)if(!r.berthDeferred&&!other.berthDeferred&&other!=r&&other.team==t&&
+                        (other.Land||other.Rotor&&other.reserved)&&Distance(other.pad,r.pad)<6.71f)clear=false;
                     Check(clear,"separate parking "+r.id);
                 }else Check(InPlay(t,r.pad,r)&&Sailable(r.pad)&&
                     (stage>0||(t==0?r.pad.z>255:r.pad.z< -70)),"valid shore berth "+r.id);
@@ -90,7 +93,21 @@ public partial class Frontline
                 CheckBases();
                 if(empty!=null){
                     Check(empty.Empty&&!empty.blocked&&empty.pos==emptyPos,"empty vehicle stays physically parked");
-                    Check(Distance(empty.pad,emptyPad)>6,"future ground berth moves");
+                    Check(empty.berthDeferred||GroundZone(side,empty.pad)&&(Distance(empty.pad,emptyPad)>6||GroundZone(side,emptyPad)),
+                        "future ground berth follows the active phase");
+                    if(arena==1&&!GroundZone(side,emptyPos)){
+                        bool deferred=empty.berthDeferred;float retry=empty.searchBerthAt;
+                        empty.berthDeferred=true;empty.searchBerthAt=Time.time+3;
+                        Check(!StageReserve(empty)&&empty.pos==emptyPos,"no legal bay does not move a parked reserve");
+                        empty.berthDeferred=deferred;empty.searchBerthAt=retry;
+                        var test=fleet.Find(r=>r!=empty&&r.Land&&r.homeTeam==side&&!r.reserved);
+                        if(test!=null){
+                            test.pad=emptyPos;test.berthDeferred=false;test.searchBerthAt=0;
+                            test.blocked=true;test.go.SetActive(false);RestoreRig(test);
+                            Check(test.blocked||GroundZone(side,test.pos),"restore path never deploys into the old closed zone");
+                            test.blocked=true;test.go.SetActive(false);test.respawn=1e6f;
+                        }
+                    }
                 }
                 if(!GroundZone(side,oldCamp)){
                     Check(player.evacUntil-Time.time>29.96f,"full 30 second transition allowance");

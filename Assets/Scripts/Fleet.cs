@@ -50,6 +50,8 @@ public partial class Frontline
         public bool Wing=>IsWing(type);
         public bool Rotor=>type==2;
         public int Seats=>Wing?1:3;
+        public bool berthDeferred;
+        public float searchBerthAt;
         public bool Parked=>Wing&&Empty&&unmanned==0;
         public Transform trackL,trackR;
         public List<Transform> spin=new List<Transform>();
@@ -126,9 +128,14 @@ public partial class Frontline
         return null;
     }
     bool StageReserve(Rig v){
-        if(!Assault||stage==0||!v.reserved||!v.Parked)return true;
+        if(!Assault||!v.reserved)return true;
+        bool moved=v.Land&&frontsReady&&!GroundZone(v.homeTeam,v.pos);
+        if(moved&&!CanRestoreInFront(v))return false;
+        if(!moved&&(stage==0||!v.Parked))return true;
         if(Physics.CheckBox(v.pad+Up(1.35f),V(v.width*.49f,.671f,v.length*.5f),Y(v.homeYaw),AllRigs|AllMen))return false;
-        v.pos=v.pad;v.yaw=v.homeYaw;return true;
+        v.pos=v.pad;v.yaw=v.homeYaw;
+        v.go.transform.SetPositionAndRotation(v.pos,Y(v.yaw));Physics.SyncTransforms();
+        return true;
     }
     bool RideLocked(Rig r)=>lockVehicle&&player!=null&&player.ride==r;
     int FreeSeat(Rig r,Unit a){
@@ -272,6 +279,7 @@ public partial class Frontline
         Jolt(r.pos,.54f);
     }
     void RestoreRig(Rig r){
+        if(!CanRestoreInFront(r)){r.respawn=Time.time+1.2f;return;}
         if(Physics.CheckBox(r.pad+Up(1.35f),V(r.width*.49f,.671f,r.length*.5f),Y(r.homeYaw),AllRigs|AllMen)){
             r.respawn=Time.time+1;return;
         }
