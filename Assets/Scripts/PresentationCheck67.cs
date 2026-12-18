@@ -8,8 +8,8 @@ public partial class Frontline
     IEnumerator PresentationTrial(){
         Check(page==Page.Lobby&&!playing,"starts in main menu");
         WeatherChange(3,true);
-        Check(Abs(rainSound.volume-(inside?.124f:.31f)*(arena==0?.42f:1))<.001f,
-            "only Wake main menu rain bed is reduced");
+        Check(Abs(rainSound.volume-(inside?.124f:.31f)*(arena==0?.42f*.20f:1))<.001f,
+            "Wake menu rain bed is one fifth of its former menu gain");
 
         QuietTest();
         var p=TestRoad(5);var look=p+V(8,1.65f,0);

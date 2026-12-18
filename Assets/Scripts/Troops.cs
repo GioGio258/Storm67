@@ -294,7 +294,7 @@ public partial class Frontline
     }
     const int MouseBack=3; // First side button; Windows frequently labels it button 4.
     SprintLatch67 footSprint;
-    bool testForward,testBackMouse,testCrouch,testCrouchHold;
+    bool testForward,testBackMouse,testShift,testCrouch,testCrouchHold;
     static bool SlideGround(Unit u,out RaycastHit hit){
         hit=default;
         return u.vy<=.04f&&TraceGround(u.Pos,out hit,.24f,.16f)&&hit.normal.y>=.57f;
@@ -405,10 +405,11 @@ public partial class Frontline
             a.dash=a.v.normalized*10.47f;a.slideUntil=Time.time+.472f;Sound("slide",.563f);
         }
         if(!sliding&&!vr)StopFootSlide(a,false);
-        bool sideSprint=!vr&&footSprint.Update(exam?testForward:Held(KeyCode.W),
-            InputReady&&(exam?testBackMouse:Click(MouseBack)),!a.swimming&&!a.glide);
+        bool sprintRequested=vr?Held(KeyCode.LeftShift):footSprint.Update(exam?testForward:Held(KeyCode.W),
+            InputReady&&(exam?testBackMouse||testShift:Click(MouseBack)||Key(KeyCode.LeftShift)||Key(KeyCode.RightShift)),
+            !a.swimming&&!a.glide);
         var dir=vr?Y(yaw)*XZ(tracking.walk.x,tracking.walk.y):exam?testMove:Y(yaw)*XZ((Held(KeyCode.D)?1:0)-(Held(KeyCode.A)?1:0),(Held(KeyCode.W)?1:0)-(Held(KeyCode.S)?1:0));
-        a.sprinting=!a.swimming&&(testRun||Held(KeyCode.LeftShift)||sideSprint)&&!aiming&&!Firing&&!a.prone&&!a.duck&&
+        a.sprinting=!a.swimming&&(testRun||sprintRequested)&&!aiming&&!Firing&&!a.prone&&!a.duck&&
             (vr||!a.glide&&dir.sqrMagnitude>.0001f);
         a.go.transform.rotation=Y(yaw);
         float pace=a.sprinting?8.41f:aiming?3.81f:5.683f;

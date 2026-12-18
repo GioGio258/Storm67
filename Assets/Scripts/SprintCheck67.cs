@@ -36,8 +36,15 @@ public partial class Frontline
         testCrouch=true;HumanControl(dt);testCrouch=false;
         testForward=true;testMove=XZ(1,0);HumanControl(dt);
         Check(!a.sprinting,"pressing W again does not re-arm the latch");
-        testBackMouse=true;HumanControl(dt);testBackMouse=false;
-        Check(a.sprinting,"side button can arm a new run");
+        testShift=true;HumanControl(dt);testShift=false;
+        Check(a.sprinting&&footSprint.On,"Shift can arm a new run using the same latch");
+        yield return new WaitForSeconds(.12f);
+        Check(a.sprinting&&footSprint.On,"releasing Shift while holding W does not stop the run");
+        testForward=false;testMove=default;HumanControl(dt);
+        Check(!a.sprinting&&!footSprint.On,"releasing W also clears a Shift-initiated run");
+        testForward=true;testMove=XZ(1,0);testShift=testBackMouse=true;
+        HumanControl(dt);testShift=testBackMouse=false;
+        Check(a.sprinting&&footSprint.On,"pressing both run inputs only arms one run");
         Pause();
         Check(!footSprint.On&&!a.sprinting,"pause clears the foot sprint");
         Resume();

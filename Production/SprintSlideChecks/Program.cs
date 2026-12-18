@@ -9,10 +9,10 @@ static class Program
                 float original=PresentationTuning67.RainVolume(rain,inside,wake,false);
                 float menu=PresentationTuning67.RainVolume(rain,inside,wake,true);
                 Require(Math.Abs(PresentationTuning67.RainVolume(rain,inside,wake,false,true)-original*.2f)<.0001f,"match gain ratio");
-                Require(Math.Abs(menu-original*(wake?.42f:1))<.0001f,"menu gain remains unchanged");
+                Require(Math.Abs(menu-original*(wake?.42f*.20f:1))<.0001f,"only Wake menu gets the additional one-fifth reduction");
             }
         }
-        Console.WriteLine("PASS match rain gain at one-fifth for both maps and indoor/outdoor, menu and dry levels retained");
+        Console.WriteLine("PASS match rain gain at one-fifth for both maps and indoor/outdoor, Wake menu also one-fifth of its former gain");
     }
     static void SprintSlideRules(){
         var latch=new SprintLatch67();
