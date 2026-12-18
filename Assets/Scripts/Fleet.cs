@@ -320,22 +320,17 @@ public partial class Frontline
         r.motionRotation=Y(r.yaw);r.motionStart=r.pos;
     }
     readonly RaycastHit[] probes=new RaycastHit[40];
-    bool Obstacle(Rig r,Vector3 direction,float dist,out RaycastHit hit,bool crushRail=false){
+    bool Obstacle(Rig r,Vector3 direction,float dist,out RaycastHit hit,bool crushRoadside=false){
         float low=r.Boat?.25f:r.Air?.53f:.671f;
         Vector3 half=V(r.width*.444f,r.Air?.95f:r.Boat?.621f:.634f,r.length*.428f);
         Vector3 p=r.pos+Up(low+half.y);
         Quaternion q=Quaternion.Euler(r.bank,r.yaw,r.roll);
         int n=Physics.BoxCastNonAlloc(p,half,direction,probes,q,dist,Scenery,QueryTriggerInteraction.Ignore);
-        bool crush=crushRail&&BuildingGeometry67.CanRamRail(r.Land,r.speed);
         float near=1e7f;hit=default;
         for(int i=0;i<n;i++){
             var h=probes[i];if(h.distance>=near)continue;
-            if(crush&&bridgeRails.ContainsKey(h.collider))continue;
-            // Roadside props (lamp posts, reels, cases, barrels) are crushed under the
-            // chassis instead of acting like immovable walls that catch the wheels.
-            if(scenery.TryGetValue(h.collider,out var prop)&&(!prop.canopy||Abs(r.speed)>(r.Heavy?1.13f:3.26f))){
-                Chop(prop,Max(1,prop.hp+1));crushedProps++;continue;
-            }
+            if(crushRoadside&&(bridgeRails.ContainsKey(h.collider)||
+                scenery.TryGetValue(h.collider,out var candidate)&&BuildingGeometry67.IsCrushableRoadside(candidate.id)))continue;
             if(r.Land){
                 int layer=h.collider.gameObject.layer;
                 if(h.normal.y>(r.Heavy?.556f:.603f))continue;
@@ -352,13 +347,17 @@ public partial class Frontline
             }
             hit=h;near=h.distance;
         }
-        if(crush)for(int i=0;i<n;i++){
+        if(crushRoadside)for(int i=0;i<n;i++){
             var h=probes[i];
-            if(h.distance>near+.008f||!bridgeRails.TryGetValue(h.collider,out var rail))continue;
-            // A zero-distance overlap behind the hull must not tear down a
-            // bay while the driver is steering away from the edge.
-            if(h.distance<.001f&&Vector3.Dot(Flat(rail.p-p),direction)<-.052f)continue;
-            DropRail(rail,p,true);
+            if(bridgeRails.TryGetValue(h.collider,out var rail)){
+                // A zero-distance overlap behind the hull must not tear down
+                // a bay while the driver is steering away from the edge.
+                if(BuildingGeometry67.CrushableContact(h.distance,near,Vector3.Dot(Flat(rail.p-p),direction)))
+                    DropRail(rail,p,true);
+            }else if(scenery.TryGetValue(h.collider,out var prop)&&BuildingGeometry67.IsCrushableRoadside(prop.id)){
+                if(!BuildingGeometry67.CrushableContact(h.distance,near,Vector3.Dot(Flat(h.collider.bounds.center-p),direction)))continue;
+                Chop(prop,Max(1,prop.hp+1));crushedProps++;
+            }
         }
         return near<1e6f;
     }
@@ -465,33 +464,39 @@ public partial class Frontline
         r.slip=Lerp(r.slip,slide,1-Exp(-(r.Air?2.6f:r.Boat?4.7f:8.1f)*dt));
         var travel=heading*r.speed+across*r.slip+(r.Air?Up(r.yVel):default);
         var step=travel*dt;
-        if(r.Land&&step.sqrMagnitude>.0000001f)CrushSweep(r,r.speed<0?-heading:heading,across,step.magnitude);
-        if(step.sqrMagnitude>.000002f&&Obstacle(r,step.normalized,step.magnitude+.047f,out var obstruction,true)){
-            bool crash=true;
+        float distance=step.magnitude;
+        bool push=gas!=0&&!brake;
+        bool crush=BuildingGeometry67.CanCrushRoadside(r.Land,push,distance);
+        // Normalize explicitly even at creeping speeds; Unity zeros a tiny
+        // Vector3.normalized and would otherwise lose the contact altogether.
+        Vector3 motion=distance>0?step/distance:(gas<0?-heading:heading);
+        RaycastHit obstruction=default;
+        bool blocked=(crush||step.sqrMagnitude>.000002f)&&Obstacle(r,motion,distance+.047f,out obstruction,crush);
+        if(crush){
+            Vector3 bodyRight=XZ(motion.z,-motion.x);
+            CrushSweep(r,motion,bodyRight,blocked?Min(distance,obstruction.distance):distance,
+                blocked?r.length*.428f+obstruction.distance:float.PositiveInfinity);
+        }
+        if(blocked){
             float magnitude=travel.magnitude;
-            Vector3 point=obstruction.point==default?r.pos+step.normalized*r.length*.5f:obstruction.point;
+            Vector3 point=obstruction.point==default?r.pos+motion*r.length*.5f:obstruction.point;
             if(magnitude>3.1f&&Time.time>r.ram){
                 r.ram=Time.time+.381f;
-                if(scenery.TryGetValue(obstruction.collider,out var a)){
-                    Chop(a,magnitude*(r.Heavy?2:.779f));crash=a.box&&a.box.enabled;
-                }else if(r.Heavy&&magnitude>6.4f)Displace(point,3.051f,4.54f,r.driver==player);
                 if(r==Seat){Jolt(point,.21f);Sound("land",.46f);}
             }
-            if(crash){
-                r.shunt=Time.time+.446f;
-                if(r.Rotor)r.freeLift=.45f;
-                if(!r.Air&&r.driver!=null&&r.driver!=player)r.reverse=Time.time+.787f;
-                var blockedMove=step;
-                step=step.normalized*Max(0,obstruction.distance-.086f);
-                // A diagonal strike against a facade must not cancel lift. Test the
-                // remaining axis separately so a real ceiling still blocks take-off.
-                if(r.Rotor&&blockedMove.y>.00001f&&!Obstacle(r,Vector3.up,blockedMove.y+.012f,out _)){
-                    step=Up(blockedMove.y);r.speed*=.167f;r.slip*=.32f;
-                }else if(r.Rotor&&blockedMove.y<=0&&Flat(blockedMove).sqrMagnitude>.000001f&&
-                    !Obstacle(r,Flat(blockedMove).normalized,Flat(blockedMove).magnitude+.012f,out _)){
-                    step=Flat(blockedMove);r.yVel=0;
-                }else{r.speed*=.167f;r.yVel*=.136f;}
-            }
+            r.shunt=Time.time+.446f;
+            if(r.Rotor)r.freeLift=.45f;
+            if(!r.Air&&r.driver!=null&&r.driver!=player)r.reverse=Time.time+.787f;
+            var blockedMove=step;
+            step=motion*Min(distance,Max(0,obstruction.distance-.086f));
+            // A diagonal strike against a facade must not cancel lift. Test the
+            // remaining axis separately so a real ceiling still blocks take-off.
+            if(r.Rotor&&blockedMove.y>.00001f&&!Obstacle(r,Vector3.up,blockedMove.y+.012f,out _)){
+                step=Up(blockedMove.y);r.speed*=.167f;r.slip*=.32f;
+            }else if(r.Rotor&&blockedMove.y<=0&&Flat(blockedMove).sqrMagnitude>.000001f&&
+                !Obstacle(r,Flat(blockedMove).normalized,Flat(blockedMove).magnitude+.012f,out _)){
+                step=Flat(blockedMove);r.yVel=0;
+            }else{r.speed*=.167f;r.yVel*=.136f;}
         }
         r.pos+=step;
         if(r.Boat){

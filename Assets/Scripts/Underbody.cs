@@ -10,22 +10,21 @@ public partial class Frontline
     // consumed once. Contact with an objective foundation is never a demolition cue.
     byte[] shoulders;
     int crushedCells,crushedProps;
-    readonly Collider[] skidContacts=new Collider[32];
-    void CrushSweep(Rig r,Vector3 direction,Vector3 side,float travel){
-        if(!r.Land||r.blocked||Abs(r.speed)<.029f)return;
+    void CrushSweep(Rig r,Vector3 direction,Vector3 side,float travel,float stop=float.PositiveInfinity){
+        if(!r.Land||r.blocked)return;
         float reach=r.length*.44f;
         Vector3 edge=r.pos+direction*(reach+travel);
         if((edge-r.swept).sqrMagnitude<.034f&&Time.time<r.probeAt)return;
         r.swept=edge;r.probeAt=Time.time+.31f;
         Vector3 center=edge-direction*(.18f+.5f*travel);
         float wide=r.width*.54f+.24f,depth=.8f+travel*.62f;
+        // Keep the foliage/voxel sweep on this side of a solid obstruction.
+        float rear=Vector3.Dot(center-r.pos,direction)-depth;
+        float far=Min(Vector3.Dot(center-r.pos,direction)+depth,stop);
+        if(far<=rear)return;
+        center+=direction*(.5f*(rear+far)-Vector3.Dot(center-r.pos,direction));
+        depth=(far-rear)*.5f;
         GardenTravel(center,side,wide,depth);
-        int n=Physics.OverlapBoxNonAlloc(center+Up(1.02f),V(wide,1.08f,depth),skidContacts,
-            Y(Heading(direction)),1<<Detail,QueryTriggerInteraction.Ignore);
-        for(int i=0;i<n;i++)if(scenery.TryGetValue(skidContacts[i],out var prop)&&
-            (!prop.canopy||Abs(r.speed)>(r.Heavy?1.13f:3.26f))){
-            Chop(prop,Max(1,prop.hp+1));crushedProps++;
-        }
         if(shoulders==null||BridgeFoot(center.x,center.z)||Abs(center.y-Soil(center.x,center.z))>3)return;
         float dx=Abs(side.x)*wide+Abs(direction.x)*depth,dz=Abs(side.z)*wide+Abs(direction.z)*depth;
         int xa=Max(0,FloorToInt((center.x-dx+320)*4)),xb=Min(2559,FloorToInt((center.x+dx+320)*4));

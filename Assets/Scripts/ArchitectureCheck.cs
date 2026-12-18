@@ -157,13 +157,19 @@ public partial class Frontline
         int prior=railsCrushed;
         PlaceFilmVehicle(1,launch,Heading(direction));var tank=Seat;
         if(tank!=null){
-            float stop=Time.time+2.5f;
-            testGas=.86f;
+            // Trace the bay to a short distance from the start of the
+            // actual hull cast, rather than rely on high momentum.
+            float half=(arena==0?fence.size.z:fence.size.x)*.5f;
+            tank.pos=fence.p-direction*(tank.length*.428f+half+.03f);
+            tank.pos.y=launch.y;tank.speed=0;
+            tank.go.transform.position=tank.pos;Physics.SyncTransforms();
+            float stop=Time.time+.9f;
+            testGas=.006f;
             while(railsCrushed==prior&&Time.time<stop)yield return null;
             testGas=0;testBrake=true;
             Physics.SyncTransforms();
             Check(railsCrushed>prior&&(!fence.collider||!fence.collider.enabled),
-                "ground hull sweep removes the hit rail and its collider");
+                "crawling ground hull removes the hit rail and its collider");
             Check(!bridge.ruin&&bridge.floors==1&&!bridge.damaged&&TraceGround(deck,out var floor,.7f,.79f)&&
                 floor.collider.gameObject==bridge.go,"crushing does not damage the deck");
             Check(bridge.rails.Exists(r=>r.collider&&r.collider.enabled),"unhit rails are not deleted");

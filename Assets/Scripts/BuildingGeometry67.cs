@@ -303,5 +303,12 @@ internal static partial class BuildingGeometry67
         return output==null?runs:output.ToArray();
     }
 
-    internal static bool CanRamRail(bool land,float speed)=>land&&Math.Abs(speed)>=1.26f;
+    // A motor can push at zero measured speed; parked/braked rigs with no
+    // remaining travel must not repeatedly clear their surroundings.
+    internal static bool CanCrushRoadside(bool land,bool pushing,float distance)
+        =>land&&(pushing||distance>0);
+    internal static bool CrushableContact(float castDistance,float hardStop,float along)
+        =>castDistance<=hardStop+.008f&&(castDistance>=.001f||along>=-.052f);
+    internal static bool IsCrushableRoadside(string id)
+        =>id=="Marker"||id=="Reel"||id=="Case"||id=="Barrel";
 }

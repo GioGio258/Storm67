@@ -60,6 +60,42 @@ public partial class Frontline
         Check(tank.pos.z-ramp.z>7&&tank.pos.y-ramp.y>1.59f,"uphill test "+tank.pos);
         yield return Snap(SectorKey+"Grade");
         testGas=0;
+        var creep=TestRoad(9);
+        var along=Vector3.right;
+        float nose=tank.length*.428f;
+        Restart(creep,90);
+        var first=creep+along*(nose+.28f);
+        var second=creep+along*(nose+1.24f);
+        PropAt("Barrel",first.x,first.z,0,1);
+        PropAt("Barrel",second.x,second.z,0,1);
+        Prop AtBarrel(Vector3 point){
+            foreach(var item in scenery.Values)if(item.id=="Barrel"&&Flat(item.pos-point).sqrMagnitude<.0025f)return item;
+            return null;
+        }
+        Physics.SyncTransforms();
+        var one=AtBarrel(first);var two=AtBarrel(second);
+        Check(one!=null&&two!=null,"creep test obstacles are registered");
+        if(one!=null&&two!=null){
+            testBrake=true;
+            yield return new WaitForSeconds(.13f);
+            Check(one.box&&one.box.enabled&&two.box&&two.box.enabled,"idle tank doesn't clear nearby obstacles");
+            testBrake=false;testGas=.006f;
+            yield return new WaitForSeconds(.23f);
+            Check((!one.box||!one.box.enabled)&&two.box&&two.box.enabled&&Abs(tank.speed)<.25f,
+                "first barrel crushes on crawl, second only on contact");
+            Restart(creep+along*.96f,90);
+            yield return new WaitForSeconds(.23f);
+            Check(!two.box||!two.box.enabled,"second barrel crushes even after returning to zero speed");
+        }
+        testGas=0;
+        var wallNode=Node("CreepTrialMainWall",creep+along*(nose+.20f)+Up(1.21f),null,Detail);
+        var wall=Solid(wallNode,default,V(.34f,2.4f,tank.width*1.4f));
+        Restart(creep,90);
+        testGas=.006f;
+        yield return new WaitForSeconds(.3f);
+        Check(wall&&wall.enabled&&Vector3.Dot(Flat(tank.pos-creep),along)<.034f,
+            "structural walls still block a pushing ground vehicle");
+        testGas=0;wall.enabled=false;Destroy(wallNode);Physics.SyncTransforms();
         int prior=crushedCells;
         var targets=arena==0?new[]{XZ(182,-220),XZ(53,-212),XZ(146,-208),XZ(204,-197),XZ(82,-191),XZ(4,-182),XZ(119,-174)}:
             new[]{XZ(-59,-165),XZ(-97,-154),XZ(-28,-150),XZ(-116,-128),XZ(-75,-123),XZ(-156,-122),XZ(-218,-100)};

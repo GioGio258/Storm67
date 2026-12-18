@@ -313,6 +313,7 @@ static partial class Program
         ReloadMotion();
         WestShore(Path.Combine(folder,"Wake.v67"));
         CrossTileSupport();
+        RoadsideCrushing();
         DistrictRefits(Path.Combine(folder,"Wake.v67"),0);
         DistrictRefits(Path.Combine(folder,"Strip.v67"),1);
         WakeArchitecture(Path.Combine(folder,"Wake.v67"),Path.Combine("Assets","Resources","Tide","Routes.json"));

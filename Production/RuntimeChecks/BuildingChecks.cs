@@ -3,6 +3,21 @@ using static BuildingGeometry67;
 
 static partial class Program
 {
+    static void RoadsideCrushing()
+    {
+        foreach(float distance in new[]{0f,.00001f,.001f,.05f,1f})
+            Require(CanCrushRoadside(true,true,distance),"remaining throttle clears road props at every speed");
+        Require(CanCrushRoadside(true,false,.00001f)&&!CanCrushRoadside(true,false,0)&&!CanCrushRoadside(false,true,19),
+            "creeping ground rigs may crush; parked rigs and aircraft may not");
+        Require(new[]{"Marker","Reel","Case","Barrel"}.All(IsCrushableRoadside)&&
+            !(new[]{"ObjectiveDoor67","LiveOak","BridgeDeck","Core","Unit"}.Any(IsCrushableRoadside)),
+            "only registered roadside scenery qualifies by prop kind");
+        Require(CrushableContact(0,.2f,.8f)&&CrushableContact(.05f,.2f,.9f)&&
+            !CrushableContact(0,.2f,-.7f)&&!CrushableContact(.23f,.2f,1),
+            "crushing works at initial contact but not behind a solid blocker or retreating hull");
+        Console.WriteLine("PASS roadside crushing: moving/zero-throttle distinction, hard blockers and object types");
+    }
+
     static void CrossTileSupport()
     {
         var voxels = new Dictionary<long, ushort>();
@@ -172,8 +187,6 @@ static partial class Program
             Require(Occupied(pristine,a-.125f,.055f,0)&&!Occupied(after,a-.125f,.055f,0),"ground side panel really opens up");
             Console.WriteLine($"PASS {room.name}: 2 open entrances, walk/loft/collision before+after and {replacements[Array.IndexOf(WakeRooms,room)]} replaced survey cells");
         }
-        Require(CanRamRail(true,1.27f)&&CanRamRail(true,-2)&&!CanRamRail(true,0)&&!CanRamRail(false,19),
-            "rail only yields to moving ground rigs");
         Require(groups[3].All(span=>span[4]>7&&span[5]==4),"use original five traversable deck spans");
         Console.WriteLine($"PASS Wake survey: {modified} changed tiles, {retained} preserved nearby cells, {string.Join("/",hangar)} role counts");
         // Optional component rendering input for local artists; not required to run tests.
