@@ -27,6 +27,7 @@ public partial class Frontline
             yield return Photo("West",V(-340,33,-62),V(-289,1,-18));
             yield break;
         }
+        Check(rotundaBuilt,"gold rotunda was built by the production scene loader");
         Check(HotelBreach&&sites[3].layered&&InFootprint(sites[3],Palace(0,.15f,0))&&
             !InFootprint(sites[3],XZ(104,4))&&!RoadAt(108,-20),"indoor 2B");
         for(int team=0;team<2;team++){
@@ -79,6 +80,9 @@ public partial class Frontline
         yield return Photo("Zip",V(-42,17,-98),V(-33,5,-60),83);
         yield return Photo("East",V(8,2,-66),V(-6,3,-56),77);
         yield return Photo("Stairs",Hotel(7,2,-11),Hotel(21,4,-12),76);
+        EnterWalk(true);
+        Check(walking&&walkIndex==cables.Count+3&&Corridor(Focus,Palace(0,0,10),Palace(0,0,19),2)&&Focus.y<1.3f,
+            "direct Breakthrough 2B free-walk entrance opens in the actual rotunda");
         foreach(string label in new[]{"天鹅绒卡座","礼堂 · 水晶环灯","黄铜镶边吧台","鎏金棕榈盆景"}){
             var item=blocks.Find(h=>h.label==label);
             var hit=new HitStats();item.Damage(this,item.bounds.center,4.9f,500,ref hit);

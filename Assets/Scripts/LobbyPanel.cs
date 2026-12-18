@@ -75,6 +75,7 @@ public partial class Frontline
         if(active&&!vr&&!walking&&Key(KeyCode.B))ToggleMuster();
         if(Key(KeyCode.P)&&active)hideHud=!hideHud;
         if(page==Page.Deploy&&Key(KeyCode.Space)&&InputReady)ChooseLift();
+        if(page==Page.Lobby&&!vr&&arena==1&&Key(KeyCode.F7)){RequestRotundaWalk();return;}
         if(page==Page.Lobby&&Key(KeyCode.Alpha7)){EnterWalk();return;}
         if(page==Page.Lobby&&Key(KeyCode.T)){BeginSurvey(0);return;}
         if(walking){
@@ -271,6 +272,7 @@ public partial class Frontline
         if(Clicked(sx,sy,302,38))TourNext();
         if(SurveyControl("自由试走","7",sx-149,sy,139,38)){EnterWalk();return;}
         if(SurveyControl("实地预览","T",sx+312,sy,145,38,true))BeginSurvey(0);
+        if(!vr&&arena==1&&SurveyControl("试走突破 2B","F7",sx+312,sy-45,187,37,true)){RequestRotundaWalk();return;}
         LoadoutSelector(W-416,H-188,328);
         Bold("出战兵种",W-416,H-123,14,muted);
         RoleGlyph(selected,W-402,H-77,13,gold);

@@ -152,7 +152,10 @@ public partial class Frontline : MonoBehaviour
         cam.clearFlags=CameraClearFlags.Skybox;ready=true;PageTo(Page.Lobby);
         MenuCamera();Visibility();
         Debug.Log($"S67_READY {Location} structures={blocks.Count} cover={barriers.Count} spans={bridges.Count} props={scenery.Count} vehicles={fleet.Count} models={models.Count} in {Time.realtimeSinceStartup-t:F2}s");
-        if(reopenLab>=0)EnterLab(reopenLab);
+        if(deferredRotundaWalk){
+            deferredRotundaWalk=false;
+            if(rotundaBuilt&&openedBreach)EnterWalk(true);
+        }else if(reopenLab>=0)EnterLab(reopenLab);
         else if(nextSurvey>=0)BeginSurvey(nextSurvey);
         if(exam){
             if(quickRestart&&(vr||StudioQA&&(Command("-switchlab")||Command("-parts")||Command("-cityparts")))){quickRestart=false;EnterRound();}

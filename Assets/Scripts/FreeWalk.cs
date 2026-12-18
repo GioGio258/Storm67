@@ -9,6 +9,7 @@ public partial class Frontline
     // The survey can hand the actual world to one controller. A new scene is
     // loaded before returning to normal play so damage never leaks into a match.
     bool walking;
+    static bool deferredRotundaWalk;
     int walkIndex;
     bool PracticeSupply(Unit a)=>a!=null&&DesktopRules67.PracticeSupply(walking,playing,a==player);
     bool SpendPractice(Unit a,ref int stock)=>PracticeSupply(a)||KitRules67.UseOnce(ref stock);
@@ -16,7 +17,15 @@ public partial class Frontline
     void ConsumeReserve(Unit a,int slot,int count){if(!PracticeSupply(a))a.reserve[slot]-=count;}
     string walkLabel;
     int WalkCount=>cables.Count+SiteCount+vehicles.Length;
-    void EnterWalk(){
+    void RequestRotundaWalk(){
+        if(playing||transition||vr)return;
+        if(arena==1&&openedBreach&&rotundaBuilt){EnterWalk(true);return;}
+        // Ordinary trial follows the currently loaded map. This explicit
+        // entrance instead loads the correct pair before touching the player.
+        arena=1;mode=Battle.Breach;
+        deferredRotundaWalk=true;nextSurvey=reopenLab=-1;Restart(false);
+    }
+    void EnterWalk(bool rotunda=false){
         if(playing||transition)return;
         HideExhibit();cleanView=false;WarmLocalWalker();
         walking=playing=true;ShowFrontMask();
@@ -27,6 +36,10 @@ public partial class Frontline
         BuildRoster();
         elapsed=0;initialTickets=1;ClearSquadOrder();winner=-1;
         Physics.SyncTransforms();
+        if(rotunda&&rotundaBuilt&&openedBreach){
+            int k=System.Array.FindIndex(layout.points,p=>p.id=="2B");
+            if(k>=0){WalkJump(cables.Count+k);return;}
+        }
         WalkJump(arena==1&&cables.Count>0?0:cables.Count+SiteCount);
     }
     void WalkJump(int destination,bool farEnd=false){
@@ -60,6 +73,11 @@ public partial class Frontline
             var s=sites[n];walkLabel=Letter(n)+"   "+s.name;
             point=Landing(s.pos,side,5.25f,11.02f,false);
             toward=s.pos;
+            if(rotundaBuilt&&openedBreach&&layout.points[n].id=="2B"){
+                var photo=Palace(.68f,.18f,15.5f);
+                if(SafeSpot(photo,out var foyer,.34f,false)&&foyer.y<1.3f)point=foyer;
+                toward=Palace(0,1.6f,0);
+            }
         }else{
             int type=n-SiteCount;
             vehicle=Available(type,side);
