@@ -83,6 +83,11 @@ public partial class Frontline
                 pt=new Vector2(turn>0?W-98:98,H*.346f);
                 Tri(pt.x+turn*81,pt.y,7,turn*90,gold);
             }
+            float clear=SightClearance;
+            if(clear>0&&Abs(pt.x-px)<clear+(pinned?80:55)&&Abs(pt.y-py)<clear+18){
+                if(!pinned)continue;
+                pt.x=px+(pt.x<px?-1:1)*(clear+92);
+            }
             if(Abs(pt.x-px)<63&&Abs(pt.y-py)<49)pt.y=py-81;
             if(d<2.64f)continue;
             if(d>18&&!pinned){CableIcon(pt,hue,8.35f);continue;}

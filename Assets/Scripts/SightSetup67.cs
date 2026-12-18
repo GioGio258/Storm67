@@ -1,75 +1,79 @@
-using System.Collections.Generic;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
 public partial class Frontline {
-    // Slot 0 is the receiver's original installation. Keep its saved id empty,
-    // including older saves which selected the same sight through the cycle key.
     readonly struct SightOption {
-        internal readonly string id,title,Label;
+        internal readonly string id,title,Label,pattern;
         internal readonly float power;
-        internal readonly bool iron;
-        internal SightOption(string id,string title,float power,bool iron=false){
-            this.id=id;this.title=title;this.power=power;this.iron=iron;
-            Label=power.ToString("0.##")+"×";
+        internal bool iron=>id=="iron";
+        internal SightOption(string id,string title,float power,string pattern){
+            this.id=id;this.title=title;this.power=power;this.pattern=pattern;
+            Label=power.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+"×";
         }
-        internal int Band=>power<=2?0:power<=5?1:2;
     }
+    // One ascending list drives both the bench and the quick switch on every weapon.
+    static readonly SightOption[] sightList={
+        new SightOption("iron","机械瞄具",1,"准星"),
+        new SightOption("mepro22_base","Mepro 22",1.25f,"弧点"),
+        new SightOption("eotechxps3_base","EOTech XPS3",1.5f,"全息环"),
+        new SightOption("trijiconmro_tall","Trijicon MRO",1.75f,"尖角"),
+        new SightOption("compm5b_nocaps","CompM5b",2,"三线点"),
+        new SightOption("bravo3x_base","BRAVO3X",3,"马蹄环"),
+        new SightOption("elcan4x_base","ELCAN",4,"粗细十字"),
+        new SightOption("eotechg45_base","EOTech G45",5,"阶梯"),
+        new SightOption("nx84_base","NX8",8,"密位十字"),
+        new SightOption("nfatacr_base","Nightforce ATACR",10,"网格")
+    };
     struct SightSetup {
         internal int index,scale,mark,tint;
         internal float Size=>sightScale[scale];
         internal bool Same(SightSetup other)=>index==other.index&&scale==other.scale&&mark==other.mark&&tint==other.tint;
-        internal static SightSetup Factory=>new SightSetup{scale=1};
+        internal static SightSetup Iron=>new SightSetup{scale=1};
     }
     static readonly float[] sightScale={1,1.2f,1.35f,1.5f};
     static readonly int[] markColours={0xFF5037,0x63FF8D,0xFFDA42,0x52EBFF,0xFFFFFF};
     static readonly string[] markLabels={"自动","光点","圈点","十字","尖角"};
-    static readonly string[] bandLabels={"低倍","中倍","高倍"};
-    readonly SightOption[][] sightList=new SightOption[FirearmCount][];
+
     readonly SightSetup[] installed=new SightSetup[FirearmCount],draft=new SightSetup[FirearmCount];
     readonly string[] sightKeys=new string[FirearmCount];
-    string CurrentSight(int k)=>sightList[k][installed[k].index].id;
+    string CurrentSight(int k)=>sightList[installed[k].index].id;
 
     void InitSights(){
         for(int k=0;k<FirearmCount;k++){
             InfantryTuning67.Get(k,out var gun);
-            var rail=armLib==null?null:System.Array.Find(armLib.rails,r=>r.key==gun.key);
-            string native=rail?.defaultSight;
-            if(rail!=null&&string.IsNullOrEmpty(native)){
-                if(gun.key=="MRAD")native="nfatacr_base";
-                if(gun.key=="M250")native="vortexm157_base";
-            }
-            bool iron=rail!=null&&rail.ironSights;
-            var list=new List<SightOption>();
-            string original=iron?"机械瞄具":rail?.title??"标准瞄具";
-            list.Add(new SightOption("",original,lenses[k].power,iron));
-            if(rail!=null){
-                foreach(var sight in armLib.sights){
-                    if(sight.id==native||sight.zoom<=0||string.IsNullOrEmpty(sight.id)||!armLib.Has(sight.id+"_1p.mesh"))continue;
-                    list.Add(new SightOption(sight.id,sight.title,sight.zoom));
-                }
-            }else{
-                foreach(float mag in new[]{1f,1.25f,1.5f,1.75f,2f,3f,4f,5f,8f,10f}){
-                    if(Approximately(mag,lenses[k].power))continue;
-                    string type=mag<=2?"反射式瞄具":mag<=5?"战术瞄具":"精密瞄具";
-                    list.Add(new SightOption("zoom"+RoundToInt(mag*100),type,mag));
-                }
-            }
-            list.Sort(1,list.Count-1,Comparer<SightOption>.Create((a,b)=>a.power==b.power
-                ?string.CompareOrdinal(a.id,b.id):a.power.CompareTo(b.power)));
-            sightList[k]=list.ToArray();
-            var config=SightSetup.Factory;
-            string key=sightKeys[k]=(rail!=null?"sight67.":"stockSight67.")+gun.key;
-            if(!exam&&!vr){
-                config=RestoreSight(k,PlayerPrefs.GetString(key,""),PlayerPrefs.GetInt(key+".size",1),
+            string key=sightKeys[k]=(armLib!=null?"sight67.":"stockSight67.")+gun.key;
+            var config=SightSetup.Iron;
+            if(!exam&&!vr&&PlayerPrefs.HasKey(key)){
+                var saved=PlayerPrefs.GetString(key);
+                config=RestoreSight(k,saved,PlayerPrefs.GetInt(key+".size",1),
                     PlayerPrefs.GetInt(key+".mark",0),PlayerPrefs.GetInt(key+".tint",0));
+                if(saved!=sightList[config.index].id)PlayerPrefs.SetString(key,sightList[config.index].id);
             }
             installed[k]=config;
-            sightPowers[k]=list[config.index].power;
+            if(!vr)sightPowers[k]=sightList[config.index].power;
         }
     }
+    // The old empty ID represented the weapon's tuned magnification. Mesh IDs and
+    // stock zoom IDs must migrate even after the original mesh pack is replaced.
+    static int SavedOptic(int k,string id){
+        int exact=System.Array.FindIndex(sightList,s=>s.id==id);
+        if(exact>=0)return exact;
+        int zoom;
+        switch(id){
+            case "": zoom=RoundToInt(lenses[k].power*100);break;
+            case "vortexm157_base": return 0;
+            case "eotechg43_base": zoom=300;break;
+            case "m145mgo_base": case "steinert536_base":
+            case "trijiconsdo_base": case "trijiconvcog_nocap": zoom=400;break;
+            case "mark4m2_base": case "sbpmii_base": zoom=800;break;
+            default:
+                if(id==null||!id.StartsWith("zoom",System.StringComparison.Ordinal)||!int.TryParse(id.Substring(4),out zoom))return 0;
+                break;
+        }
+        return Max(0,System.Array.FindIndex(sightList,s=>RoundToInt(s.power*100)==zoom));
+    }
     SightSetup RestoreSight(int k,string id,int size,int mark,int tint)=>new SightSetup{
-        index=Max(0,System.Array.FindIndex(sightList[k],s=>s.id==id)),
+        index=SavedOptic(k,id),
         scale=Clamp(size,0,sightScale.Length-1),
         mark=Clamp(mark,0,markLabels.Length-1),
         tint=Clamp(tint,0,markColours.Length-1)
@@ -77,7 +81,7 @@ public partial class Frontline {
     bool ApplySight(int k,SightSetup config){
         var old=installed[k];
         if(config.Same(old))return true;
-        var option=sightList[k][config.index];
+        var option=sightList[config.index];
         if(old.index!=config.index&&armViews.TryGetValue(k,out var view)){
             try{view.Mount(option.id,false);}
             catch(System.Exception e){
@@ -113,7 +117,7 @@ public partial class Frontline {
     void CycleSight(Unit a,int step){
         int k=a.Spell;
         if(k<0||k>=FirearmCount||a.recharge>0||a.kit>1||a.glide||Seat!=null)return;
-        var config=installed[k];var list=sightList[k];
+        var config=installed[k];var list=sightList;
         config.index=(config.index+step+list.Length)%list.Length;
         if(!ApplySight(k,config))return;
         showLensUntil=Time.time+2;Sound("equip",.33f);

@@ -129,13 +129,17 @@ internal sealed class ArmView67 {
         if(sight){sight.gameObject.SetActive(false);Object.Destroy(sight.gameObject);}
         Pose("射击",0);
         if(rail==null)throw new System.IO.InvalidDataException("Missing sight rail "+key);
-        var option=System.Array.Find(lib.sights,s=>s.id==(string.IsNullOrEmpty(id)?rail.defaultSight:id));
-        string mesh=option==null?"Optic"+key:option.id+(world?"_3p":"_1p");
-        if(!lib.Has(mesh+".mesh")&&option!=null)mesh=option.id+"_1p";
+        bool iron=string.IsNullOrEmpty(id)||id=="iron";
+        var option=iron?null:System.Array.Find(lib.sights,s=>s.id==id);
+        if(!iron&&option==null)throw new System.IO.InvalidDataException("Unknown optic "+id);
+        bool addIrons=iron&&!rail.ironSights;
         sight=Node("Sight",joints[rail.mount]);
-        lib.Model(mesh,sight,new Dictionary<string,Transform>(),!world);
-        if(option!=null&&(option.id=="eotechg45_base"||option.id=="mark4m2_base"))
-            SightFinish(new Color(.225f,.25f,.27f,1));
+        if(addIrons)lib.IronMount(sight,!world);
+        else{
+            string mesh=iron?"Optic"+key:id+(world&&lib.Has(id+"_3p.mesh")?"_3p":"_1p");
+            lib.Model(mesh,sight,new Dictionary<string,Transform>(),!world);
+        }
+        if(id=="eotechg45_base")SightFinish(new Color(.31f,.34f,.36f,1));
         var pos=rail.position;
         float size=rail.scale,rise=option?.riserHeight??0;
         bool hasAxis=rail.railForward.sqrMagnitude>.25f;
@@ -146,7 +150,7 @@ internal sealed class ArmView67 {
             q=Quaternion.LookRotation(new Vector3(.0522f,.01345f,.9985f),new Vector3(-.109f,.994f,-.0077f));
             if(option==null)pos.x=.03644f;
         }
-        centre=option?.aim??rail.aim;
+        centre=addIrons?new Vector3(0,.038f,-.044f):option?.aim??rail.aim;
         if(option!=null&&option.eyeRelief>0&&rail.lowSightRail!=Vector3.zero){
             var tilt=Quaternion.Euler(rail.lowSightPitch,0,0);
             pos=rail.lowSightRail+tilt*(hasAxis?rail.railForward.normalized:Vector3.forward)*.014f;
@@ -156,14 +160,23 @@ internal sealed class ArmView67 {
             float top=RailTop(pos);
             if(!float.IsInfinity(top))pos.y=top+(key=="M87A1"&&option==null?.0049f:-.0015f);
         }
-        aperture=option!=null?(option.tube?Clamp(option.diameter*size*.334f/Clamp(option.diameter*size/.37f,.055f,.13f),.072f,.12f):0)
-            :key=="MRAD"?.132f:key=="M250"?.082f:0;
+        aperture=0;
         sight.SetLocalPositionAndRotation(pos+q*Vector3.up*(rise*size),q);
         sight.localScale=Vector3.one*size;
-        axis=option==null&&rail.front!=Vector3.zero?Quaternion.LookRotation(rail.front-centre):Quaternion.identity;
-        relief=key=="MRAD"?.086f:key=="M250"?.076f:key=="SVCh"?.12f:.065f;
-        if(option!=null)relief=option.eyeRelief>0?(option.eyeRelief+.018f)*size/.91f:Clamp(option.diameter*size/.37f,.055f,.13f);
-        if(option==null&&rail.ironSights)AlignIrons();
+        axis=Quaternion.identity;
+        relief=.102f*size;
+        if(iron&&rail.ironSights)AlignIrons();
+        if(option!=null){
+            // The housing has its own projection. Match eye relief to the measured
+            // eyepiece, so receiver scale cannot shrink the usable opening.
+            if(option.tube){
+                aperture=option.zoom>=10?.216f:option.zoom>=8?.202f:option.zoom>=5?.177f:option.zoom>=4?.168f:.156f;
+                relief=option.diameter*size*.334f/aperture;
+            }else{
+                float move=id=="mepro22_base"?.72f:id=="eotechxps3_base"?.79f:id=="trijiconmro_tall"?.74f:.68f;
+                relief=(option.eyeRelief+.018f)*move*size/.91f;
+            }
+        }
         var target=key=="P90"?new Vector3(.13f,-.075f,.54f):new Vector3(.132f,-.104f,.355f);
         hip=target-Hold*root.InverseTransformPoint(sight.TransformPoint(centre));
     }

@@ -18,7 +18,11 @@ Shader "Storm67/Slate"
  Out vert(Input i){ Out o; o.pos=float4(i.vertex.x*_Extent.x-1,i.vertex.y*_Extent.y-1,.5,1);o.uv=i.uv;o.c=i.c;return o; }
  fixed4 frag(Out i):SV_Target{
     float4 c=i.c;
-    if(i.uv.z>4.5)c*=tex2D(_SightView,i.uv.xy);
+    if(i.uv.z>5.5){
+        float pixel=max(.0001,max(length(ddx(i.uv.xy)),length(ddy(i.uv.xy))));
+        c.a*=saturate(.5+(i.uv.z-6-length(i.uv.xy))/pixel);
+    }
+    else if(i.uv.z>4.5)c*=tex2D(_SightView,i.uv.xy);
     else if(i.uv.z>3.5){
         c*=tex2D(_Chart,i.uv.xy);
         if(_Front.w>.5 && i.uv.y<=.5){

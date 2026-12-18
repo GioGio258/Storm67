@@ -421,7 +421,7 @@ public partial class Frontline
         if(Button("游戏设置","",x,y+273,356))PageTo(Page.Options);
         if(!vr){
             int gun=BenchWeapon();
-            var optic=sightList[gun][installed[gun].index];
+            var optic=sightList[installed[gun].index];
             float left=x+380;
             Box(left,y+143,322,119,ink,.84f);
             Box(left,y+143,322,2,teal);

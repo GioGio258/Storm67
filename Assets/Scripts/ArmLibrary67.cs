@@ -10,7 +10,7 @@ using Object=UnityEngine.Object;
 // Optional, local-only mesh and motion library. Never looks outside StreamingAssets.
 internal sealed class ArmLibrary67 : IDisposable {
     [Serializable] internal sealed class Rail {
-        public string key,mount,defaultSight,title;
+        public string key,mount;
         public Vector3 position,aim,front,railForward,railUp,lowSightRail;
         public float scale,lowSightPitch;
         public bool ironSights,autoSeat;
@@ -112,6 +112,63 @@ internal sealed class ArmLibrary67 : IDisposable {
         if(main!=0)m.mainTexture=Image(main,false);
         if(normal!=0){m.SetTexture("_NormalTex",Image(normal,true));m.SetFloat("_Detail",1);}
         materials.Add(key,m);return m;
+    }
+    // Receivers shipped without iron sights share a rail-mounted open notch and post.
+    // Build once in millimetres, with a single draw call for both bases and their inlays.
+    Mesh ironMesh;
+    readonly Material[] ironFinish=new Material[2];
+    internal void IronMount(Transform parent,bool view){
+        if(!ironMesh){
+            var points=new List<Vector3>();
+            var faces=new List<int>();
+            var uv=new List<Vector2>();
+            void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int tone){
+                int i=points.Count;
+                points.Add(a*.001f);points.Add(b*.001f);points.Add(c*.001f);points.Add(d*.001f);
+                for(int j=0;j<4;j++)uv.Add(new Vector2((tone+.5f)/4,.5f));
+                faces.Add(i);faces.Add(i+1);faces.Add(i+2);faces.Add(i);faces.Add(i+2);faces.Add(i+3);
+            }
+            void Piece(float x,float z,float bottom,float top,float width,float depth,int tone,float taper=1){
+                var a=new Vector3(x-width/2,bottom,z-depth/2);
+                var b=new Vector3(x+width/2,bottom,z-depth/2);
+                var c=new Vector3(x+width*taper/2,top,z-depth/2);
+                var d=new Vector3(x-width*taper/2,top,z-depth/2);
+                var k=Vector3.forward*depth;
+                Quad(a,d,c,b,tone);Quad(a+k,b+k,c+k,d+k,tone);
+                Quad(d,d+k,c+k,c,tone);Quad(a,b,b+k,a+k,tone);
+                Quad(a,a+k,d+k,d,tone);Quad(b,c,c+k,b+k,tone);
+            }
+            foreach(float z in new[]{-44f,127f}){
+                Piece(0,z,-1,6,27,26,0,.87f);
+                Piece(0,z,6,10,22,19,2,.81f);
+                Piece(0,z,10,25,15,12,1,.69f);
+            }
+            Piece(0,-44,23,29,26,10,0);
+            Piece(0,-44,29,32,31,9,1);
+            Piece(0,127,23,30,22,11,0);
+            Piece(0,127,30,38,4,4,1,.62f);
+            Piece(0,124.8f,35,38,1.45f,.5f,3);
+            for(int side=-1;side<=1;side+=2){
+                Piece(9.8f*side,-44,32,38,12,9,1,.77f);
+                Piece(9.8f*side,-44,38,38.45f,9.2f,9,2);
+                Piece(7.4f*side,-48.8f,34.8f,36.5f,1.7f,.7f,3);
+                Piece(10*side,127,28,42,3.3f,10,1,.59f);
+                for(int i=0;i<3;i++)Piece(12.6f*side,-48.7f,32.8f+i*1.4f,33.3f+i*1.4f,3,.5f,0);
+            }
+            ironMesh=Own(new Mesh{name="Rail irons"});
+            ironMesh.SetVertices(points);ironMesh.SetUVs(0,uv);ironMesh.SetTriangles(faces,0);
+            ironMesh.RecalculateNormals();
+            var palette=Own(new Texture2D(4,1,TextureFormat.RGBA32,false){filterMode=FilterMode.Point});
+            palette.SetPixels32(new[]{new Color32(23,29,33,255),new Color32(48,56,60,255),
+                new Color32(84,95,100,255),new Color32(224,242,201,255)});
+            palette.Apply(false,true);
+            for(int j=0;j<2;j++)ironFinish[j]=Own(new Material(MaterialFor(0,0,0,j==1)){mainTexture=palette});
+        }
+        var node=Node("Rear notch and front blade",parent).gameObject;
+        node.AddComponent<MeshFilter>().sharedMesh=ironMesh;
+        var renderer=node.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial=ironFinish[view?1:0];
+        renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
     }
     internal sealed class Surface {
         internal string group,name;

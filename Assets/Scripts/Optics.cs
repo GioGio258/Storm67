@@ -51,7 +51,7 @@ public partial class Frontline
         int tint=Launcher(k)?k==Lob?0xFFCF5A:teal:lenses[k].tone;
         float power=LensPower(k);
         bool high=power>=3.5f,wide=power<2.32f;
-        float radius=H*StockAperture(power,Launcher(k)||vr?1:installed[k].Size)*Lerp(.843f,1,t);
+        float radius=H*(high?.376f:wide?.322f:.347f)*Lerp(.843f,1,t);
         int n=120;
         Vector2 c=new Vector2(px,py);
         float outer=radius+(high?26:18);

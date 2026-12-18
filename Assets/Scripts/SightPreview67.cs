@@ -41,7 +41,7 @@ public partial class Frontline {
                     name="Sight bench",antiAliasing=2,filterMode=FilterMode.Bilinear};
                 benchCamera.targetTexture=benchTexture;
             }
-            string id=sightList[benchSlot][config.index].id;
+            string id=sightList[config.index].id;
             if(changed||benchGun==null){
                 if(benchGun!=null)Destroy(benchGun.root.gameObject);
                 benchGun=null;
@@ -133,25 +133,16 @@ public partial class Frontline {
     }
     void DrawBenchPreview(float x,float y,float w){
         var config=draft[benchSlot];
-        var option=sightList[benchSlot][config.index];
+        var option=sightList[config.index];
         float h=w*9/16,cx=x+w*.5f,cy=y+h*.5f;
         BenchRange(x,y,w,h,benchHip?1:option.power);
         bool live=RenderSightPreview();
         float opening=live?previewOpening:StockAperture(option.power,config.Size);
         if(live)ui.SightPreview(x,y,w,h);
-        else if(!benchHip){
-            float r=h*opening;
-            var c=new Vector2(cx,cy);
-            bool wide=option.power<2.32f||benchSlot==9;
-            for(int i=0;i<96;i++){
-                var a=GlassAxis(i,96,wide);var b=GlassAxis(i+1,96,wide);
-                void Band(float lo,float hi,int colour){
-                    ui.Shape(c+a*(r+lo),c+a*(r+hi),c+b*(r+hi),c+b*(r+lo),C(colour));
-                }
-                Band(0,10,0x0A141C);Band(3,7,0x304650);Band(1,2,0x95BAC2);
-            }
+        if(!benchHip){
+            SightHousing(config,cx,cy,w,h,opening,live,1);
+            SightMark(benchSlot,config,cx,cy,h,opening);
         }
-        if(!benchHip)SightMark(benchSlot,config,cx,cy,h,opening);
         Box(x+12,y+12,live?94:108,26,ink,.8f);
         Box(x+21,y+22,6,6,live?teal:gold);
         Bold(live?"实装预览":"分划预览",x+35,y+25,14,paper);
@@ -163,6 +154,7 @@ public partial class Frontline {
         Gradient(x,y+h-49,w,49,ink,0,.94f,true);
         Bold(option.title,x+16,y+h-19,17,paper);
         Bold(option.Label,x+w-16,y+h-19,19,gold,2);
+        Text(config.mark==0?option.pattern:markLabels[config.mark],x+w-84,y+h-19,15,muted,true,2);
         bool hot=Over(x,y+42,w,h-42);
         if(hot||!fullSight){
             Box(cx-56,y+h-34,112,28,ink,.86f);

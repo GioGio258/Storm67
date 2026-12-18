@@ -53,6 +53,21 @@ public sealed class Slate67 {
         uv.Add(default);uv.Add(default);uv.Add(default);uv.Add(default);
     }
     public void Shape(Vector2 a,Vector2 b,Vector2 c,Vector2 d,Color color)=>Four(a,b,c,d,color,color,color,color);
+    // Distance from a stroke's centreline in canvas units. Expand the quad for
+    // antialiasing, then let the pixel shader resolve coverage at the actual output size.
+    public void ReticleStroke(Vector2 a,Vector2 b,float width,Color color){
+        float layer=6+width*.5f,span=width*.5f+2;
+        var n=Vector2.Perpendicular((b-a).normalized)*span;
+        Shape(a-n,b-n,b+n,a+n,color);
+        int k=uv.Count-4;
+        uv[k]=uv[k+1]=V(-span,0,layer);uv[k+2]=uv[k+3]=V(span,0,layer);
+    }
+    public void ReticleDot(Vector2 center,float radius,Color color){
+        float layer=6+radius,s=radius+2;
+        Shape(center+new Vector2(-s,-s),center+new Vector2(s,-s),center+new Vector2(s,s),center+new Vector2(-s,s),color);
+        int k=uv.Count-4;
+        uv[k]=V(-s,-s,layer);uv[k+1]=V(s,-s,layer);uv[k+2]=V(s,s,layer);uv[k+3]=V(-s,s,layer);
+    }
     public void Chart(float x,float y,float a,float b,float left,float right,float lo,float hi,Color col){
         Shape(new Vector2(x,y),new Vector2(x+a,y),new Vector2(x+a,y+b),new Vector2(x,y+b),col);
         int k=uv.Count-4;

@@ -3,7 +3,7 @@ using static UnityEngine.Mathf;
 
 public partial class Frontline {
     bool sightBench,benchHip,fullSight;
-    int benchSlot,benchBand;
+    int benchSlot;
     float benchX=>px-624;
     float benchY=>py-352;
     int BenchWeapon(){
@@ -17,7 +17,7 @@ public partial class Frontline {
         lastChange=Time.unscaledTime;
     }
     void SelectBenchGun(int k){
-        benchSlot=k;benchBand=sightList[k][draft[k].index].Band;
+        benchSlot=k;
     }
     void CloseSightBench(bool apply){
         if(apply){
@@ -40,9 +40,8 @@ public partial class Frontline {
         if(Key(KeyCode.DownArrow))SelectBenchGun((benchSlot+1)%FirearmCount);
         if(Key(KeyCode.LeftBracket)||Key(KeyCode.RightBracket)||Key(KeyCode.LeftArrow)||Key(KeyCode.RightArrow)){
             int step=Key(KeyCode.RightBracket)||Key(KeyCode.RightArrow)?1:-1;
-            int count=sightList[benchSlot].Length;
+            int count=sightList.Length;
             draft[benchSlot].index=(draft[benchSlot].index+step+count)%count;
-            SelectBenchGun(benchSlot);
         }
     }
     bool BenchTab(string label,float x,float y,float w,float h,bool on){
@@ -66,25 +65,20 @@ public partial class Frontline {
         }
     }
     void BenchModels(float x,float y){
-        var options=sightList[benchSlot];
         Bold("瞄具型号",x,y+15,18,paper);
-        Text(options.Length+" 款",x+320,y+15,15,muted,true,2);
-        void Choice(int i,float top){
-            var opt=options[i];
-            bool on=draft[benchSlot].index==i,hot=Over(x,top,320,42);
-            Box(x,top,320,42,on?0x254750:hot?mid:panel);
-            if(on)Box(x,top,4,42,teal);
-            string label=(i==0?"原装   ":"")+opt.title;
-            Bold(label,x+13,top+21,label.Length>17?15:16,on?teal:paper);
-            Bold(opt.Label,x+304,top+21,16,on?teal:muted,2);
-            if(Clicked(x,top,320,42))draft[benchSlot].index=i;
+        Text("倍率",x+306,y+15,15,muted,true,2);
+        for(int i=0;i<sightList.Length;i++){
+            var opt=sightList[i];
+            float top=y+40+i*49.2f;
+            bool on=draft[benchSlot].index==i,hot=Over(x,top,320,45);
+            Box(x,top,320,45,on?0x254D54:hot?mid:panel);
+            if(on)Box(x,top,4,45,teal);
+            float cy=top+22.5f;
+            SightGlyph(i,x+27,cy,on?teal:muted);
+            Bold(opt.title,x+52,cy,16,on?teal:paper);
+            Bold(opt.Label,x+305,cy,17,on?teal:muted,2);
+            if(Clicked(x,top,320,45))draft[benchSlot].index=i;
         }
-        Choice(0,y+40);
-        for(int i=0;i<3;i++)
-            if(BenchTab(bandLabels[i],x+i*108,y+98,104,35,i==benchBand))benchBand=i;
-        int line=0;
-        for(int i=1;i<options.Length;i++)
-            if(options[i].Band==benchBand)Choice(i,y+148+line++*47);
     }
     void BenchAdjust(float x,float y){
         ref var config=ref draft[benchSlot];
@@ -129,8 +123,8 @@ public partial class Frontline {
         BenchAdjust(x+252,y+467);
         DrawBenchPreview(x+252,y+86,632);
         Box(x+24,y+626,1200,1,mid);
-        if(Button("恢复本枪默认","",x+24,y+641,210,false,45)){
-            draft[benchSlot]=SightSetup.Factory;SelectBenchGun(benchSlot);
+        if(Button("重置为机瞄","",x+24,y+641,210,false,45)){
+            draft[benchSlot]=SightSetup.Iron;
         }
         int dirty=0;
         for(int k=0;k<FirearmCount;k++)if(!installed[k].Same(draft[k]))dirty++;

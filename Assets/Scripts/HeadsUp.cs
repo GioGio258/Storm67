@@ -91,7 +91,7 @@ public partial class Frontline
             bool next=a.id==order||order<0&&a.id==CurrentFocus(side);
             if(!next&&d>108)continue;
             if(!ScreenOf(a.pos+Up(Drain(a.id)&&Focus.y< -1.05f?2.54f:8.264f),out var v)||v.y<100){if(next)DirectionCue(a,d);continue;}
-            float clear=GlassView&&ActiveArmView?H*Max(.074f,shownArm.Opening):0;
+            float clear=SightClearance;
             if(d<9||Abs(v.x-px)<Max(49,clear+24)&&Abs(v.y-py)<Max(48,clear+37)||CoversVehicleSight(v,28,35))continue;
             if(Drain(a.id)&&Focus.y> -1.05f&&d<118&&Focus.y<12){
                 Tri(v.x,v.y+44,6,180,teal);
@@ -196,7 +196,16 @@ public partial class Frontline
     void Hud(){
         if(page==Page.Down){Header();KillViewHUD();return;}
         if(InKitView){RemoteKitHUD();ConfirmedIcons();return;}
-        if(active&&GlassView&&!ActiveArmView){DrawGlass(player.Spell);ScopedBolt();}
+        if(active&&GlassView){
+            int k=player.Spell;
+            if(!vr&&k<FirearmCount){
+                var config=installed[k];
+                float opening=ActiveArmView?shownArm.Opening:StockAperture(LensPower(k),config.Size);
+                float fade=ActiveArmView?InverseLerp(.87f,.985f,zoom):InverseLerp(.405f,.93f,zoom);
+                SightHousing(config,px,py,W,H,opening,ActiveArmView,fade);
+            }else if(!ActiveArmView)DrawGlass(k);
+            if(!ActiveArmView)ScopedBolt();
+        }
         Instruments();
         if(walking)WalkHeader();
         else{

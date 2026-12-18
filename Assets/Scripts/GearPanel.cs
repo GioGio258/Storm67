@@ -33,7 +33,7 @@ public partial class Frontline
         if(k==Stim||k==Torch||k==Probe)return "左键 使用";
         if(k==Knife)return "左键 挥刀    I 检视";
         if(Launcher(k))return v.recharge>0?"":v.tools==0?"弹药耗尽":aiming?"":"右键 开镜";
-        if(!walking&&v.lives==1&&elapsed<18)return "3/4 装备    长按 X 特殊配备    G 投掷";
+        if(!walking&&v.lives==1&&elapsed<18&&(vr||!GlassView))return "3/4 装备    长按 X 特殊配备    G 投掷";
         return "";
     }
     void InventoryTile(float x,float y,float w,string hotkey,int k,bool sel,int left,float next){
@@ -77,7 +77,7 @@ public partial class Frontline
         string hint=v.recharge>0?"换弹":Time.time<suppliedUntil?"补给":Time.time<v.stimEnd?"加速  "+CeilToInt(v.stimEnd-Time.time)+"s":
             v.invulnerable>Time.time?"保护":Time.time<scanPing?"探测  "+seenCount:"";
         if(!vr&&k<FirearmCount&&!Reviewing&&(GlassView||Time.time<showLensUntil)){
-            var option=sightList[k][installed[k].index];
+            var option=sightList[installed[k].index];
             Box(x,y-30,280,26,ink,.83f);
             Bold(option.title,x+10,y-17,14,muted);
             Bold(option.Label,x+269,y-17,15,teal,2);
