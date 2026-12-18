@@ -168,7 +168,7 @@ public partial class Frontline
         }
         if(!mini){
             LabelSheet(x,y,z,w,h);RenderHQ(x,y,z,interactive);
-            if(!walking&&(Assault||RallyNeeded(side)))DrawFronts(x,y,z,interactive);
+            if(!walking&&!AttackFootDeploy&&(Assault||RallyNeeded(side)))DrawFronts(x,y,z,interactive);
         }
         foreach(var a in sites){
             var v=At(a.pos);if(!show(v))continue;
@@ -179,7 +179,9 @@ public partial class Frontline
                     Line(q.x,q.y,end.x,end.y,1.35f,TintOf(a.owner),.73f);
                 }
             }
-            if(!walking&&Assault&&a.closed){if(!mini)Diamond(v.x,v.y,5,muted,.48f);continue;}
+            if(!walking&&Assault&&a.closed&&!(interactive&&OwnAttackFlag(a)&&AttackFootDeploy)){
+                if(!mini)Diamond(v.x,v.y,5,muted,.48f);continue;
+            }
             FlagIcon(a,v.x,v.y,mini?11:18,interactive?deployId==a.id&&deployCar<0:a.id==order);
             if(!mini){
                 var tag=FindLabel(v,84,24,true);
@@ -196,7 +198,7 @@ public partial class Frontline
                     if(MayPress)OrderFromMap(a.id);
                 }
                 if(interactive&&(Clicked(v.x-22,v.y-19,44,41)||Clicked(tag.x-42,tag.y-12,84,24))){
-                    if(CanDeploy(a.id)){deployCar=-1;deployId=a.id;}
+                    if(CanDeploy(a.id)){deployCar=-1;deployId=a.id;flightDrop=false;}
                     else Notify(a.closed?"该区已锁定":"此处暂时无法部署");
                 }
             }
@@ -286,9 +288,9 @@ public partial class Frontline
             if(available&&Clicked(u,v,118,46)){deployCar=-1;deployId=-1-j;}
         }
         bool airborne=flightDrop&&deployCar<0;
-        bool readyLift=Time.time>=nextAirlift;
+        bool readyLift=!OpeningAttack&&Time.time>=nextAirlift;
         Box(x+387,y+636,149,46,airborne?gold:panel);
-        Bold(readyLift?(vr?"X   空降":"空格   空降"):"空降   "+CeilToInt(nextAirlift-Time.time)+" 秒",x+461,y+659,16,airborne?ink:readyLift?teal:muted,1);
+        Bold(readyLift?(vr?"X   空降":"空格   空降"):OpeningAttack?"占点后开放":"空降   "+CeilToInt(nextAirlift-Time.time)+" 秒",x+461,y+659,16,airborne?ink:readyLift?teal:muted,1);
         if(readyLift&&Clicked(x+387,y+636,149,46))ChooseLift();
         if(Time.time<noticeEnd&&notice.Length<=16)Text(notice,x+818,y+661,14,gold,true,2);
         else if(overtime)Bold("决胜加时    "+CeilToInt(lastStand)+" 秒",x+818,y+661,15,gold,2);

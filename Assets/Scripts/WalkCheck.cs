@@ -13,7 +13,7 @@ public partial class Frontline
             quickRestart=false;EnterRound();
             Check(page==Page.Deploy&&!walking&&actors.Count==teamSize*2,"match retains roster and rules");
             Deploy();yield return new WaitForSeconds(.64f);
-            Check(active&&elapsed>.5f&&actors.FindAll(a=>a.Live).Count>5,"match simulates normally after free walk");
+            Check(active&&elapsed>.5f&&actors.FindAll(a=>a.Live).Count>5&&!PracticeSupply(player),"match simulates normally and no infinite supplies leak");
             yield break;
         }
         BeginSurvey(0);
@@ -58,6 +58,13 @@ public partial class Frontline
             PageTo(Page.Orders);OrderFromMap(i);yield return new WaitForSeconds(.47f);
             Check(active&&Distance(player.Pos,SiteAt(i))<15.2f&&!player.swimming&&TraceGround(player.Pos,out _,.16f,.21f),"flag stop "+Letter(i)+" p="+player.Pos);
         }
+        player.reserve[0]=0;player.rounds[0]=0;player.kit=0;Recharge(player);
+        Check(PracticeSupply(player)&&player.recharge>Time.time,"zero carried reserve still begins an ordinary reload in free walk");
+        player.recharge=Time.time+.001f;yield return null;yield return null;
+        Check(player.Remaining>0&&player.reserve[0]==0,"practice replenishes the magazine without consuming reserves");
+        player.tosses=0;player.orbAt=0;
+        int count=bolts.Count;Orb(player,LookDirection);
+        Check(bolts.Count==count+1&&player.tosses==0&&player.orbAt>Time.time,"unlimited throw keeps its cooldown");
         pitch=68;third=false;
         yield return new WaitForSeconds(.24f);
         Check(armLib==null?firstBody&&firstBody.activeSelf:heroIndex>=0&&travelBody&&travelBody.gameObject.activeSelf,

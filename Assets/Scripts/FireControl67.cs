@@ -19,9 +19,9 @@ public partial class Frontline
         float t=ReloadFraction(a,11)*ShellScale(a);
         float first=a.reloadWasEmpty?.536f:.368f,next=a.reloadWasEmpty?.688f:.651f;
         int seats=Min(a.shellCount,t<first?0:t<next?1:2+FloorToInt((t-next)/LoopSpan(a)));
-        int delta=Min(seats-a.shellSeated,a.reserve[a.kit]);
+        int delta=Min(seats-a.shellSeated,ReserveFor(a,a.kit));
         if(delta<=0)return;
-        a.shellSeated+=delta;a.Remaining+=delta;a.reserve[a.kit]-=delta;
+        a.shellSeated+=delta;a.Remaining+=delta;ConsumeReserve(a,a.kit,delta);
         if(a==player&&seats>2)Sound(boltClips[11]??"ready",.29f);
     }
     struct Kick67 { public Vector2 offset;public float age,rise,life; }

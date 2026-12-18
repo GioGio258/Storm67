@@ -10,9 +10,9 @@ public partial class Frontline
     float nextAirlift;
     int airJumps,passengers;
     readonly float[] nextRobotDrop=new float[2],nextEngineerLook=new float[2];
-    bool LiftAvailable=>Time.time>=nextAirlift&&deployCar<0;
+    bool LiftAvailable=>!OpeningAttack&&Time.time>=nextAirlift&&deployCar<0;
     void ChooseLift(){
-        if(page!=Page.Deploy||Time.time<nextAirlift)return;
+        if(OpeningAttack||page!=Page.Deploy||Time.time<nextAirlift)return;
         if(deployCar>=0){deployCar=-1;flightDrop=true;}
         else flightDrop=!flightDrop;
         Sound("mark",.415f);

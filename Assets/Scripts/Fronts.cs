@@ -49,6 +49,7 @@ public partial class Frontline
         return (Assault||CrossingAvailable(team))&&ClosestFoe(p,team,17.4f)==null;
     }
     void SelectFront(){
+        if(AttackFootDeploy)return;
         if(!Assault){
             int pivot=Middle(side);
             if(CurrentFocus(side)==pivot&&ForwardPoint(pivot,side,out _))deployId=RallyCode(pivot);

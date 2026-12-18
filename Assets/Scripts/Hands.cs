@@ -103,7 +103,7 @@ public partial class Frontline
             if(Click(0)&&InputReady)ClearPacks(a,true);
             return;
         }
-        if(Launcher(a.Spell)&&!a.chamber&&a.tools>0&&a.recharge==0)ReloadTube(a);
+        if(Launcher(a.Spell)&&!a.chamber&&(PracticeSupply(a)||a.tools>0)&&a.recharge==0)ReloadTube(a);
         if(!shoot)return;
         if(a.kit==2)UseHeavy(a,LookDirection);
         else if(a.Spell==Torch)Weld(a,dt);
@@ -112,8 +112,8 @@ public partial class Frontline
     }
     void CastPack(Unit a){
         if(a.Spell!=Charge||a.ride!=null||!a.Live||a.swimming||Time.time<a.toolAt)return;
-        if(a.tools==0||Placed(a)>=4){Advice(ItemLabel(Charge)+(Placed(a)>=4?"  4/4":"  0"));return;}
-        a.toolAt=Time.time+.467f;a.tools--;examineEnd=0;
+        if(!PracticeSupply(a)&&a.tools==0||Placed(a)>=4){Advice(ItemLabel(Charge)+(Placed(a)>=4?"  4/4":"  0"));return;}
+        a.toolAt=Time.time+.467f;SpendPractice(a,ref a.tools);examineEnd=0;
         useEnd=Time.time+.386f;Toss(a,Charge,LookDirection);
     }
     void PoseBodyItem(Transform kit){

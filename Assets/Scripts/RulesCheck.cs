@@ -260,14 +260,22 @@ public partial class Frontline
     void VerifyStageRecapture(){
         ConfigureSites();
         var a=sites[FirstActive];var b=sites[FirstActive+1];
+        Check(side!=0||CanDeploy(-1)&&!CanDeploy(a.id)&&!CanDeploy(b.id)&&!CanDeploy(RallyCode(a.id)),
+            "opening attackers have only headquarters for infantry deployment");
         var infantry=actors.Find(u=>u!=player&&u.team==1);
         var opposing=actors.Find(u=>u!=player&&u.team==0);
         // Put the actual occupants onto the flags, not just into the count fields.
         Retire(player);
         Spawn(opposing,a.pos+Up(.08f));SiteTick(a,40);
         Check(a.owner==0&&!a.closed&&!StageReady(),"taking A leaves it open for recapture");
+        if(side==0){
+            Physics.SyncTransforms();
+            Check(OwnAttackFlag(a)&&!CanDeploy(b.id),"only captured A is eligible; uncaptured B is not");
+            if(AttackFlagPad(a.id,out var spawn))Check(InFlag(a,spawn)&&GroundZone(0,spawn),
+                "A respawn is dry, inside the owned flag and legal");
+        }
         Retire(opposing);Spawn(infantry,a.pos+Up(.08f));SiteTick(a,40);
-        Check(a.owner==1&&!a.closed&&!StageReady(),"defenders fully retake A");
+        Check(a.owner==1&&!a.closed&&!StageReady()&&(side!=0||!CanDeploy(a.id)),"defenders fully retake A and disable the spawn");
         Retire(infantry);Spawn(opposing,a.pos+Up(.08f));SiteTick(a,40);
         Teleport(opposing,b.pos+Up(.08f));Spawn(infantry,b.pos+Up(.08f));SiteTick(b,40);
         Check(b.Contested&&!StageReady(),"contested B cannot advance the sector");
@@ -276,6 +284,10 @@ public partial class Frontline
         NextStage();
         Spawn(infantry,a.pos+Up(.08f));SiteTick(a,40);
         Check(a.closed&&b.closed&&a.owner==0&&FirstActive==2,"completed A stays locked after the next stage opens");
+        if(side==0){
+            Check(!CanDeploy(FirstActive),"new sector starts without uncaptured spawns");
+            if(AttackFlagPad(a.id,out var rear))Check(GroundZone(0,rear),"completed flag only deploys on a legal rear pad");
+        }
         Retire(infantry);Retire(opposing);
         ConfigureSites();MoveFront();
     }

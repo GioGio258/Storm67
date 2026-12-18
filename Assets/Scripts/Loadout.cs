@@ -115,12 +115,12 @@ public partial class Frontline
         }
     }
     void FinishCycle(Unit a){
-        if(Launcher(a.Spell)&&a.tools>0){a.chamber=true;a.toolAt=0;}
+        if(Launcher(a.Spell)&&(PracticeSupply(a)||a.tools>0)){a.chamber=true;a.toolAt=0;}
         else if(a.kit<2){
             InfantryTuning67.Get(a.Spell,out var t);
             int chamber=a.reloadWasEmpty&&!t.pump?t.chamber:0;
-            int add=t.pump?0:Max(0,Min(capacity[a.Spell]-chamber-a.Remaining,a.reserve[a.kit]));
-            a.Remaining+=add;a.reserve[a.kit]-=add;
+            int add=t.pump?0:Max(0,Min(capacity[a.Spell]-chamber-a.Remaining,ReserveFor(a,a.kit)));
+            a.Remaining+=add;ConsumeReserve(a,a.kit,add);
         }
         a.recharge=0;a.shellCount=0;a.reloadWasEmpty=false;
     }
@@ -144,7 +144,7 @@ public partial class Frontline
     void Recharge(Unit a){
         if(Launcher(a.Spell)){ReloadTube(a);return;}
         if(a.kit>=2||a.Remaining>=capacity[a.Spell]||a.recharge>0)return;
-        if(a.reserve[a.kit]<=0){
+        if(ReserveFor(a,a.kit)<=0){
             if(a!=player&&a.kit==0)SelectKit(a,1);
             else if(a==player&&Time.time>dryNotice){dryNotice=Time.time+2.69f;Notify("弹药耗尽",1.3f);}
             return;
@@ -154,7 +154,7 @@ public partial class Frontline
         }
         a.queuedBoltReload=false;
         a.reloadWasEmpty=a.Remaining==0;
-        a.shellCount=a.Spell==11?Min(capacity[11]-a.Remaining,a.reserve[a.kit]):0;
+        a.shellCount=a.Spell==11?Min(capacity[11]-a.Remaining,ReserveFor(a,a.kit)):0;
         a.shellSeated=0;
         a.recharge=Time.time+ReloadPeriod(a,a.Spell);a.chain=0;
         string cue=reloadClips[a.Spell]??"flux";

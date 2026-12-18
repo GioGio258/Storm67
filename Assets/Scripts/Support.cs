@@ -52,8 +52,8 @@ public partial class Frontline
     }
     void Orb(Unit a,Vector3 direction){
         if(!a.Live||a.ride!=null||a.glide||a.swimming||Time.time<a.orbAt)return;
-        if(a.tosses<=0){if(a==player)Advice("投掷物已用完");return;}
-        a.tosses--;a.orbAt=Time.time+(a==player?1.13f:Random.Range(10f,16f));
+        if(!SpendPractice(a,ref a.tosses)){if(a==player)Advice("投掷物已用完");return;}
+        a.orbAt=Time.time+(a==player?1.13f:Random.Range(10f,16f));
         int kind=a.role==1?Smoke:Frag;
         Toss(a,kind,direction);
         if(a==player){
@@ -116,11 +116,11 @@ public partial class Frontline
     }
     bool UseHeavy(Unit u,Vector3 dir){
         if(!u.Live||u.ride!=null||u.recharge>0||u.role!=2&&u.role!=0)return false;
-        if(u==player&&!u.chamber){ReloadTube(u);if(u.tools<=0)Advice("弹药耗尽");return false;}
+        if(u==player&&!u.chamber){ReloadTube(u);if(!PracticeSupply(u)&&u.tools<=0)Advice("弹药耗尽");return false;}
         if(Time.time<u.toolAt)return false;
-        if(u.tools<=0){if(u==player)Advice(ItemLabel(slot3[u.role])+" 已用完");return false;}
+        if(!SpendPractice(u,ref u.tools)){if(u==player)Advice(ItemLabel(slot3[u.role])+" 已用完");return false;}
         bool rocket=u.role==2;
-        u.tools--;u.invulnerable=0;
+        u.invulnerable=0;
         if(u==player){u.chamber=false;u.toolAt=0;ReloadTube(u);}
         else u.toolAt=Time.time+cycleTime[slot3[u.role]]+7.16f;
         u.fireAt=Time.time+.412f;

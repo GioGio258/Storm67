@@ -4,6 +4,9 @@ using System.Numerics;
 
 internal static class DesktopRules67
 {
+    internal static bool PracticeSupply(bool walking,bool playing,bool local)=>walking&&playing&&local;
+    internal static bool AttackerDeployment(bool occupied,float control,int defenders,bool closed,int flag,int first,int last)=>
+        occupied&&control>=1&&defenders==0&&(closed?flag<first:flag>=first&&flag<last);
     internal static bool AttackerSecured(bool closed,int owner,float balance,int defenders)=>
         !closed&&owner==0&&balance>=1&&defenders==0;
     internal static float Lift(float y,int direction,float dt,float range)=>y+direction*dt*Math.Max(3,range*.47f);

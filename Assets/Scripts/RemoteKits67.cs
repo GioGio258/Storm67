@@ -113,7 +113,7 @@ public partial class Frontline
         if(!KitUser(u)||Time.time<u.fourAt)return;
         u.fourAt=Time.time+.27f;
         if(u.role==1){
-            if(!KitRules67.UseOnce(ref u.fourStock)){Advice("烟雾榴弹已用完");return;}
+            if(!SpendPractice(u,ref u.fourStock)){Advice("烟雾榴弹已用完");return;}
             var at=ArcStart(u,direction);var prop=NewRoundLook(Lob,at,direction,out var ribbon,out var body);
             bolts.Add(new Bolt{from=u,kind=SmokeRound,orb=prop,pos=at,v=ArcMotion(direction),
                 end=Time.time+CastLife,body=body,ribbon=ribbon,color=0xD9EAE5,cause=new Strike(u,ItemLabel(SmokeRound))});
@@ -126,14 +126,14 @@ public partial class Frontline
             EnterKitView(existing);
             return;
         }
-        if(u.fourStock<=0){Advice(existing==null?"本次部署的配备已用完":"信标已经放置");return;}
+        if(!PracticeSupply(u)&&u.fourStock<=0){Advice(existing==null?"本次部署的配备已用完":"信标已经放置");return;}
         var seed=u.Pos+Flat(direction).normalized*(kind==Relay?1.54f:2.31f);
         if(!KitFloor(u,seed,out var p)||!FreeLine(u.Eye,p+Up(.39f))||
             Physics.CheckBox(p+Up(.27f),V(.37f,.216f,.41f),Y(u.yaw),Scenery|AllMen|AllRigs,QueryTriggerInteraction.Ignore)){
             Advice("前方没有可放置的干地");return;
         }
         if(existing!=null)RemoveFieldItem(existing);
-        KitRules67.UseOnce(ref u.fourStock);
+        SpendPractice(u,ref u.fourStock);
         if(kind==ScoutToy)p+=Up(1.82f);
         var g=GroundKit(u,kind,p,kind==Relay?115:3600);
         u.invulnerable=0;At("board",p,.44f);
@@ -219,12 +219,19 @@ public partial class Frontline
         floor=hit;return true;
     }
     void LayGameMine(FieldItem rover){
-        if(rover.stock<=0){Advice("无人车的 3 颗地雷已用完");return;}
+        bool practice=PracticeSupply(rover.by);
+        if(!practice&&rover.stock<=0){Advice("无人车的 3 颗地雷已用完");return;}
         var seed=KitPoint(rover)+Y(rover.heading)*XZ(0,-1.22f);
         if(!KitFloor(rover.by,seed,out var p)||!ClearMineCell(p)){Advice("这里不能放置地雷");return;}
-        KitRules67.UseOnce(ref rover.stock);
+        if(practice){
+            FieldItem oldest=null;int active=0;
+            foreach(var mine in devices)if(mine.by==rover.by&&mine.kind==KitMine&&!mine.gone&&mine.go){
+                active++;if(oldest==null||mine.born<oldest.born)oldest=mine;
+            }
+            if(active>=KitRules67.MineStock)RemoveFieldItem(oldest);
+        }else KitRules67.UseOnce(ref rover.stock);
         GroundKit(rover.by,KitMine,p,180);
-        At("board",p,.36f);Notify("已放置地雷    /    剩余 "+rover.stock,1.65f);
+        At("board",p,.36f);Notify("已放置地雷    /    剩余 "+(practice?"∞":rover.stock.ToString()),1.65f);
     }
     bool ClearMineCell(Vector3 p){
         foreach(var g in devices)if(g.kind==KitMine&&!g.gone&&g.go&&(KitPoint(g)-p).sqrMagnitude<2.25f)return false;
@@ -297,7 +304,7 @@ public partial class Frontline
         if(kitZoom){Ring(px,py,85,1.4f,teal,.62f);Ring(px,py,107,1,ink,.65f);}
         Ring(px,py,14,1.7f,teal,.91f);Cross(px,py,4,teal);
         Box(px-w/2,H-102,w,51,ink,.89f);
-        Bold(g.kind==Rover?"左键 焊枪  /  右键 放置地雷 "+g.stock+"/3  /  E 退出":
+        Bold(g.kind==Rover?"左键 焊枪  /  右键 放置地雷 "+(PracticeSupply(g.by)?"∞":g.stock+"/3")+"  /  E 退出":
             "左键 标记 / 引爆敌方装置  ·  右键 放大  ·  E 退出",px,H-85,15,paper,1);
         Bar(px-w/2+15,H-67,w-30,4,g.hp<20?coral:teal,g.hp/KitRules67.ToyHealth);
         Bold("设备 "+CeilToInt(g.hp)+" / 50",px,H-43,13,teal,1);

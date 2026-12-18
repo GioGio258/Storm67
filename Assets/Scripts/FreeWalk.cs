@@ -10,6 +10,10 @@ public partial class Frontline
     // loaded before returning to normal play so damage never leaks into a match.
     bool walking;
     int walkIndex;
+    bool PracticeSupply(Unit a)=>a!=null&&DesktopRules67.PracticeSupply(walking,playing,a==player);
+    bool SpendPractice(Unit a,ref int stock)=>PracticeSupply(a)||KitRules67.UseOnce(ref stock);
+    int ReserveFor(Unit a,int slot)=>PracticeSupply(a)?int.MaxValue:a.reserve[slot];
+    void ConsumeReserve(Unit a,int slot,int count){if(!PracticeSupply(a))a.reserve[slot]-=count;}
     string walkLabel;
     int WalkCount=>cables.Count+SiteCount+vehicles.Length;
     void EnterWalk(){

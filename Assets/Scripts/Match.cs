@@ -181,12 +181,13 @@ public partial class Frontline
     }
     bool CanDeploy(int i){
         if(i==-1)return true;
+        if(OpeningAttack)return false;
         if(i==-2)return SquadAnchor()!=null;
         if(i==-3)return SquadRelay(player)!=null;
-        if(i<=-4)return ForwardPoint(RallyIndex(i),side,out _);
+        if(i<=-4)return !AttackFootDeploy&&ForwardPoint(RallyIndex(i),side,out _);
         if(i<0||i>=SiteCount)return false;
         var a=sites[i];
-        if(Assault)return false;
+        if(Assault)return AttackFlagPad(i,out _);
         return a.Secure(side);
     }
     void Deploy(){
@@ -198,12 +199,15 @@ public partial class Frontline
             if(Board(player,v)&&player.lives==1)LoadTeam(v);return;
         }
         if(!CanDeploy(deployId)){deployId=-1;SelectFront();Notify("部署位置失效，请重新确认");return;}
+        bool flagSpawn=AttackFootDeploy&&deployId>=0;
+        Vector3 lockedPad=default;
+        if(flagSpawn&&!AttackFlagPad(deployId,out lockedPad)){deployId=-1;Notify("据点已不安全，改选基地");return;}
         Vector3 p=deployId==-2?SquadAnchor().Pos:deployId==-3?KitPoint(SquadRelay(player)):deployId>=0?SiteAt(deployId):HQ(side);
         if(deployId<=-4){ForwardPoint(RallyIndex(deployId),side,out p);frontJoins++;}
-        p=deployId< -1?Landing(p,side,1.57f,6.25f):RegisteredLanding(p,side);
+        p=flagSpawn?lockedPad:deployId< -1?Landing(p,side,1.57f,6.25f):RegisteredLanding(p,side);
         int target=deployId<=-4?RallyIndex(deployId):CurrentFocus(side);
         var goal=SiteAt(target);
-        p=LegalReturn(p,side,CurrentFocus(side));
+        if(!flagSpawn)p=LegalReturn(p,side,CurrentFocus(side));
         if(flightDrop&&LiftAvailable){
             if(LaunchColumn(p,goal,target,out var air)){
                 if(exam)Debug.Log($"S67_AIRDROP selected={deployId} ground={p} open={air} target={goal}");

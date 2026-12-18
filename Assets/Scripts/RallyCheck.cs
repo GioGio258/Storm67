@@ -44,7 +44,11 @@ public partial class Frontline
     }
     IEnumerator RallyCheck(){
         QuietTest();
-        if(Assault){yield return SectorRallies();yield break;}
+        if(Assault){
+            if(side==0)VerifyStageRecapture();
+            else yield return SectorRallies();
+            yield break;
+        }
         int other=Foe(side),center=Middle(side);var c=sites[center];
         c.owner=other;c.balance=Sign(other);
         Check(!CanDeploy(RallyCode(center)),"no counter-attack marker at start");

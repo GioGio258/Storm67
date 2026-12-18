@@ -5,6 +5,13 @@ static partial class Program
     static void CaptureStudioGait(){
         bool Ready((bool closed,int owner,float balance,int defending) a,(bool closed,int owner,float balance,int defending) b)=>
             DesktopRules67.AttackerSecured(a.closed,a.owner,a.balance,a.defending)&&DesktopRules67.AttackerSecured(b.closed,b.owner,b.balance,b.defending);
+        Require(DesktopRules67.PracticeSupply(true,true,true)&&!DesktopRules67.PracticeSupply(false,true,true)&&
+            !DesktopRules67.PracticeSupply(true,true,false)&&!DesktopRules67.PracticeSupply(true,false,true),"practice resources cannot survive a mode change or leak to bots");
+        Require(DesktopRules67.AttackerDeployment(true,1,0,false,0,0,2)&&
+            !DesktopRules67.AttackerDeployment(false,1,0,false,0,0,2)&&
+            !DesktopRules67.AttackerDeployment(true,1,1,false,0,0,2)&&
+            DesktopRules67.AttackerDeployment(true,1,0,true,0,2,4)&&
+            !DesktopRules67.AttackerDeployment(true,1,0,true,4,2,4),"attack spawn only follows secured active or completed flags");
         var held=(false,0,1f,0);var foe=(false,1,-1f,1);
         Require(!Ready(held,foe)&&!Ready(foe,held),"only one capture cannot advance before or after recapture");
         Require(!Ready(held,(false,0,1f,1))&&!Ready(held,(false,0,.999f,0)),"contested and partial flags cannot advance");

@@ -129,7 +129,7 @@ public partial class Frontline
         lobPreview=drawn;mortarArc=true;
     }
     void ReloadTube(Unit a){
-        if(!Launcher(a.Spell)||a.recharge>0||a.chamber||a.tools<=0)return;
+        if(!Launcher(a.Spell)||a.recharge>0||a.chamber||!PracticeSupply(a)&&a.tools<=0)return;
         a.recharge=Time.time+cycleTime[a.Spell];a.toolAt=a.recharge;a.chain=0;
         if(a==player){Sound("flux",.471f);aiming=false;examineEnd=0;}
     }

@@ -31,12 +31,12 @@ public partial class Frontline
         if(nearby!=null)return "E "+vehicles[nearby.type]+(nearby.Wing?"":"    F 换座");
         if(k==Charge)return "右键 丢出    左键 引爆    "+Placed(v);
         if(k==Relay)return "左键 放置信标   /   小队可部署";
-        if(k==SmokeRound)return "左键 发射烟幕   /   剩余 "+v.fourStock+"/3";
+        if(k==SmokeRound)return "左键 发射烟幕   /   剩余 "+(PracticeSupply(v)?"∞":v.fourStock+"/3");
         if(k==Rover||k==ScoutToy)return "左键 部署 / 接管"+(k==Rover?"无人车":"无人机");
         if(k==Torch)return "左键 修理友方载具 / 伤害敌人";
         if(k==Stim||k==Probe)return "左键 使用";
         if(k==Knife)return "左键 挥刀    I 检视";
-        if(Launcher(k))return v.recharge>0?"":v.tools==0?"弹药耗尽":aiming?"":"右键 开镜";
+        if(Launcher(k))return v.recharge>0?"":!PracticeSupply(v)&&v.tools==0?"弹药耗尽":aiming?"":"右键 开镜";
         if(!walking&&v.lives==1&&elapsed<18&&(vr||!GlassView))return "3/4 装备    长按 X 特殊配备    G 投掷";
         return "";
     }
@@ -49,7 +49,7 @@ public partial class Frontline
         Bold(hotkey,x+15,y+21,13,sel?ink:paper,1);
         string name=GearShort(k);
         Bold(name,x+30,y+14,k>=FirearmCount?11.5f:13,sel?gold:ready?paper:muted);
-        string hint=!ready&&left!=0?Max(0,next-Time.time).ToString("F1")+"s":left<0?"就绪":"× "+left;
+        string hint=!ready&&left!=0?Max(0,next-Time.time).ToString("F1")+"s":left==-2?"∞":left<0?"就绪":"× "+left;
         Bold(hint,x+30,y+30,12,ready?teal:left==0?coral:muted);
     }
     void PersonalHUD(float x,float y){
@@ -59,7 +59,7 @@ public partial class Frontline
         Bold(k==4?ItemLabel(k):roles[role]+"  /  "+ItemLabel(k),x+34,y+19,k==4?15:17);
         if(v.kit<2){
             Text(v.Remaining.ToString("00"),x+213,y+15,37,v.Remaining<=4?gold:paper,true,2,1,.076f);
-            Bold("/ "+v.reserve[v.kit],x+224,y+22,17,muted);
+            Bold("/ "+(PracticeSupply(v)?"∞":v.reserve[v.kit].ToString()),x+224,y+22,17,muted);
             if(v.recharge>0)Bar(x,y+41,276,4,gold,1-(v.recharge-Time.time)/ReloadPeriod(v,k));
         }else if(Launcher(k)){
             int one=v.chamber&&v.tools>0?1:0;
@@ -68,12 +68,12 @@ public partial class Frontline
         }else{
             float deadline=v.kit==2?v.toolAt:v.kit==3?v.fourAt:0;
             string state=k==Knife?"持刀":k==Rover||k==ScoutToy?FourthCount(v)<0?"可接管":v.fourStock>0?"就绪":"已用完":
-                v.kit==3?"× "+v.fourStock:v.kit==2&&role!=1?"× "+v.tools:deadline>Time.time?"冷却":"就绪";
+                v.kit==3?"× "+(PracticeSupply(v)?"∞":v.fourStock.ToString()):v.kit==2&&role!=1?"× "+(PracticeSupply(v)?"∞":v.tools.ToString()):deadline>Time.time?"冷却":"就绪";
             Bold(state,x+278,y+19,16,deadline>Time.time?gold:teal,2);
         }
         InventoryTile(x,y+50,92,vr?"+X":"3",slot3[role],v.kit==2,role==1?-1:v.tools,v.toolAt);
         InventoryTile(x+94,y+50,92,vr?"+Y":"4",slot4[role],v.kit==3,FourthCount(v),v.fourAt);
-        InventoryTile(x+188,y+50,92,vr?"Y":"G",role==1?Smoke:Frag,throwEnd>Time.time,v.tosses,v.orbAt);
+        InventoryTile(x+188,y+50,92,vr?"Y":"G",role==1?Smoke:Frag,throwEnd>Time.time,PracticeSupply(v)?-2:v.tosses,v.orbAt);
         int c=v.hp<33?coral:Time.time<v.healing?green:paper;
         Cross(x+10,y+113,8.74f,c);
         Bold(CeilToInt(v.hp).ToString(),x+32,y+112,22,c);
