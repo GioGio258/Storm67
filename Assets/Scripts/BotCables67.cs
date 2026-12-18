@@ -186,7 +186,7 @@ public partial class Frontline
             if(Time.time-u.cableQueueAt>Min(30,4.8f+(ahead+1)*(pick.span.time+2))){
                 AbortCableApproach(u,5.7f);return false;
             }
-            if(ahead==0&&pick.span.rider==null&&Time.time>=pick.span.accessAfter){
+            if(ahead==0){
                 if(range<2.30f&&StartCable(u,pick.span,pick.reverse)){
                     ForgetCableApproach(u);cableBoarded++;return true;
                 }

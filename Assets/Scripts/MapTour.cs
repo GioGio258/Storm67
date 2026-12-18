@@ -149,12 +149,14 @@ public partial class Frontline
         if(transition||TourBusy)return;
         if(tourTab==0){SelectExhibit(1);return;}
         if(tourTab>=4){CycleExhibit(1);return;}
-        if(tourTab==2&&SurveyPost.damaged){RefreshSurvey(false);return;}
+        if(tourTab==2&&(SurveyPost.damaged||RemoveWakePost(ExhibitIndex)&&!shelters.Exists(s=>s.site==ExhibitIndex&&s.Standing))){RefreshSurvey(false);return;}
         touchedAt[tourTab]=Time.time;tourDirty=true;
         if(tourTab==1&&SurveyBridge.ruin){RepairWay(null,SurveyBridge);return;}
         if(tourTab==3){WeatherChange(weather==0?3:weather==3?2:weather==2?1:0);return;}
         var p=tourTab==1?SurveyBridge.origin+Up(.12f):SurveyPost.origin+Up(1.08f);
-        Displace(p,7.2f*.842f,7.6f,false);
+        if(tourTab==2&&RemoveWakePost(ExhibitIndex)){
+            foreach(var wall in shelters)if(wall.site==ExhibitIndex)Displace(wall.point+Up(.81f),3.7f,6.1f,false);
+        }else Displace(p,7.2f*.842f,7.6f,false);
         ImpactFx(p,7.2f,skyLite,true);
     }
     void OrbitExhibit(Vector3 focus,Vector3 offset,float angle){

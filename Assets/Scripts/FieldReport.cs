@@ -53,7 +53,7 @@ public partial class Frontline
             Diamond(x+23,top+25,14,TintOf(sites[k].owner));
             Bold(Letter(k),x+23,top+24,14,ink,1);
             Bold(sites[k].name,x+44,top+16,15,paper);
-            Text(h.damaged?"门窗受损":"哨站完好",x+44,top+35,13,c);
+            Text(h.ruin?"无哨站":h.damaged?"门窗受损":"哨站完好",x+44,top+35,13,c);
             for(int j=0;j<3;j++){
                 int m=k*3+j;
                 Box(x+125+10*j,top+30,7,9,shelters[m].body.enabled?teal:mid);
@@ -62,7 +62,7 @@ public partial class Frontline
         y+=71+VisibleCount*58;
         Box(x,y,width,85,mid,.434f);
         Box(x+12,y+15,4,15,paper);Box(x+19,y+15,4,15,paper);
-        Bold("固定掩体",x+31,y+23,16,teal);
+        Bold("可破坏掩体",x+31,y+23,16,teal);
         
         
         Box(x,y+94,width,83,mid,.434f);

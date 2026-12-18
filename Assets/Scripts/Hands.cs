@@ -97,7 +97,11 @@ public partial class Frontline
         if(Reviewing||Time.time<throwEnd||knifeSince>=0)return;
         bool shoot=Firing&&Time.time>=a.fireAt;
         if(a.Spell==Pads){RescueAction(a,dt,shoot);return;}
-        if(a.kit<2){if(shoot)CastPulse(a,LookDirection);return;}
+        if(a.kit<2){
+            if(shoot&&(!InfantryTuning67.Get(a.Spell,out var tune)||!tune.tap||exam||vr||Click(0)))
+                CastPulse(a,LookDirection);
+            return;
+        }
         if(a.Spell==Charge){
             if(Click(1)&&InputReady)CastPack(a);
             if(Click(0)&&InputReady)ClearPacks(a,true);

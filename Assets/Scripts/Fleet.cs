@@ -246,9 +246,9 @@ public partial class Frontline
         }
         r.worn=collisionCells.Bake(r.worn);r.go.GetComponent<MeshFilter>().sharedMesh=r.worn;
     }
-    void Dent(Rig r,Unit attacker,float amount,Vector3 at,bool heavy,Strike cause=default){
+    void Dent(Rig r,Unit attacker,float amount,Vector3 at,bool heavy,Strike cause=default,bool directBalance=false){
         if(r.blocked||amount<=0||attacker!=null&&attacker.team==r.team)return;
-        if(attacker!=player&&r.driver==player)amount*=challenge==0?.62f:.881f;
+        if(!directBalance&&attacker!=player&&r.driver==player)amount*=challenge==0?.62f:.881f;
         if(r==Seat)RecordLoss(attacker,cause,r.hp,Max(0,r.hp-amount),r);
         r.hp=Max(0,r.hp-amount);r.lastHit=Time.time;
         if(attacker==player){

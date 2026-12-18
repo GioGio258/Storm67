@@ -23,7 +23,7 @@ static partial class Program
             string name=parts[5].Value;
             float take=Parse(parts[1].Value),replace=Parse(parts[2].Value),
                 seat=Parse(parts[3].Value),rest=Parse(parts[4].Value);
-            float duration=stock[i].GetProperty("refresh").GetSingle();
+            float duration=InfantryTuning67.Get(i,out var tune)?tune.tactical:stock[i].GetProperty("refresh").GetSingle();
             Require(take<replace&&replace<seat&&seat<rest,"invalid model cues "+name);
             Require(keys.ContainsKey(name)&&keys.ContainsKey(name+"LOD")&&duration>1, "original compatible game models "+name);
             if(!Magazine(i))continue;
@@ -50,13 +50,51 @@ static partial class Program
         }
         Require(copies==10&&!Magazine(4)&&!Magazine(11)&&TubeRound(.5f)>.9f&&TubeRound(.8f)==0,
             "cylinder and tube art do not clone a magazine");
-        float interval=stock[BoltItem].GetProperty("delay").GetSingle();
+        Require(InfantryTuning67.Get(BoltItem,out var rifle),"bolt rifle profile missing");
+        float interval=rifle.interval;
         float shot=ShotDuration(interval);
         Require(shot<interval&&BoltTravel(BoltPhase(.49f*shot,shot,0,.76f,false))>.9f&&
             BoltTravel(BoltPhase(shot,shot,0,.76f,false))==0,"shot bolt returns within existing cadence");
         float empty=BoltPhase(2,shot,.86f,.76f,true);
         Require(empty>0&&BoltTravel(empty)>.69f&&BoltPhase(2,shot,.86f,.76f,false)==0&&
             BoltPhase(2,shot,0,.76f,true)==0&&BoltPhase(2,shot,.998f,.76f,true)==0,"only empty reload cycles at the tail, cancellation resets");
+        Require(InspectTurns==4,"four claw spins");
+        for(int i=0;i<12;i++){
+            bool tuned=InfantryTuning67.Get(i,out var slot);
+            Require(tuned==(i<8),"only the eight matching infantry slots tuned");
+            if(!tuned)continue;
+            Require(slot.clip>0&&slot.empty>=slot.tactical&&slot.head>=1&&slot.hip>=slot.sight,"valid timings and spread");
+            Require(Math.Abs(slot.near-InfantryTuning67.Damage(i,0))<.001f,"near power matches");
+            for(int d=0;d<225;d++)Require(InfantryTuning67.Damage(i,d)>0,"positive range damage");
+            Require(InfantryTuning67.Cone(slot.walk)>InfantryTuning67.Cone(slot.hip),"moving is less precise");
+        }
+        Require(InfantryTuning67.Damage(3,90)==100&&InfantryTuning67.Damage(3,120)==100&&
+            InfantryTuning67.Damage(3,75)==80&&InfantryTuning67.Damage(3,200)==62,"MRAD game range brackets");
+        for(int i=0;i<1552;i++)Require(BoltWaiting(10+i*.001f,10+interval)==(i*.001f<interval),"bolt wait deadline");
+        Require(!BoltWaiting(10+interval,10+interval),"fire after complete bolt, including exact deadline");
+        using var routes=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"Routes.json")));
+        var points=routes.RootElement.GetProperty("regions")[0].GetProperty("breakthrough").GetProperty("points");
+        var bay=new List<(float x,float z)>{(170,93),(185,-114)};
+        for(int i=4;i<=5;i++){
+            var flag=points[i];
+            bay.Add((flag.GetProperty("x").GetSingle(),flag.GetProperty("z").GetSingle()));
+            var e=flag.GetProperty("entries");
+            bay.Add((e[0].GetSingle(),e[1].GetSingle()));
+            bay.Add((e[2].GetSingle(),e[3].GetSingle()));
+        }
+        var hull=TraversalRules67.FrontHull(bay);
+        Require(hull.Length>=4&&TraversalRules67.InFrontHull(hull,(145,18))&&
+            !TraversalRules67.InFrontHull(hull,(15,80))&&!TraversalRules67.InFrontHull(hull,(245,-94)),
+            "screenshot sector bay fill uses stock flags and approaches, excludes exterior");
+        foreach(float hp in new[]{220,320,417,508,735,1000}){
+            Require(TraversalRules67.FlightDamage(true,false,205,hp)>=hp,"TOW rotor game health");
+            Require(TraversalRules67.FlightDamage(false,true,205,hp)>=hp,"TV/lock wing game health");
+            Require(Math.Abs(TraversalRules67.FlightDamage(false,false,205,hp)-Math.Max(205,.8f*hp))<.001f,
+                "TV/lock rotor game health");
+        }
+        Require(InfantryTuning67.ScattergunPellets==16&&InfantryTuning67.ScattergunCone==.8f,"two-layer pellet gameplay");
+        Console.WriteLine("PASS Wake sector 3 wedge hull and direct hit air vehicle health");
+        Console.WriteLine("PASS eight matching game profiles, four claw turns and strict bolt deadline");
         Console.WriteLine("PASS reload art: twelve assets, ten distinct swaps sampled at four rates, cylinder/tube exceptions, shot and empty bolt phases");
     }
 }

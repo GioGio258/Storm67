@@ -153,6 +153,19 @@ public partial class Frontline
         testFire=true;yield return new WaitForSeconds(.15f);testFire=false;
         Check(InLink,"second link acquired");SwitchSeat(0);
         Check(remote==null&&!InLink&&Seat==heli&&player.Driver,"seat change ends TV link");
+        var wingTarget=fleet.Find(v=>v.Wing&&v.team!=side);
+        var rotorTarget=fleet.Find(v=>v.Rotor&&v.team!=side);
+        void VerifyDirect(int kind,Rig r,float remain){
+            r.blocked=false;r.unmanned=1;r.hp=r.max;r.go.SetActive(true);
+            RoundContact(new Bolt{kind=kind,from=player,pos=r.pos,amount=GuidedPower,r=4.77f,force=0,
+                cause=LaunchOrigin(player,heli,kind)},r.hull);
+            Check(Abs(r.hp/r.max-remain)<.001f&&r.blocked==(remain==0),"direct air balance "+kind+"/"+r.type);
+        }
+        VerifyDirect(TeleType,wingTarget,0);
+        VerifyDirect(TeleType,rotorTarget,.20f);
+        VerifyDirect(TrackedType,rotorTarget,.20f);
+        VerifyDirect(CursorType,rotorTarget,0);
+        Check(Abs(TeleLifetime/6.35f-1.5f)<.001f&&PodDamageScale==.85f,"TV time/range and pod factors");
         Debug.Log($"S67_SEATS {name} rate={hz} burst={burstFired} mortar={mortarFired} rocket={podFired} cursor={cursorFired}/{cursorHits} air={rotaryFired} tv={screenFired}/{screenHits}");
         ReleaseOnSet();
     }

@@ -189,7 +189,7 @@ public partial class Frontline
         if(hand.gameObject.activeSelf!=on){hand.gameObject.SetActive(on);glove.SetActive(on);hold.SetActive(on);}
         if(!on){ResetViewReload();return;}
         float start=throwEnd>Time.time?0:Clamp01(1-(Time.time-equipTime)*4.57f);
-        float cycling=player.recharge<=0?0:Sin(PI*Clamp01((player.recharge-Time.time)/cycleTime[cuff]));
+        float cycling=player.recharge<=0?0:Sin(PI*Clamp01((player.recharge-Time.time)/ReloadPeriod(player,cuff)));
         bool feeding=cuff<FirearmCount&&player.recharge>Time.time;
         float progress=feeding?ReloadFraction(player,cuff):0;
         ReloadPose film=feeding?FilmReload(cuff,progress):default;

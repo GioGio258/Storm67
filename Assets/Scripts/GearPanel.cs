@@ -16,7 +16,7 @@ public partial class Frontline
     string GearControl(){
         var v=player;int k=v.Spell;
         if(v.cable!=null)return v.cable.line.crossing?"开火可用    E 反向    空格 跳离":"E 反向    空格 跳离";
-        if(nearbyCable!=null)return nearbyCable.rider!=null?"缆绳占用":"E "+nearbyCable.Action(nearbyTop);
+        if(nearbyCable!=null)return "E "+nearbyCable.Action(nearbyTop);
         if(v.swimming)return vr?"右摇杆按下潜水    空格 上浮    仅副武器 / 刀":
             "Ctrl 潜水    空格 上浮 / 上岸    仅副武器 / 刀";
         if(v.glide)return "WASD 滑翔    空格 降落";
@@ -56,11 +56,11 @@ public partial class Frontline
         if(v.kit<2){
             Text(v.Remaining.ToString("00"),x+213,y+15,37,v.Remaining<=4?gold:paper,true,2,1,.076f);
             Bold("/ "+v.reserve[v.kit],x+224,y+22,17,muted);
-            if(v.recharge>0)Bar(x,y+41,276,4,gold,1-(v.recharge-Time.time)/cycleTime[k]);
+            if(v.recharge>0)Bar(x,y+41,276,4,gold,1-(v.recharge-Time.time)/ReloadPeriod(v,k));
         }else if(Launcher(k)){
             int one=v.chamber&&v.tools>0?1:0;
             Bold(one+"  /  "+Max(0,v.tools-one),x+278,y+19,19,v.recharge>0?gold:teal,2);
-            if(v.recharge>0)Bar(x,y+41,276,4,gold,1-(v.recharge-Time.time)/cycleTime[k]);
+            if(v.recharge>0)Bar(x,y+41,276,4,gold,1-(v.recharge-Time.time)/ReloadPeriod(v,k));
         }else{
             float deadline=v.kit==2?v.toolAt:v.kit==3?v.fourAt:0;
             string state=k==Knife?"持刀":k==Rover||k==ScoutToy?FourthCount(v)<0?"可接管":v.fourStock>0?"就绪":"已用完":

@@ -13,8 +13,8 @@ public partial class Frontline
         public Vector3 a,b,look,foot,head;
         public float vertical,lip,run,time,clearance=-.88f;
         public bool crossing,drain,authored;
-        public float accessAfter;
-        public Unit rider;
+        public readonly List<Unit> riders=new List<Unit>();
+        public bool Occupied=>riders.Count>0;
         public Transform trolley;
         public GameObject visual;
         public Vector3 Foot(float t){
@@ -182,7 +182,7 @@ public partial class Frontline
             b.B(0,h-.08f,.516f,2.64f,.204f,.136f,accent);
         }
         b.Place("升降缆绳",default,true,anchor.transform);
-        AddTrolley(line);
+        line.visual=anchor;AddTrolley(line,anchor.transform);
         cables.Add(line);
     }
     void LandingDeck(Batch b,GameObject anchor,float h,int index){
@@ -274,6 +274,7 @@ public partial class Frontline
     }
     void DisposeSpan(Cable line){
         if(line==null||!line.visual)return;
+        while(line.riders.Count>0)DetachCable(line.riders[line.riders.Count-1]);
         line.visual.SetActive(false);
         foreach(var f in line.visual.GetComponentsInChildren<MeshFilter>(true))
             if(f.sharedMesh)Destroy(f.sharedMesh);
@@ -302,6 +303,7 @@ public partial class Frontline
         }
         line.trolley=b.Place("缆绳滑轮",line.GripAt(0),true,parent).transform;
         line.trolley.rotation=Quaternion.LookRotation(line.look);
+        line.trolley.gameObject.SetActive(false);
     }
 
 }

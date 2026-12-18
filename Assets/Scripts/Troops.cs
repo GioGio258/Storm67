@@ -19,7 +19,7 @@ public partial class Frontline
         public Transform mainGear,backupGear,poseGear,bodyFeed;
         public bool bodyFeedMotion,reloadWasEmpty;
         public Vector3 bodyFeedHome;
-        public float visualBoltAt,visualBoltSpan;
+        public float visualBoltAt,visualBoltSpan,boltReadyAt;
         public FrontProgress67 frontProgress;
         public float sectorSteerUntil;
         public float nextDodge,brake,helpTime,sideStep,phase,panic,jolt,progressAt,low,slideUntil,boost,zoom,animAt,airSince;
@@ -101,7 +101,7 @@ public partial class Frontline
         u.rest.destination=null;u.rest.next=0;
         u.route.obstacle=-1;u.route.retry=0;u.route.held=u.route.goal=-1;u.route.stop=u.route.at=-1;
         u.hasExit=false;u.exitTime=u.sectorSteerUntil=0;u.touchdown=default;u.frontProgress=default;
-        u.visualBoltAt=u.visualBoltSpan=0;u.reloadWasEmpty=false;
+        u.visualBoltAt=u.visualBoltSpan=u.boltReadyAt=0;u.reloadWasEmpty=false;
         u.lastHurt=-100;u.recoverAfter=0;u.loadAt=u.recharge=u.charge=u.low=u.zoom=u.stuck=u.panic=u.stagger=u.jolt=0;
         u.evacUntil=u.outTime=u.reportAt=u.slideUntil=u.respawnAt=u.spotted=u.detour=u.boost=u.thinkAt=u.planAt=u.brake=u.progressAt=0;
         u.gadgetAt=u.orbAt=Time.time+(u==player?.12f:Random.Range(2f,9f));
@@ -154,7 +154,7 @@ public partial class Frontline
         if(armed){
             float mid=firing?1:0;
             float act=Time.time<u.fireAt?.026f:0;
-            float cycle=u.recharge>0?Sin(Clamp01((u.recharge-Time.time)/cycleTime[u.Spell])*PI):0;
+            float cycle=u.recharge>0?Sin(Clamp01((u.recharge-Time.time)/ReloadPeriod(u,u.Spell))*PI):0;
             kit.localPosition=V(.107f+guide*.017f,1.204f+.164f*mid+.011f*second-.063f*cycle,.304f+.018f*mid-act);
             kit.localRotation=Quaternion.Euler(prone?-72+u.pitch:firing?u.pitch-act*114:18+7*second-29*cycle,
                 firing?-3:-36+4*guide,-4-33*cycle);

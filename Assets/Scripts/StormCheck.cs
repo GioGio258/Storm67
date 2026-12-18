@@ -14,6 +14,7 @@ public partial class Frontline
         var name=SectorKey;
         for(int k=0;k<SiteCount;k++){
             var h=watchposts[k];
+            if(RemoveWakePost(k)){Check(h.ruin&&h.floors==0,"Wake C has no live building");continue;}
             ZoneView(k,out var look,out var offset);
             Observe(look+offset,look,61);
             int before=orbHits;
@@ -45,7 +46,7 @@ public partial class Frontline
             if(k==2)yield return Snap(name+"AfterStorm",false);
         }
         Check(falls==0,"all posts retain their frames");
-        InspectShelters("storm");VerifyCoverDamage();
+        Check(shelters.Exists(s=>!s.Standing),"storm can remove objective cover");
         var span=bridges[1];var aim=span.origin+Up(.112f);
         Observe(aim+(arena==0?V(6,10,-22):V(-18,10,5)),aim,54);
         int start=orbHits;

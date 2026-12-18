@@ -48,6 +48,7 @@ public partial class Frontline
         if(!ui.map)return;
         System.Array.Copy(chartBase,chartPixels,chartBase.Length);
         foreach(var s in shelters){
+            if(!s.Standing)continue;
             int x0=RoundToInt(CW/2+2*s.point.x),z0=RoundToInt(CH/2+2*s.point.z);
             int dx=Abs(s.along.x)>.5f?4:1,dz=dx==4?1:4;
             for(int j=z0-dz;j<=z0+dz;j++)for(int x=x0-dx;x<=x0+dx;x++)chartPixels[x+j*CW]=C(0xD9DFBD);

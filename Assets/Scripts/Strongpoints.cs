@@ -12,6 +12,8 @@ public partial class Frontline
         public Vector3 point,axis,along;
         public BoxCollider body;
         public bool tall;
+        public float integrity=1;
+        public bool Standing=>body&&body.enabled;
     }
     readonly List<Shelter> shelters=new List<Shelter>();
     Shell[] watchposts;
@@ -19,8 +21,28 @@ public partial class Frontline
     void Fortify(){
         foreach(var f in objectives){
             int kind=(int)f[2],zone=(int)f[3];
-            if(kind==0)watchposts[zone]=Post(Mark(f),zone);
+            if(kind==0){
+                if(RemoveWakePost(zone)){
+                    // Preserve the map-tour subject position but spawn neither mesh nor collider.
+                    watchposts[zone]=new Shell(Mark(f),0,0,0,4,0,Letter(zone)+" 开阔据点",blocks.Count);
+                    watchposts[zone].Bake();
+                }else watchposts[zone]=Post(Mark(f),zone);
+            }
             else Sanctuary(Mark(f),zone,kind);
+        }
+    }
+    bool RemoveWakePost(int zone)=>arena==0&&!Assault&&layout.points[zone].id=="C";
+    void BreakShelters(Vector3 point,float radius,float force,ref HitStats hit){
+        foreach(var s in shelters){
+            if(!s.Standing||radius<1.12f)continue;
+            float d=Distance(s.body.ClosestPoint(point),point);
+            if(d>=radius)continue;
+            s.integrity-=force*.21f*(1-d/radius);
+            if(s.integrity>0)continue;
+            // One ownership unit for render, collider, shielding, navigation and map symbol.
+            s.body.enabled=false;s.body.gameObject.SetActive(false);
+            FlagNavigation(s.point,s.width);chartDirty=true;hit.props++;
+            Burst(s.point+Up(s.height*.52f),C(0x9FA99F),22,4.3f,.035f,.16f);
         }
     }
     float Shielding(Vector3 epicenter,Vector3 target){
@@ -29,7 +51,7 @@ public partial class Frontline
         if(AcrossDeck(epicenter,target))return 0;
         var ray=new Ray(epicenter,delta/length);
         foreach(var s in shelters){
-            if((s.point-target).sqrMagnitude>(length+3)*(length+3))continue;
+            if(!s.Standing||(s.point-target).sqrMagnitude>(length+3)*(length+3))continue;
             if(s.body.Raycast(ray,out _,length)||s.body.bounds.Contains(epicenter)&&
                Vector3.Dot(s.axis,epicenter-s.point)*Vector3.Dot(s.axis,target-s.point)<=0)return .071f;
         }
@@ -45,8 +67,7 @@ public partial class Frontline
         return false;
     }
     void Sanctuary(Vector3 at,int zone,int shape){
-        // A permanent foundation is outside the fracture graph, with one continuous
-        // physical collider. Concrete remains present even when all adjacent shells fall.
+        // One continuous collider. The cover and its collider break together.
         bool tall=shape%2==1;
         float h=tall?2.117f:1.291f,w=tall?3.64f:3.88f,thick=.918f;
         int pale=arena==0?0xBFB9A0:0xBEAEA2;
@@ -75,7 +96,7 @@ public partial class Frontline
             b.B(s*(w*.5f-.092f),h*.52f,0,.142f,h,.996f,metal);
             b.B(s*(w*.5f-.095f),h*.756f,0,.177f,.212f,1.012f,0xD3A148);
         }
-        var go=b.Place("固定掩体 · "+Letter(zone),at);go.transform.rotation=q;
+        var go=b.Place( "可破坏掩体 · "+Letter(zone),at);go.transform.rotation=q;
         var col=Solid(go,Up((h-.213f)*.5f),V(w,h+.213f,thick+.064f));
         shelters.Add(new Shelter{site=zone,point=at,axis=q*Vector3.forward,along=q*Vector3.right,
             height=h,width=w,tall=tall,body=col});

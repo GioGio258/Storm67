@@ -217,11 +217,13 @@ public partial class Frontline
                 if(c.index==0&&trip==0)yield return Snap("StripRopeUse");
                 if(c.index==0&&trip==1)yield return Snap("StripRopeDown");
                 bool ok=StartCable(player,c,top);
-                Check(ok&&player.cable!=null&&c.rider==player,"attach "+c.index+"/"+trip);
+                Check(ok&&player.cable!=null&&c.riders.Contains(player),"attach "+c.index+"/"+trip);
                 if(!ok){lost=true;break;}
                 if(c.index==0&&!top){
                     Spawn(ally,c.a+c.look*1.38f);
-                    Check(ally.Live&&!StartCable(ally,c,false)&&ally.cable==null&&c.rider==player,"cable is exclusive to its live rider");
+                    Check(ally.Live&&StartCable(ally,c,false)&&c.riders.Count==2&&ally.cable.trolley!=player.cable.trolley&&Physics.GetIgnoreCollision(ally.cc,player.cc),"cable accepts two independent riders");
+                    StopCable(ally);
+                    Check(!Physics.GetIgnoreCollision(ally.cc,player.cc)&&c.riders.Contains(player),"one rider leaves without stopping the other");
                     Retire(ally);
                 }
                 float until=Time.time+c.time*1.6f+1;
@@ -250,7 +252,7 @@ public partial class Frontline
                     travelled+=d;large=Max(large,d);prior=Focus;
                 }
                 testFire=false;third=false;
-                Check(player.cable==null&&c.rider==null&&finished+1==cableJourneys,"complete "+c.index+"/"+trip+" reached="+Focus+" goal="+goal);
+                Check(player.cable==null&&!c.Occupied&&finished+1==cableJourneys,"complete "+c.index+"/"+trip+" reached="+Focus+" goal="+goal);
                 if(player.cable!=null)StopCable(player);
                 yield return new WaitForSeconds(.47f);
                 var error=(Focus-goal).magnitude;
@@ -288,20 +290,20 @@ public partial class Frontline
         PageTo(Page.Play);
         if(player.cable!=null)StepCable(player,Time.deltaTime,false,true);
         yield return null;
-        Check(player.cable==null&&test.rider==null&&player.vy>0,"jump detaches");
+        Check(player.cable==null&&!test.Occupied&&player.vy>0,"jump detaches");
         Spawn(ally,first.a+Up(.031f));
         ally.invulnerable=0;
         bool started=StartCable(ally,first,false);
         for(int i=0;i<64&&ally.cable!=null&&ally.cable.cursor<.49f;i++)StepCable(ally,Time.captureDeltaTime);
         Check(started&&ally.cable!=null&&ally.Pos.y>first.a.y+1,"ally riding before interruption");
         Hurt(ally,null,999,first.a);
-        Check(ally.down&&first.rider==null&&ally.cable==null&&TraceGround(ally.Pos,out _,.16f,.19f),"downed rider on solid ground frees cable");
+        Check(ally.down&&!first.Occupied&&ally.cable==null&&TraceGround(ally.Pos,out _,.16f,.19f),"downed rider on solid ground frees cable");
         Retire(ally);
         yield return Dress(0,first.a,first.head);
         StartCable(player,first,false);yield return new WaitForSeconds(.39f);
         Check(player.cable!=null,"before recall");
         Recall();
-        Check(first.rider==null&&player.cable==null&&page==Page.Deploy,"recall releases cable");
+        Check(!first.Occupied&&player.cable==null&&page==Page.Deploy,"recall releases cable");
         if(Assault){
             var far=cables.Find(x=>!x.crossing&&x.time>3&&!GroundZone(side,x.a)&&!GroundZone(side,x.b));
             Check(far!=null,"inactive long lift available for the boundary test");
@@ -310,9 +312,9 @@ public partial class Frontline
                 yield return new WaitForSeconds(8.18f);
                 Check(away>8&&away<9&&StartCable(player,far,false),"lift starts during the warning");
                 yield return new WaitForSeconds(.62f);
-                Check(player.cable!=null&&far.rider==player&&away>9&&away<10,"riding does not pause the boundary clock");
+                Check(player.cable!=null&&far.riders.Contains(player)&&away>9&&away<10,"riding does not pause the boundary clock");
                 yield return new WaitForSeconds(1.14f);
-                Check(page==Page.Deploy&&!player.Live&&player.cable==null&&far.rider==null,"timeout recalls the rider and clears the lift");
+                Check(page==Page.Deploy&&!player.Live&&player.cable==null&&!far.Occupied,"timeout recalls the rider and clears the lift");
             }
         }
         Debug.Log($"S67_HOIST completed={cableJourneys} lines={cables.Count} errors={errors} dt={Time.captureDeltaTime}");

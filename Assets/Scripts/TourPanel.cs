@@ -64,8 +64,8 @@ public partial class Frontline
             heading=Letter(k)+"    "+sites[k].name;
             int n=0;
             foreach(var wall in shelters)if(wall.site==k&&wall.body.enabled){n++;CoverMarker(wall);}
-            status=(SurveyPost.damaged?"受损":"完好")+"    /    "+n;
-            action=busy?"冲击中…":SurveyPost.damaged?"复原场地":"击碎门窗";
+            status=(RemoveWakePost(k)?"开阔据点":SurveyPost.damaged?"受损":"完好")+"    /    "+n;
+            action=busy?"冲击中…":SurveyPost.damaged||RemoveWakePost(k)&&n==0?"复原场地":RemoveWakePost(k)?"摧毁掩体":"破坏场景";
         }else if(tourTab==3){
             heading=Landmark;
             status="天气预览    /    "+weatherNames[weather];

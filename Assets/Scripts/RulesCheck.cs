@@ -10,6 +10,7 @@ public partial class Frontline
         return arena==0?AtGround(7+distance,156.15f,offset):AtGround(78+distance,86,offset);
     }
     void Retire(Unit u){
+        StopCable(u);
         if(u.ride!=null)Leave(u,true);
         u.hp=0;u.down=false;u.respawnAt=1e6f;u.go.SetActive(false);
     }
@@ -175,7 +176,7 @@ public partial class Frontline
             if(arena==1&&data.alt< -3)Check(!InFlag(s,Flat(s.pos))&&!InFlag(s,s.pos+Up(60)),"street and aircraft excluded from tunnel "+id);
             if(data.name=="一号机库")Check(s.layered,"hangar is covered "+id);
             if(data.name=="北岸营区"||data.name=="沉船平台"||data.name=="南岸库区")Check(!s.layered,"open site has no height restriction "+id);
-            Check(shelters.FindAll(t=>t.site==i&&t.tall).Count==2&&shelters.FindAll(t=>t.site==i&&!t.tall).Count==1&&watchposts[i]!=null,"permanent cover "+id);
+            Check(shelters.FindAll(t=>t.site==i&&t.tall).Count==2&&shelters.FindAll(t=>t.site==i&&!t.tall).Count==1&&watchposts[i]!=null&&watchposts[i].ruin==RemoveWakePost(i),"objective cover and post presence "+id);
             var team=s.owner>=0?s.owner:side;
             var pos=RegisteredLanding(s.pos,team);
             Check(InTheatre(pos,false)&&Land(pos),"spawn around "+id+" "+pos);
@@ -185,6 +186,13 @@ public partial class Frontline
         }
         Check(registeredLandings>0,"using supplied spawn points "+registeredLandings);
         if(Assault){
+            if(arena==0){
+                var bay=fronts[2];var pinch=XZ(145,18);
+                Check(InFrontHull(bay.innerBay,pinch)&&bay.mask[Cell(pinch)]==3,"Wake 3A/3B screenshot wedge is playable on both sides");
+                Check(ZoneFor(bay,bay.bases[0])==1&&ZoneFor(bay,bay.bases[1])==2,
+                    "wider front does not open opposing HQ cores");
+                Check(fronts[1].innerBay==null&&fronts[3].innerBay==null,"bay fill is specific to Wake sector 3");
+            }
             for(int n=0;n<SectorTotal;n++){
                 stage=n;for(int i=0;i<SiteCount;i++)sites[i].closed=(i/2!=n);
                 MoveFront();

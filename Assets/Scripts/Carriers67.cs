@@ -195,11 +195,10 @@ public partial class Frontline
         int j=k<2?2*k+(u.id&1):k-2;
         var c=k<2?launches[j]:transfers[j];
         if(c==null)return false;
-        if(k<2&&c.rider!=null&&launches[j^1].rider==null)c=launches[j^1];
+        if(k<2&&launches[j^1].riders.Count<c.riders.Count)c=launches[j^1];
         var delta=Flat(c.a-u.Pos);
-        if(delta.sqrMagnitude<3.75f&&c.rider==null&&StartCable(u,c,false))return true;
+        if(delta.sqrMagnitude<3.75f&&StartCable(u,c,false))return true;
         var dir=delta.sqrMagnitude<.5f?Vector3.zero:delta.normalized;
-        if(c.rider!=null&&delta.sqrMagnitude<6)dir=Vector3.zero;
         if(dir!=Vector3.zero)u.yaw=Heading(dir);
         u.go.transform.rotation=Y(u.yaw);
         MoveMan(u,dir,Min(5.8f,delta.magnitude*3),false,dt);

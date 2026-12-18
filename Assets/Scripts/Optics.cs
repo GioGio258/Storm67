@@ -50,8 +50,11 @@ public partial class Frontline
         var s=lenses[a.Spell];
         float spread=SpreadOf(a,local?SmoothStep(0,1,zoom):.52f);
         float remaining=Max(0,a.bloom-s.settle*Max(0,Time.time-a.settleAt));
-        a.bloom=Min(s.cap,remaining+s.rise);
-        a.settleAt=Time.time+Min(.26f,delay[a.Spell]+.074f);
+        float rise=s.rise;
+        if(InfantryTuning67.Get(a.Spell,out var tune)&&tune.hipBloom>0)
+            rise*=Lerp(1,tune.bloom/tune.hipBloom,local?SmoothStep(0,1,zoom):.52f);
+        a.bloom=Min(s.cap,remaining+rise);
+        a.settleAt=Time.time+(InfantryTuning67.Get(a.Spell,out _)?0:Min(.26f,delay[a.Spell]+.074f));
         Vector2 v=Random.insideUnitCircle*spread;
         return (direction+q*V(v.x,v.y,0)).normalized;
     }

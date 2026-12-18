@@ -78,6 +78,13 @@ public partial class Frontline
             capacity[i]=1;cycleTime[i]=1;
             if(i>=FirearmCount)continue;
             var spec=stockItems[i]=values.slots[i];
+            if(InfantryTuning67.Get(i,out var tune)){
+                spec.clip=tune.clip;spec.power=tune.near;spec.delay=tune.interval;spec.refresh=tune.tactical;
+                var old=lenses[i];
+                lenses[i]=new LensSpec(tune.optic,1000*InfantryTuning67.Cone(tune.hip),1000*InfantryTuning67.Cone(tune.sight),
+                    1000*InfantryTuning67.Cone(tune.hipBloom),1000*InfantryTuning67.Cone(tune.cap),1000*InfantryTuning67.Cone(tune.decay),
+                    1000*(InfantryTuning67.Cone(tune.walk)-InfantryTuning67.Cone(tune.hip)),old.tone);
+            }
             capacity[i]=spec.clip;impact[i]=spec.power;delay[i]=spec.delay;cycleTime[i]=spec.refresh;
             shotSounds[i]="shot"+spec.voice;
         }
@@ -112,13 +119,17 @@ public partial class Frontline
     }
     void SelectKit(Unit a,int target){
         if(a.kit==target||target<0||target>5||target==5&&a.role!=2)return;
-        a.reloadWasEmpty=false;a.visualBoltSpan=0;
+        a.reloadWasEmpty=false;
         a.kit=target;a.fireAt=Max(a.fireAt,Time.time+.204f);a.recharge=0;a.chain=0;a.bloom=a.settleAt=0;
         if(a==player){
             examineEnd=0;zoom=0;HelpFraction=0;aiding=null;
             SetGloves();Sound("equip",.52f);
             if(Launcher(a.Spell))ReloadTube(a);
         }
+    }
+    static float ReloadPeriod(Unit a,int k){
+        float span=cycleTime[k];
+        return a.reloadWasEmpty&&InfantryTuning67.Get(k,out var tune)?span*tune.empty/tune.tactical:span;
     }
     void Recharge(Unit a){
         if(Launcher(a.Spell)){ReloadTube(a);return;}
@@ -129,7 +140,7 @@ public partial class Frontline
             return;
         }
         a.reloadWasEmpty=a.Remaining==0;
-        a.recharge=Time.time+cycleTime[a.Spell];a.chain=0;
+        a.recharge=Time.time+ReloadPeriod(a,a.Spell);a.chain=0;
         string cue=reloadClips[a.Spell]??"flux";
         if(a==player){Sound(cue,.43f);examineEnd=0;}
         else if((Focus-a.Pos).sqrMagnitude<15*15)At(cue,a.Pos,.22f);

@@ -137,17 +137,27 @@ public partial class Frontline
         if(!a.Live||a.glide||!FirearmReady(a)||a.recharge>0||Time.time<a.fireAt)return;
         if(a.Remaining<=0){Recharge(a);return;}
         int k=a.Spell;
+        if(k==VisualBolt&&ReloadMotion67.BoltWaiting(Time.time,a.boltReadyAt))return;
         bool local=a==player;
         float period=delay[k];
         a.chain++;
         a.fireAt=NextBeat(a.fireAt,period*(local?1:1.291f));
         a.invulnerable=0;a.jolt=1;
         a.Remaining--;shots++;
-        if(local&&k==VisualBolt){a.visualBoltAt=Time.time;a.visualBoltSpan=ReloadMotion67.ShotDuration(delay[k]);}
+        if(k==VisualBolt){
+            a.visualBoltAt=Time.time;a.visualBoltSpan=ReloadMotion67.ShotDuration(period);
+            a.boltReadyAt=Time.time+period;
+            a.fireAt=Max(a.fireAt,a.boltReadyAt);
+        }
         if(local&&vr)Haptic(.24f,.042f);
         var start=a.Eye;
         var q=Quaternion.LookRotation(direction);
         direction=Deviate(a,q,direction,local);
+        if(local&&!vr&&InfantryTuning67.Get(k,out var tune)){
+            var ads=SmoothStep(0,1,zoom);
+            pitch=Clamp(pitch-Lerp(tune.hipKick,tune.kick,ads)*.63f,-84,84);
+            yaw+=tune.drift*.63f;
+        }
         if(local){blow=k==6||k==11||k==3?1.76f:.826f;Sound(shotSounds[k],.72f);}
         else if((Focus-a.Pos).sqrMagnitude<94*94)At(shotSounds[k],start,.43f);
         var origin=start+q*V(.136f,-.162f,.76f);
@@ -158,43 +168,59 @@ public partial class Frontline
         }
         int c=local?lumen[k]:TintOf(a.team);
         float range=a.Submerged?16:Scope(k)?206:k==6||k==11?52:133;
-        TracePulse(a,start,direction,origin,range,k,impact[k],c,null);
+        if(k==InfantryTuning67.ScattergunSlot){
+            // Two game cone layers: the volley follows the aim cone, individual
+            // voxel rays share its centre and the existing damage entry point.
+            var scatter=Quaternion.LookRotation(direction);
+            float cone=InfantryTuning67.Cone(InfantryTuning67.ScattergunCone);
+            int count=InfantryTuning67.ScattergunPellets;
+            for(int i=0;i<count;i++){
+                var offset=Random.insideUnitCircle*cone;
+                Vector3 pellet=(direction+scatter*V(offset.x,offset.y,0)).normalized;
+                TracePulse(a,start,pellet,origin,range,k,impact[k]/count,c,null,i==0,true);
+            }
+        }else TracePulse(a,start,direction,origin,range,k,impact[k],c,null);
         if(a.Remaining==0)Recharge(a);
     }
-    void TracePulse(Unit a,Vector3 start,Vector3 direction,Vector3 origin,float range,int id,float power,int color,Rig rig){
+    void TracePulse(Unit a,Vector3 start,Vector3 direction,Vector3 origin,float range,int id,float power,int color,Rig rig,bool visuals=true,bool pellet=false){
         bool local=a==player;
         bool heavy=id==90||id==91;
-        float rad=id==3?.069f:heavy?.172f:.097f;
+        float rad=pellet?.025f:id==3?.069f:heavy?.172f:.097f;
         bool hit=Physics.SphereCast(start,rad,direction,out var info,range,Scenery|Versus(a.team)|EnemyKits(a.team),QueryTriggerInteraction.Ignore);
         Vector3 end=hit?info.point:start+direction*range;
         if(arena==0&&end.y<WaterY&&direction.y<-.01f&&start.y>WaterY){
             var water=start+direction*((WaterY-start.y)/direction.y);
-            if(Wet(water)){end=water;hit=false;Ripple(water,2.1f);Burst(water,C(0x8EEBFA),8,3.4f,.02f,.06f);}
+            if(Wet(water)){end=water;hit=false;if(visuals){Ripple(water,2.1f);Burst(water,C(0x8EEBFA),8,3.4f,.02f,.06f);}}
         }
-        ShakePlants(start,end,heavy?.24f:.095f,heavy);
-        if(Vector3.Dot(end-origin,direction)<=0)origin=start;
-        var trail=Vector3.Lerp(origin,end,heavy?.06f:local?.245f:Random.Range(.047f,.66f));
-        bool machine=rig!=null&&!heavy;
-        if(heavy)VisibleShell(origin,end);
-        else Beam(trail,end,machine?0xBD9873:color,machine?.013f:id==3?.026f:.017f,id==3?.092f:.051f);
-        if(rig!=null)GunSmoke(rig,origin,direction,heavy);
-        if(machine){
-            if(local||Distance(Focus,start)<23)SmallVehicleFlash(origin,rig.Air);
-        }else if(local||heavy||Distance(Focus,start)<28)FlashAt(origin,(heavy?3.2f:1.53f)*MuzzleDim,color);
+        if(visuals){
+            ShakePlants(start,end,heavy?.24f:.095f,heavy);
+            if(Vector3.Dot(end-origin,direction)<=0)origin=start;
+            var trail=Vector3.Lerp(origin,end,heavy?.06f:local?.245f:Random.Range(.047f,.66f));
+            bool machine=rig!=null&&!heavy;
+            if(heavy)VisibleShell(origin,end);
+            else Beam(trail,end,machine?0xBD9873:color,machine?.013f:id==3?.026f:.017f,id==3?.092f:.051f);
+            if(rig!=null)GunSmoke(rig,origin,direction,heavy);
+            if(machine){
+                if(local||Distance(Focus,start)<23)SmallVehicleFlash(origin,rig.Air);
+            }else if(local||heavy||Distance(Focus,start)<28)FlashAt(origin,(heavy?3.2f:1.53f)*MuzzleDim,color);
+        }
         if(!hit)return;
         var cause=ShotOrigin(a,rig,id);
         bool direct=KitHit(info.collider,a,power);
         if(people.TryGetValue(info.collider,out var b)){
             direct=true;
-            bool head=local&&!heavy&&power>=b.hp&&DirectHeadContact(b,info.point,direction,rad);
-            Hurt(b,a,power,start,false,cause,headContact:head);
+            bool tuned=InfantryTuning67.Get(id,out var tune)&&rig==null;
+            bool head=!heavy&&(local||tuned)&&DirectHeadContact(b,info.point,direction,rad);
+            if(tuned)power*=InfantryTuning67.Damage(id,info.distance)/tune.near*(head?tune.head:1);
+            Hurt(b,a,power,start,false,cause,headContact:local&&head);
         }else if(motors.TryGetValue(info.collider,out var v)){
             direct=true;
             float amount=heavy?power*1.94f:id==92?power*.55f:rig!=null?power*.33f:RegularVsRig(v,power);
             if(amount>0)Dent(v,a,amount,end,heavy,cause);
             else if(local){contact="装甲抵挡";contactUntil=Time.time+.68f;}
-            if(!heavy&&(local||Distance(Focus,end)<27))At("hitMetal",end,local?.38f:.19f);
+            if(visuals&&!heavy&&(local||Distance(Focus,end)<27))At("hitMetal",end,local?.38f:.19f);
         }
+        if(!visuals)return;
         if(heavy){
             float r=rig!=null?7.2f:2.482f;
             bool cut=local||!direct&&Time.time>=nextBotHeavy;

@@ -138,6 +138,7 @@ public partial class Frontline
         GardenImpact(point,radius,ref hit);
         Scar(point,radius,force,ref hit);Scour(point,radius,force,ref hit);
         RailImpact(point,radius,force,ref hit);
+        BreakShelters(point,radius,force,ref hit);
         foreach(var h in blocks)h.Damage(this,point,radius,force,ref hit);
         foreach(var h in barriers)h.Damage(this,point,radius,force,ref hit);
         int n=Physics.OverlapSphereNonAlloc(point,radius,affected,1<<Detail);

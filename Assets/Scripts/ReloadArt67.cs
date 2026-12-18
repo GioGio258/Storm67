@@ -140,7 +140,7 @@ public partial class Frontline
         Vector3 offset=V(.021f,-.051f,-.026f)*show+V(-.014f,.024f,.019f)*settle;
         return new ReloadPose(offset,a.tilt*show+V(12,-4,-9)*settle,feed,turn,left,hidden);
     }
-    static float ReloadFraction(Unit a,int k)=>Clamp01(1-(a.recharge-Time.time)/Max(.001f,cycleTime[k]));
+    static float ReloadFraction(Unit a,int k)=>Clamp01(1-(a.recharge-Time.time)/Max(.001f,ReloadPeriod(a,k)));
     static void PoseFeed(Transform feed,int k,ReloadPose pose){
         if(!feed)return;
         feed.localPosition=reloadArt[k].pivot+pose.feed;
@@ -170,7 +170,7 @@ public partial class Frontline
         }
     }
     static readonly Vector3 bladeRing=V(0,-.053f,-.01f);
-    Quaternion HookSpin(float t)=>Quaternion.AngleAxis(720*Cue(t,.52f,2.03f),Vector3.right)*
+    Quaternion HookSpin(float t)=>Quaternion.AngleAxis(360*ReloadMotion67.InspectTurns*Cue(t,.52f,2.03f),Vector3.right)*
         Quaternion.Euler(0,0,14*Sin(PI*Cue(t,.46f,2.26f)));
     static float HookBlend(float t)=>Cue(t,.23f,.58f)*(1-Cue(t,2.07f,2.42f));
     void Flourish(float t,ref Vector3 position,ref Quaternion rotation){
@@ -225,20 +225,25 @@ public partial class Frontline
         player.primary=VisualBolt;player.kit=0;player.fireAt=0;
         player.rounds[0]=2;player.reserve[0]=capacity[VisualBolt];SetGloves();
         CastPulse(player,LookDirection);
+        float ready=player.boltReadyAt;
+        CastPulse(player,LookDirection);
+        Check(player.rounds[0]==1,"second shot blocked during bolt action");
+        SelectKit(player,1);SelectKit(player,0);player.fireAt=0;CastPulse(player,LookDirection);
+        Check(player.rounds[0]==1&&player.boltReadyAt==ready,"weapon switching does not bypass the bolt action");
         yield return new WaitForSeconds(delay[VisualBolt]*.36f);
         Check(boltView&&boltView.localPosition.z<boltHome.z-.012f&&player.rounds[0]==1,
             "sniper bolt moves after firing without changing the shot schedule");
         yield return new WaitForSeconds(delay[VisualBolt]+.09f);
         Check((boltView.localPosition-boltHome).sqrMagnitude<.00001f,"shot action returns to rest");
         player.rounds[0]=0;Recharge(player);
-        yield return new WaitForSeconds(cycleTime[VisualBolt]*.55f);
+        yield return new WaitForSeconds(ReloadPeriod(player,VisualBolt)*.55f);
         var replacement=newFeed;int ammo=player.rounds[0],stock=player.reserve[0];
         SelectKit(player,1);
         Check(player.recharge==0&&player.rounds[0]==ammo&&player.reserve[0]==stock&&replacement&&!replacement.gameObject.activeSelf,
             "switching equipment removes the loose replacement without issuing ammo");
         SelectKit(player,0);
         Recharge(player);
-        yield return new WaitForSeconds(cycleTime[VisualBolt]*.915f);
+        yield return new WaitForSeconds(ReloadPeriod(player,VisualBolt)*.915f);
         Check(boltView.localPosition.z<boltHome.z-.017f&&player.rounds[0]==0,
             "empty sniper reload visibly cycles after seating and before ammo is issued");
         yield return new WaitForSeconds(Max(.045f,player.recharge-Time.time+.085f));

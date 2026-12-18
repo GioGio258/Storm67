@@ -20,12 +20,12 @@ public partial class Frontline
         if(u.swimming||u.glide||range>sites[zone].radius+4||u.detour>Time.time){
             r.destination=null;return;
         }
-        if(r.destination!=null&&(r.destination.site!=zone||Time.time>r.until))r.destination=null;
+        if(r.destination!=null&&(!r.destination.Standing||r.destination.site!=zone||Time.time>r.until))r.destination=null;
         if(r.destination==null&&Time.time>=r.next&&(u.recharge>0||u.hp<46)&&Time.time<u.lastHurt+3.6f){
             r.next=Time.time+.72f;
             float best=67;
             foreach(var wall in shelters){
-                if(wall.site!=zone)continue;
+                if(!wall.Standing||wall.site!=zone)continue;
                 for(int s=-1;s<=1;s+=2){
                     Vector3 p=wall.point+wall.axis*s*1.26f+wall.along*((u.id%3-1)*.612f);
                     float cost=(u.Pos-p).sqrMagnitude;
@@ -58,12 +58,13 @@ public partial class Frontline
     void CoverPrompt(){
         if(Seat!=null||player.glide||player.swimming||!active)return;
         foreach(var wall in shelters){
+            if(!wall.Standing)continue;
             var v=Focus-wall.point;
             if(Abs(v.y)>1.75f||Abs(Vector3.Dot(wall.along,v))>wall.width*.53f||Abs(Vector3.Dot(wall.axis,v))>2.161f)continue;
             float x=35,y=H-264;
             Box(x,y,198,28,ink,.762f);
             Box(x+11,y+7,4,14,teal);Box(x+19,y+7,4,14,teal);
-            Bold("固定掩体   /   "+(wall.tall?"高墙":player.duck||player.prone?"低墙":"低墙   Ctrl 蹲伏"),x+34,y+13,14,paper);
+            Bold("可破坏掩体   /   "+(wall.tall?"高墙":player.duck||player.prone?"低墙":"低墙   Ctrl 蹲伏"),x+34,y+13,14,paper);
             return;
         }
     }

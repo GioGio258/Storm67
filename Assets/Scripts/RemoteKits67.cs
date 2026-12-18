@@ -123,8 +123,7 @@ public partial class Frontline
         int kind=slot4[u.role];
         var existing=FindOwnDevice(u,kind);
         if(u.role!=0&&existing!=null){
-            if(Distance(u.Pos,KitPoint(existing))<=GetKitRange(kind))EnterKitView(existing);
-            else Advice("设备离你太远");
+            EnterKitView(existing);
             return;
         }
         if(u.fourStock<=0){Advice(existing==null?"本次部署的配备已用完":"信标已经放置");return;}
@@ -141,7 +140,6 @@ public partial class Frontline
         if(kind==Relay)Notify("信标已启用    /    仅本小队可部署",2.3f);
         else EnterKitView(g);
     }
-    static float GetKitRange(int kind)=>kind==Rover?62:92;
     bool kitZoom;
     void EnterKitView(FieldItem g){
         if(g==null||g.gone||!g.go)return;
@@ -159,7 +157,7 @@ public partial class Frontline
     void PlayKit(Unit u,float dt){
         if(!InKitView)return;
         var g=kitView;
-        if(!KitUser(u)||Key(KeyCode.E)||exam&&testKitExit||Distance(u.Pos,KitPoint(g))>GetKitRange(g.kind)+1.5f){
+        if(!KitUser(u)||Key(KeyCode.E)||exam&&testKitExit){
             testKitExit=false;LeaveKitView(true);return;
         }
         if(!InputReady||Time.time<inputBrake)return;
@@ -182,18 +180,41 @@ public partial class Frontline
         var p=KitPoint(g);
         var next=p+Y(g.heading)*Vector3.ClampMagnitude(XZ(move.x,move.y),1)*(dt*(g.kind==Rover?5.65f:8.68f));
         if(g.kind==Rover){
-            if(!KitFloor(g.by,next,out next,.91f,1.31f)||Abs(next.y-p.y)>.32f)return;
-        }else{
-            float ground=Height(next);
-            next.y=Clamp(next.y+rise*dt*6.1f,Max(WaterY,ground)+.75f,Max(WaterY,ground)+19);
-            if(!InTheatre(next,true))return;
+            if(TryToyStep(g,p,next,out var floor))g.go.transform.position=floor;
+            g.go.transform.rotation=Y(g.heading);
+            return;
         }
-        var delta=next-p;var lift=Up(g.kind==Rover?.22f:0);
+        float ground=Height(next);
+        next.y=Clamp(next.y+rise*dt*6.1f,Max(WaterY,ground)+.75f,Max(WaterY,ground)+19);
+        if(!InTheatre(next,true))return;
+        var delta=next-p;
         var d=delta.magnitude;
-        if(d>.001f&&Distance(g.by.Pos,next)<=GetKitRange(g.kind)&&
-            !Physics.SphereCast(p+lift,g.kind==Rover?.222f:.263f,delta/d,out _,d,Scenery,QueryTriggerInteraction.Ignore))
+        if(d>.001f&&
+            !Physics.SphereCast(p,.263f,delta/d,out _,d,Scenery,QueryTriggerInteraction.Ignore))
             g.go.transform.position=next;
         g.go.transform.rotation=Y(g.heading);
+    }
+    bool ToySweep(Vector3 from,Vector3 to){
+        var d=to-from;float length=d.magnitude;
+        return length<.001f||!Physics.BoxCast(from+Up(.237f),V(.289f,.179f,.289f),d/length,
+            out _,Quaternion.identity,length,Scenery,QueryTriggerInteraction.Ignore);
+    }
+    bool TryToyStep(FieldItem g,Vector3 p,Vector3 next,out Vector3 floor){
+        floor=p;var move=Flat(next-p);
+        if(move.sqrMagnitude<.000001f)return false;
+        if(!KitFloor(g.by,next,out var hit,.48f,.7f))return false;
+        var facing=move.normalized;
+        if(Abs(hit.y-p.y)<.07f&&!ToySweep(p,hit)){
+            // The front of the short rover must clear the riser before its centre reaches it.
+            if(!KitFloor(g.by,next+facing*.31f,out var nose,.48f,.7f)||nose.y<=hit.y+.07f)return false;
+            hit.y=nose.y;
+        }
+        if(hit.y>p.y+.34f||hit.y<p.y-.44f)return false;
+        float y=Max(p.y,hit.y);
+        var up=V(p.x,y,p.z);var across=V(hit.x,y,hit.z);
+        if(!ToySweep(p,up)||!ToySweep(up,across)||!ToySweep(across,hit)||
+           Physics.CheckBox(hit+Up(.237f),V(.289f,.179f,.289f),Quaternion.identity,Scenery,QueryTriggerInteraction.Ignore))return false;
+        floor=hit;return true;
     }
     void LayGameMine(FieldItem rover){
         if(rover.stock<=0){Advice("无人车的 3 颗地雷已用完");return;}
@@ -269,7 +290,7 @@ public partial class Frontline
         Header();
         var g=kitView;int w=422;
         Box(px-w/2,112,w,32,ink,.85f);
-        Bold(ItemLabel(g.kind)+"    /    信号 "+RoundToInt(100*Clamp01(1-Distance(Focus,KitPoint(g))/GetKitRange(g.kind)))+"%",
+        Bold(ItemLabel(g.kind)+"    /    遥控中",
             px,129,16,teal,1);
         if(kitZoom){Ring(px,py,85,1.4f,teal,.62f);Ring(px,py,107,1,ink,.65f);}
         Ring(px,py,14,1.7f,teal,.91f);Cross(px,py,4,teal);

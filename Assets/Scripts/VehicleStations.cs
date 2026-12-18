@@ -301,6 +301,7 @@ public partial class Frontline
     }
     static Vector3 PodOrigin(Rig r,int port)=>r.go.transform.TransformPoint(
         V(((port&1)==0?-1:1)*(1.84f+(port>>1)*.55f),.875f,1.39f));
+    const float GuidedPower=205,TeleLifetime=6.35f*1.5f,PodDamageScale=.85f;
     void LaunchRound(Unit who,Rig r,Vector3 p,Vector3 dir,int kind,Rig target){
         bool local=who==player;
         var prop=NewRoundLook(kind,p,dir,out var ribbon,out var body);
@@ -308,13 +309,13 @@ public partial class Frontline
             r=3.31f,amount=62,force=4.18f,end=Time.time+4.4f,vehicleTarget=target};
         switch(kind){
             case CursorType:
-                cursorFired++;o.amount=183;o.r=4.77f;o.force=5.96f;o.v=dir*72;o.end=Time.time+6.83f;
+                cursorFired++;o.amount=GuidedPower;o.r=4.77f;o.force=5.96f;o.v=dir*72;o.end=Time.time+6.83f;
                 o.cursor=r.bay.cursor=new CursorLink{host=r,active=true,end=o.end,point=CursorSpot(r,p,dir)};
                 break;
             case TrackedType:
-                trackedFired++;o.amount=183;o.r=4.77f;o.force=5.96f;o.v=dir*72;o.end=Time.time+6.83f;break;
+                trackedFired++;o.amount=GuidedPower;o.r=4.77f;o.force=5.96f;o.v=dir*72;o.end=Time.time+6.83f;break;
             case TeleType:
-                screenFired++;o.amount=162;o.r=4.66f;o.force=5.7f;o.v=dir*54;o.end=Time.time+6.35f;
+                screenFired++;o.amount=GuidedPower;o.r=4.66f;o.force=5.7f;o.v=dir*54;o.end=Time.time+TeleLifetime;
                 remote=new LinkCamera{host=r,heading=Heading(dir),look=-Asin(Clamp(dir.y,-1,1))*Rad2Deg,end=o.end,pos=p};
                 o.link=remote;noticeEnd=0;break;
             case LobType:
@@ -322,7 +323,7 @@ public partial class Frontline
             case DeckType:
                 mortarFired++;o.amount=107;o.force=5.8f;o.r=9.1f;o.v=dir*39+Up(11.6f);o.end=Time.time+6;break;
             default:
-                podFired++;o.v=dir*PodSpeed;o.amount=59;o.r=8.6f;break;
+                podFired++;o.v=dir*PodSpeed;o.amount=59*PodDamageScale;o.r=8.6f;break;
         }
         o.amount*=kind==PodType?r.mainScale:kind==TrackedType||kind==CursorType?r.altScale:r.auxScale;
         if(!local){o.amount*=.58f;botShots++;}
@@ -375,6 +376,14 @@ public partial class Frontline
         bool local=o.from==player;
         bool excavate=local||Time.time>=nextBotHeavy;
         if(excavate&&!local)nextBotHeavy=Time.time+.68f;
-        Wave(o.from,o.pos,o.r,o.amount,o.force,excavate,o.color,cause:o.cause);
+        var direct=c?vOrNull(c):null;
+        bool guided=o.kind==TeleType||o.kind==TrackedType||o.kind==CursorType;
+        if(direct!=null&&direct.Air&&guided&&!direct.Parked&&!direct.blocked&&direct.team!=o.from.team){
+            // Arcade balance: these are normalized health floors on a direct hit,
+            // not a change to steering, splash or contact detection.
+            float power=TraversalRules67.FlightDamage(o.kind==CursorType,direct.Wing,o.amount,direct.max);
+            Dent(direct,o.from,power,o.pos,true,o.cause,true);
+            Wave(o.from,o.pos,o.r,o.amount,o.force,excavate,o.color,vehicle:direct,cause:o.cause);
+        }else Wave(o.from,o.pos,o.r,o.amount,o.force,excavate,o.color,cause:o.cause);
     }
 }

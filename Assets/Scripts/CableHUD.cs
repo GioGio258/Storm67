@@ -37,7 +37,7 @@ public partial class Frontline
     void CableChart(float x,float y,float zoom,Vector3 center,float w,float h,bool mini){
         foreach(var c in cables){
             bool pinned=c==waypoint;
-            int color=pinned?gold:c.rider!=null?muted:transit;
+            int color=pinned?gold:c.Occupied?muted:transit;
             var a=ChartPoint(c.a,x,y,zoom,center);var b=ChartPoint(c.b,x,y,zoom,center);
             if(c.crossing&&(mini||pinned||c.slot<0)){
                 var from=a;var to=b;
@@ -76,7 +76,7 @@ public partial class Frontline
             float d=(p-Focus).magnitude;
             if(!pinned&&(d>(c.crossing?13:32)||Abs(Focus.y-p.y)>7||!FreeLine(player.Eye,p+Up(1.05f))))continue;
             if(pinned&&d<2.66f){waypoint=null;pinned=false;}
-            int hue=c.rider!=null?muted:pinned?gold:transit;
+            int hue=c.Occupied?muted:pinned?gold:transit;
             if(!ScreenOf(p+Up(2.26f),out var pt)||pt.y<105||pt.y>H-184){
                 if(!pinned)continue;
                 int turn=DeltaAngle(yaw,Heading(p-Focus))<0?-1:1;
@@ -87,7 +87,7 @@ public partial class Frontline
             if(d<2.64f)continue;
             if(d>18&&!pinned){CableIcon(pt,hue,8.35f);continue;}
             string tag=c.crossing?"滑索":upper?"下降":"上升";
-            if(c.rider!=null)tag="使用中";else if(pinned)tag=c.label;
+            if(c.Occupied)tag="搭乘 "+c.riders.Count;else if(pinned)tag=c.label;
             float width=pinned?152:104;
             Box(pt.x-width*.5f,pt.y-13,width,26,ink,.902f);
             CableIcon(new Vector2(pt.x-width*.5f+13,pt.y),hue,7.83f);

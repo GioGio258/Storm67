@@ -37,7 +37,7 @@ public partial class Frontline
             Check(active&&walkIndex==1&&nearbyCable==cables[1],"pick north entrance on map");
             bool ok=StartCable(player,cables[1],false);yield return new WaitForSeconds(.52f);
             Check(ok&&player.cable!=null,"walk uses actual cable controller");
-            WalkJump(0);Check(cables[1].rider==null,"relocation releases occupied route");
+            WalkJump(0);Check(!cables[1].Occupied,"relocation releases occupied route");
             foreach(var c in cables){
                 WalkJump(c.index);yield return new WaitForSeconds(.36f);
                 Check(active&&nearbyCable==c&&!nearbyTop&&TraceGround(player.Pos,out _,.15f,.23f),"walk route "+c.index+" "+player.Pos+" near="+nearbyCable?.index);

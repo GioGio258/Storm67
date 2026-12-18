@@ -8,6 +8,7 @@ public partial class Frontline
 {
     sealed class CableRun {
         public Cable line;
+        public Transform trolley;
         public float cursor,sign,delay,block,noise,entry;
         public bool joining;
         // The same suspended grip works in either direction, without swivelling the rider on reversal.
@@ -37,15 +38,16 @@ public partial class Frontline
     }
     bool StartCable(Unit u,Cable c,bool top){
         if(!u.Live||u.cable!=null||u.ride!=null||u.swimming||u.glide||c==null||Time.time<u.cableAfter)return false;
-        if(c.rider!=null){if(u==player)Notify("缆绳使用中",.83f);return false;}
         if((u.Pos-c.Landing(top)).sqrMagnitude>7.11f)return false;
         if(u.cc.height<1.84f){
             if(Physics.CheckCapsule(u.Pos+Up(.39f),u.Pos+Up(1.528f),.307f,Scenery|AllRigs))return false;
             u.cc.height=1.872f;u.cc.center=Up(.953f);
         }
-        c.rider=u;
+        foreach(var other in c.riders)Physics.IgnoreCollision(u.cc,other.cc,true);
+        c.riders.Add(u);
         var ride=u.cable=new CableRun{line=c,cursor=top?1:0,sign=top?-1:1,facing=top&&c.crossing?-c.look:c.look,joining=true,delay=Time.time+.157f,entry=Time.time};
-        c.trolley.position=c.GripAt(ride.cursor);
+        ride.trolley=Instantiate(c.trolley,c.trolley.parent);
+        ride.trolley.position=c.GripAt(ride.cursor);ride.trolley.gameObject.SetActive(true);
         u.prone=u.duck=u.sprinting=false;
         u.v=u.dash=default;u.slideUntil=0;u.speed=u.low=u.vy=0;u.recharge=0;
         u.go.transform.rotation=Quaternion.LookRotation(ride.facing);
@@ -60,15 +62,23 @@ public partial class Frontline
         }
         return true;
     }
+    void DetachCable(Unit u){
+        var ride=u.cable;
+        u.cable=null;ride.line.riders.Remove(u);
+        foreach(var other in ride.line.riders)if(u.cc&&other.cc)Physics.IgnoreCollision(u.cc,other.cc,false);
+        if(ride.trolley){
+            ride.trolley.gameObject.SetActive(false);
+            ride.trolley.SetParent(null,true);Destroy(ride.trolley.gameObject);
+        }
+    }
     void StopCable(Unit u,bool jump=false,bool finished=false){
         if(u==null||u.cable==null)return;
-        var ride=u.cable;
-        u.cable=null;ride.line.rider=null;u.cableAfter=Time.time+.326f;u.stuck=0;u.detour=0;
+        var ride=u.cable;DetachCable(u);
+        u.cableAfter=Time.time+.326f;u.stuck=0;u.detour=0;
         u.previous=u.Pos;u.progressAt=Time.time+.75f;
         u.v=jump?(u==player?Flat(LookDirection).normalized:ride.facing)*4.7f:default;
         u.vy=jump?3.77f:0;
         u.grounded=Time.time-.361f;u.fireAt=Max(u.fireAt,Time.time+.211f);
-        ride.line.accessAfter=Time.time+.38f;
         if(u!=player){u.lastCable=ride.line;u.reboardAt=Time.time+5.5f;}
         if(finished){
             cableJourneys++;
@@ -104,7 +114,7 @@ public partial class Frontline
             if(u==player)Notify("缆绳出口被挡，请稍后再试",1.58f);
             StopCable(u);return;
         }
-        line.trolley.position=line.GripAt(ride.cursor);
+        ride.trolley.position=line.GripAt(ride.cursor);
         u.go.transform.rotation=Quaternion.LookRotation(ride.facing);
         if(u==player){u.yaw=yaw;u.pitch=pitch;aiming=false;u.rig.gameObject.SetActive(third);}
         else u.yaw=Heading(ride.facing);
@@ -123,7 +133,7 @@ public partial class Frontline
         bool armed=gliding&&u.kit<2;
         var weapon=armed?Presented(u):null;
         u.mainGear.gameObject.SetActive(armed&&u.kit==0);u.backupGear.gameObject.SetActive(armed&&u.kit==1);
-        var h=run.line.trolley.position;
+        var h=run.trolley.position;
         if(gliding)h-=Up(.38f);
         u.rig.localRotation=Quaternion.Euler(gliding?-11:-6,0,Sin(run.cursor*PI*8)*2.8f);
         u.rig.localPosition=V(0,0,-.061f);u.head.localRotation=Quaternion.Euler(u.pitch*.4f,0,0);
@@ -149,7 +159,7 @@ public partial class Frontline
         var ride=player.cable;
         var right=Vector3.Cross(Vector3.up,ride.facing);
         bool cross=ride.line.crossing;
-        var contact=ride.line.trolley.position-(cross?Up(.375f):ride.facing*.05f);
+        var contact=ride.trolley.position-(cross?Up(.375f):ride.facing*.05f);
         var rot=Quaternion.LookRotation(ride.facing);
         float fade=Clamp01(Min(ride.cursor,1-ride.cursor)*16);
         bool near=Vector3.Dot(contact-cam.transform.position,cam.transform.forward)>.095f||
@@ -171,7 +181,7 @@ public partial class Frontline
         var p=u.Pos;
         if(!UpperLane(p))return false;
         int n=(Quaternion.Inverse(laneHeading)*(p-arcade)).z<0?0:1;
-        var c=cables[n];if(c.rider!=null)return false;
+        var c=cables[n];
         var v=Flat(c.b-p);
         if(v.sqrMagnitude>17*17)return false;
         if(v.sqrMagnitude<2.32f&&StartCable(u,c,true))return true;

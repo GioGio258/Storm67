@@ -26,7 +26,9 @@ internal static class ReloadMotion67
         return new Change(Cue(t,.14f,outAt),Cue(t,outAt,off),Cue(t,start,seat),
             Cue(t,.055f,.21f)*(1-Cue(t,seat,rest)),t<off||t>=seat,fresh);
     }
-    internal static float ShotDuration(float interval)=>Math.Max(.015f,Math.Min(.42f,interval*.94f));
+    internal const int InspectTurns=4;
+    internal static bool BoltWaiting(float now,float ready)=>now<ready;
+    internal static float ShotDuration(float interval)=>Math.Max(.015f,interval*.95f);
     internal static float BoltPhase(float elapsed,float duration,float reload,float seat,bool empty){
         if(empty&&reload>=seat+.012f&&reload<.989f)return (reload-seat-.012f)/(.989f-seat-.012f);
         return elapsed>0&&elapsed<duration?elapsed/duration:0;

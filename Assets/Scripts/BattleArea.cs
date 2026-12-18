@@ -9,7 +9,7 @@ public partial class Frontline
     // Navigation retains the complete map. A separate team mask determines
     // where infantry and armour may deploy and remain during a breakthrough.
     const float SeaMaxX=888,SeaMaxZ=819;
-    const float BaseRadius=42,RearRadius=25;
+    const float BaseRadius=56,RearRadius=25;
     sealed class FrontPlan {
         public readonly Vector3[] bases=new Vector3[2],approach=new Vector3[4],flags=new Vector3[2];
         public readonly byte[] mask=new byte[Area];
@@ -17,6 +17,7 @@ public partial class Frontline
         public float[] headings;
         public Texture2D chart;
         public int first;
+        public (float x,float z)[] innerBay;
     }
     FrontPlan[] fronts;
     FrontPlan liveFront;
@@ -60,9 +61,16 @@ public partial class Frontline
     }
     static bool Corridor(Vector3 p,Vector3 a,Vector3 b,float radius)=>
         Flat(ClosestFlat(p,a,b)-p).sqrMagnitude<=radius*radius;
+    static (float x,float z)[] FrontHull(FrontPlan f){
+        var points=new List<(float x,float z)>(8);
+        void Add(Vector3[] group){foreach(var p in group)points.Add((p.x,p.z));}
+        Add(f.bases);Add(f.flags);Add(f.approach);
+        return TraversalRules67.FrontHull(points);
+    }
+    static bool InFrontHull((float x,float z)[] hull,Vector3 p)=>TraversalRules67.InFrontHull(hull,(p.x,p.z));
     byte ZoneFor(FrontPlan f,Vector3 p){
         float da=Flat(p-f.flags[0]).sqrMagnitude,db=Flat(p-f.flags[1]).sqrMagnitude;
-        bool shared=Min(da,db)<41*41||Corridor(p,f.flags[0],f.flags[1],32);
+        bool shared=Min(da,db)<54*54||Corridor(p,f.flags[0],f.flags[1],46)||InFrontHull(f.innerBay,p);
         for(int i=0;i<2&&!shared;i++){
             if((i==0?da:db)<92*92&&InFootprint(sites[f.first+i],p))shared=true;
         }
@@ -74,7 +82,7 @@ public partial class Frontline
             bool ok=shared||d<=BaseRadius*BaseRadius;
             for(int i=0;i<2&&!ok;i++){
                 var entry=f.approach[t*2+i];
-                ok=Corridor(p,f.bases[t],entry,28)||Corridor(p,entry,f.flags[i],32);
+                ok=Corridor(p,f.bases[t],entry,42)||Corridor(p,entry,f.flags[i],46);
             }
             if(ok)zone|=(byte)(1<<t);
         }
@@ -95,6 +103,7 @@ public partial class Frontline
                 f.flags[t]=SiteAt(f.first+t);
                 yield return null;
             }
+            if(arena==0&&layout.points[f.first+1].id=="3B")f.innerBay=FrontHull(f);
             float deadline=Time.realtimeSinceStartup+.0025f;
             for(int i=0;i<Area;i++){
                 f.mask[i]=ZoneFor(f,XZ(((i%NX)-NX/2)*2,((i/NX)-NZ/2)*2));

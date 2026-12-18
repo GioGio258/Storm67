@@ -69,11 +69,25 @@ public partial class Frontline
             var before=KitPoint(rover);
             for(int i=0;i<18;i++)StepToy(rover,new Vector2(0,1),0,1/32f);
             Check(Distance(before,KitPoint(rover))>.35f,"playable vehicle moves with game collision");
+            // Use fixture risers but drive the actual slot-4 Unity prop.
+            var stairRoot=Node("S67 rover step fixture",KitPoint(rover)+Up(.049f));
+            stairRoot.transform.rotation=Y(rover.heading);
+            for(int i=0;i<3;i++){
+                float h=(i+1)*.218f;
+                Solid(stairRoot,V(0,h*.5f,.7f+i*.39f),V(1.12f,h,i==2?.8f:.39f));
+            }
+            Physics.SyncTransforms();
+            float startY=KitPoint(rover).y;
+            for(int i=0;i<17;i++)StepToy(rover,new Vector2(0,1),0,1/32f);
+            Check(KitPoint(rover).y>startY+.57f,"rover climbs three risers using game collision");
+            Destroy(stairRoot);rover.go.transform.position=before;
             LayGameMine(rover);
             Check(rover.stock==2&&FindOwnDevice(a,KitMine)!=null,"right action spends one mine");
             testKitExit=true;yield return null;yield return null;
             Check(kitView==null&&!InKitView&&rover.go&&cuff==a.Spell,"E exit restores the player view and leaves the rover in the scene");
+            var parked=KitPoint(rover);rover.go.transform.position+=XZ(145,0);
             a.fourAt=0;FourthKit(a,LookDirection);
+            Check(kitView==rover,"no player-distance lock for parked rover");rover.go.transform.position=parked;
             Check(kitView==rover&&rover.stock==2,"retaking control retains stock");
             KitHit(rover.hit,foe,51);Check(rover.gone&&kitView==null&&!InKitView&&cuff==a.Spell,
                 "destroyed rover automatically restores the player view and hands");
@@ -108,6 +122,10 @@ public partial class Frontline
             if(!Command("-skipshots"))yield return Snap("ScoutToyView");
             testKitExit=true;yield return null;yield return null;
             Check(kitView==null&&!InKitView&&drone.go&&cuff==a.Spell,"E exits observation view without despawning the toy");
+            var spot=KitPoint(drone);drone.go.transform.position+=XZ(160,0);
+            a.fourAt=0;FourthKit(a,LookDirection);
+            Check(kitView==drone,"no player-distance lock for hovering drone");drone.go.transform.position=spot;
+            LeaveKitView();
             SelectKit(a,0);yield return new WaitForSeconds(.34f);
             int fired=shots;
             testFire=true;yield return new WaitForSeconds(.18f);testFire=false;

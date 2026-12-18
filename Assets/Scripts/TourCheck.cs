@@ -6,6 +6,8 @@ using static Clay;
 
 public partial class Frontline
 {
+    bool SurveyShowsDamage(int k)=>RemoveWakePost(k)?!shelters.Exists(s=>s.site==k&&s.Standing):
+        SurveyPost.damaged&&!SurveyPost.ruin&&SurveyPost.floors>0&&SurveyPost.pieces.Count>0;
     bool DisplayOnScreen(){
         // Independently project mesh vertices through Unity, including the near side of thick models.
         float panelDistance=stagePanel.transform.localPosition.z-.02f;
@@ -25,7 +27,7 @@ public partial class Frontline
                 Check(page==Page.Survey&&!tourDirty&&tourTab==2&&ExhibitIndex==2,"reset restores same part of tour");
                 Check(blocks.TrueForAll(h=>!h.ruin)&&bridges.TrueForAll(h=>!h.ruin),"reset repairs the whole exhibit");
                 TriggerExhibit();
-                Check((SurveyPost.damaged&&!SurveyPost.ruin&&SurveyPost.floors>0&&SurveyPost.pieces.Count>0),"repeated damage after reset");
+                Check(SurveyShowsDamage(ExhibitIndex),"repeated damage after reset");
                 loadStep=2;roundChecks=checks;roundErrors=errors;
                 RefreshSurvey(true);yield break;
             }
@@ -38,7 +40,7 @@ public partial class Frontline
             }
             Check(page==Page.Lobby&&ready&&quickRestart&&collapseCount==0,"deployment gets a clean map");
             if(quickRestart){quickRestart=false;EnterRound();}
-            Check(page==Page.Deploy&&watchposts[2].floors>0&&actors.Count==teamSize*2,"real match is unaffected");
+            Check(page==Page.Deploy&&(watchposts[2].floors>0||RemoveWakePost(2))&&actors.Count==teamSize*2,"real match is unaffected");
             Deploy();
             yield return new WaitForSeconds(.3f);
             Check(active&&!autoView&&Time.timeScale>0&&actors.Count>1,"normal gameplay after tour");
@@ -79,7 +81,7 @@ public partial class Frontline
             yield return Snap(tag+"Spot"+k);
             yield return Tap(W-323,H-85);
             yield return new WaitForSeconds(1.87f);
-            Check((SurveyPost.damaged&&!SurveyPost.ruin&&SurveyPost.floors>0&&SurveyPost.pieces.Count>0)&&shelters.FindAll(s=>s.site==k&&s.body.enabled).Count==3,"retained all walls "+k);
+            Check(SurveyShowsDamage(k),"damage displayed at "+k);
             yield return Snap(tag+"Lost"+k);
             yield return Tap(W-110,H-151);
         }
@@ -115,7 +117,7 @@ public partial class Frontline
             yield return Snap(tag+"Spin"+tab);
         }
         yield return Tap(px-93,52);
-        Check(!exhibit&&!stagePanel.activeSelf&&tourTab==2&&ExhibitIndex==2&&(SurveyPost.damaged&&!SurveyPost.ruin&&SurveyPost.floors>0&&SurveyPost.pieces.Count>0),"return to damaged C");
+        Check(!exhibit&&!stagePanel.activeSelf&&tourTab==2&&ExhibitIndex==2&&SurveyShowsDamage(2),"return to damaged C");
         loadStep=1;roundChecks=checks;roundErrors=errors;
         RefreshSurvey(false);
     }
