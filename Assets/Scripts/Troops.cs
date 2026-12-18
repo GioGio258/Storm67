@@ -28,9 +28,9 @@ public partial class Frontline
         public bool down,swimming,glide,duck,prone,sprinting,bracing;
         public string call;
         public GameObject go,wing;
-        public bool legGround;
-        public float legAir,legFloor,legCycle,legAmount,legProbe,legLand;
-        public Vector3 legDir,legNormal;
+        public LegBlend67 legBlend;
+        public float legFloor,legFloorAim,legCycle,legProbe;
+        public Vector3 legDir,legNormal,legNormalAim,legSlideDir;
         public Transform footL,footR,stimGear;
         public float stimPoseUntil,weldPoseUntil;
         public Transform rig,head,armL,armR,handL,handR,thighL,thighR,shinL,shinR;
@@ -115,8 +115,8 @@ public partial class Frontline
         u.hasExit=false;u.exitTime=u.sectorSteerUntil=0;u.touchdown=default;u.frontProgress=default;
         u.visualBoltAt=u.visualBoltSpan=u.boltReadyAt=0;u.reloadWasEmpty=u.queuedBoltReload=false;
         u.slideAgain=0;u.slideHeading=default;u.stimPoseUntil=u.weldPoseUntil=0;
-        u.legAir=u.legFloor=u.legAmount=u.legProbe=u.legLand=0;u.legDir=default;
-        u.legNormal=Vector3.up;u.legGround=true;u.legCycle=u.id*.316f%1;
+        u.legBlend.Reset();u.legFloor=u.legFloorAim=u.legProbe=0;u.legDir=default;
+        u.legNormal=u.legNormalAim=Vector3.up;u.legCycle=u.id*.316f%1;u.legSlideDir=u.go.transform.forward;
         u.lastHurt=-100;u.recoverAfter=0;u.loadAt=u.recharge=u.charge=u.low=u.zoom=u.stuck=u.panic=u.stagger=u.jolt=0;
         u.evacUntil=u.outTime=u.reportAt=u.slideUntil=u.respawnAt=u.spotted=u.detour=u.boost=u.thinkAt=u.planAt=u.brake=u.progressAt=0;
         u.gadgetAt=u.orbAt=Time.time+(u==player?.12f:Random.Range(2f,9f));
@@ -131,7 +131,7 @@ public partial class Frontline
     }
     void Teleport(Unit u,Vector3 p){
         if(u==player)jumpSlide.Clear();
-        u.legProbe=u.legFloor=u.legLand=0;u.legNormal=Vector3.up;
+        u.legProbe=u.legFloor=u.legFloorAim=0;u.legNormal=u.legNormalAim=Vector3.up;u.legBlend.Reset();
         bool enabled=u.cc.enabled;
         u.cc.enabled=false;u.go.transform.position=p;
         u.cc.enabled=enabled;u.vy=0;u.speed=0;u.v=Vector3.zero;u.lastPos=p;UpdateActorCell(u);
@@ -152,7 +152,11 @@ public partial class Frontline
         bool firing=Time.time<u.fireAt+.252f||u.target!=null;
         float dir=Vector3.Dot(u.v,u.go.transform.forward)<-1?-1:1;
         u.phase+=dt*(4.4f+Min(u.speed,9)*1.24f)*dir;
-        float guide=Sin(u.phase)*pace,second=Cos(u.phase)*pace,limb=guide*(24+run*23),knee=(32+run*31);
+        bool sharedGait=!vr&&!u.prone&&!u.glide&&!u.swimming&&u.ride==null;
+        if(sharedGait)run=LegMotion67.Run(u.legBlend.Speed);
+        float guide=sharedGait?-Cos(u.legCycle*PI*2)*u.legBlend.Travel*(1-u.legBlend.Air)*(1-u.legBlend.Slide):Sin(u.phase)*pace;
+        float second=sharedGait?Sin(u.legCycle*PI*2)*u.legBlend.Travel:Cos(u.phase)*pace;
+        float limb=guide*(24+run*23),knee=(32+run*31);
         float shift=Abs(second)*.046f+.008f*Sin(Time.time*3.23f+u.id);
         bool prone=u.prone&&!u.swimming;
         u.rig.localPosition=prone?V(0,.195f,-.864f):Up(shift-low*.399f);
@@ -162,7 +166,7 @@ public partial class Frontline
         u.thighR.localRotation=Quaternion.Euler(u.glide?-31:-limb-10*run-low*64,0,6*low);
         u.shinL.localRotation=Quaternion.Euler(u.glide?41:Max(0,second)*knee+low*79,0,0);
         u.shinR.localRotation=Quaternion.Euler(u.glide?31:Max(0,-second)*knee+low*79,0,0);
-        if(!vr&&u.footL&&!prone&&!u.swimming&&!u.glide&&u.ride==null)LandLegs67(u,low);
+        if(sharedGait&&u.footL)LandLegs67(u);
         if(lowerOnly)return;
         if(!vr&&Time.time<u.stimPoseUntil&&KitUser(u)){PoseWorldStim(u);return;}
         u.armL.localRotation=Quaternion.Euler(u.glide?-133:u.swimming?-96+second*77:firing?-47+u.pitch*.46f:5-limb,0,u.glide?-29:firing?9:-6);
@@ -203,7 +207,7 @@ public partial class Frontline
         if(u==player)ClearFootSprint();
         u.wing.SetActive(true);u.glide=true;
     }
-    int floorCorrections;
+    int floorCorrections,normalLandingVoices;
     void ResolveFloor(Unit u,Vector3 before){
         // The ocean floor is continuous under the islands. Never accept it as footing on land.
         var p=u.Pos;
@@ -224,7 +228,13 @@ public partial class Frontline
         if(onGround){
             if(u.glide){u.glide=false;u.hasExit=false;u.exitTime=0;if(u.wing)u.wing.SetActive(false);}
             u.grounded=Time.time;u.airSince=Time.time;
-            if(u.vy< -9&&u==player){landTime=Time.time+.282f;Jolt(p,.086f);Sound("land",.47f);}
+            if(u.vy< -9&&u==player){
+                landTime=Time.time+.282f;Jolt(p,.086f);
+                if(LegMotion67.PlayLandingVoice(Time.time<u.slideUntil,jumpSlide.Pending,vr)){
+                    Sound("land",.47f);
+                    if(exam)normalLandingVoices++;
+                }
+            }
         }
         if(!water&&u.vy< -13&&!u.glide&&!TraceGround(p,out _,0,5)&&p.y>4.7f)Canopy(u);
         if(water&&!u.swimming){
@@ -291,13 +301,15 @@ public partial class Frontline
         u.dash=Vector3.MoveTowards(u.dash,Vector3.zero,dt*45);
         var move=(u.v+u.dash+Up(u.vy))*dt;
         // Leaving the field starts the same timed warning as driving past its perimeter.
+        float fall=u.vy;
         var flags=u.cc.Move(move);
-        ResolveFloor(u,p);
+        int previousCorrections=floorCorrections;ResolveFloor(u,p);
         if(sliding&&SprintSlide67.HitWall((flags&CollisionFlags.Sides)!=0,
             Vector3.Dot(Flat(u.Pos-p),u.slideHeading),u.v.magnitude*dt))StopFootSlide(u,true);
         if((flags&CollisionFlags.Above)!=0&&u.vy>0)u.vy=0;
         u.speed=Vector3.Magnitude(Flat(u.Pos-p))/Max(.0001f,dt);
-        if(!vr)LegContact67(u,!water&&!u.glide&&u.vy<=0&&((flags&CollisionFlags.Below)!=0||onGround),dt);
+        if(!vr)LegContact67(u,!water&&!u.glide&&u.vy<=0&&((flags&CollisionFlags.Below)!=0||onGround),
+            floorCorrections==previousCorrections?Flat(u.Pos-p):Vector3.zero,fall,dt);
         if(!sliding&&u.speed>2.65f&&Time.time>u.lastStep&&(water||onGround)){
             u.lastStep=Time.time+Clamp(1.684f/u.speed,.229f,.465f);
             string step=water?"water":OnDeck(p.x,p.z,out _)?"footboard":arena==0&&!RoadAt(p.x,p.z)?"grit":"step";
@@ -432,7 +444,7 @@ public partial class Frontline
             a.slideHeading=Flat(a.v).normalized;
             if(a.slideHeading!=Vector3.zero){
                 a.slideUntil=Time.time+SprintSlide67.Duration;a.slideAgain=Time.time+SprintSlide67.Recovery;
-                a.duck=true;Sound("slide",.563f);sliding=true;
+                a.duck=true;sliding=true;
             }
         }else if(vr&&!was&&a.duck&&a.speed>6.1f&&Time.time>=a.slideUntil+1.6f){
             a.dash=a.v.normalized*10.47f;a.slideUntil=Time.time+.472f;Sound("slide",.563f);

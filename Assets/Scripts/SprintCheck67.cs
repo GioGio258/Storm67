@@ -20,7 +20,7 @@ public partial class Frontline
         const float dt=1f/32f;
         testCrouch=true;HumanControl(dt);testCrouch=false;
         Check(a.duck&&a.slideUntil<=Time.time,"crouch while idle does not slide");
-        yield return new WaitForSeconds(.17f);Pose(a,0,true);
+        yield return new WaitForSeconds(.35f);Pose(a,0,true);
         Check(a.rig.localPosition.y<-.23f&&Abs(a.footL.position.y-a.Pos.y-.155f)<.10f,"crouch lowers the hips without lifting the boot");
         testCrouch=true;HumanControl(dt);testCrouch=false;
         testForward=true;testMove=XZ(1,0);
@@ -68,6 +68,11 @@ public partial class Frontline
         Check(!footSprint.On&&!a.sprinting,"pause clears the foot sprint");
         Resume();
         testForward=false;testMove=default;
+        int heard=normalLandingVoices;
+        Teleport(a,site+Up(4.5f));a.vy=-11.5f;
+        yield return new WaitForSeconds(.74f);
+        Check(normalLandingVoices==heard+1,"ordinary hard landing still plays once");
+        Check(a.legBlend.Slide<.06f&&a.legBlend.Air<.16f,"leg pose recovers toward standing after slide and landing");
         Destroy(floor);
     }
 }

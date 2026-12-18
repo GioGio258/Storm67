@@ -47,16 +47,16 @@ internal sealed class ArmFilm67 {
     Key[] travelLast,travelFrom;
     string travelState;
     float travelBlend;
-    internal void Travel(string state,string clip,float phase,float dt){
+    internal void Travel(string state,string clip,float phase,float dt,bool loop){
         if(travelLast==null){travelLast=new Key[nodes.Length];travelFrom=new Key[nodes.Length];travelBlend=1;}
         else if(travelState!=state){
             System.Array.Copy(travelLast,travelFrom,nodes.Length);
             travelBlend=0;
         }
         travelState=state;
-        travelBlend=Min(1,travelBlend+dt/.115f);
+        travelBlend=Min(1,travelBlend+dt/.185f);
         if(clip==null||!films.ContainsKey(clip))Rest();
-        else Play(clip,phase);
+        else Play(clip,phase,loop:loop);
         float t=SmoothStep(0,1,travelBlend);
         for(int i=0;i<nodes.Length;i++){
             var node=nodes[i];
@@ -69,10 +69,11 @@ internal sealed class ArmFilm67 {
     internal void Rest(){
         for(int i=0;i<nodes.Length;i++)nodes[i].SetLocalPositionAndRotation(bind[i].p,Quaternion.Inverse(bind[i].q));
     }
-    internal void Play(string clip,float phase,bool hide=false){
+    internal void Play(string clip,float phase,bool hide=false,bool loop=false){
         if(!films.TryGetValue(clip,out var film))return;
         int n=nodes.Length,last=film.Length/n-1;
-        float pos=Clamp01(phase)*last;
+        float seam=loop?LegMotion67.LoopTail(phase):0;
+        float pos=(loop?Clamp(phase,0,LegMotion67.LoopSeam):Clamp01(phase))*last;
         int first=(int)pos,next=Min(last,first+1);
         float t=pos-first;
         for(int i=0;i<n;i++){
@@ -87,6 +88,7 @@ internal sealed class ArmFilm67 {
             }
             var p=Vector3.Lerp(a.p,b.p,t);
             var q=Quaternion.Slerp(a.q,b.q,t);
+            if(seam>0){p=Vector3.Lerp(p,film[i].p,seam);q=Quaternion.Slerp(q,film[i].q,seam);}
             if(rigid[i]){q*=bind[i].q;p-=q*bind[i].p;}
             node.SetLocalPositionAndRotation(p,q);
         }

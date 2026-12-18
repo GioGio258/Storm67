@@ -29,6 +29,7 @@ internal struct JumpSlide67
 {
     bool armed,pending;
     internal bool Armed=>armed;
+    internal bool Pending=>armed&&pending;
     internal void TakeOff(bool sprinting){armed=sprinting;pending=false;}
     internal bool Step(bool blocked,bool grounded,bool crouchPressed,out bool bufferCrouch){
         bufferCrouch=false;

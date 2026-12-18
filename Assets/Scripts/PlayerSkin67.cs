@@ -10,7 +10,8 @@ public partial class Frontline {
     readonly Dictionary<string,Transform> toolBones=new Dictionary<string,Transform>();
     int heroIndex=-1;
     float travelSettle,travelSlide;
-    bool travelCalibrated;
+    bool travelCalibrated,travelMoving,travelRunning,travelAir,travelSliding,travelCrouch;
+    int travelHeading;
     Vector3 travelCentre;
     Renderer[] stockHands;
     bool usingToolSkin;
@@ -22,7 +23,8 @@ public partial class Frontline {
         if(travelBody)Destroy(travelBody.gameObject);
         if(toolBody)Destroy(toolBody.gameObject);
         travelBody=toolBody=null;
-        travelCalibrated=false;travelSettle=travelSlide=0;
+        travelCalibrated=travelMoving=travelRunning=travelAir=travelSliding=travelCrouch=false;
+        travelHeading=0;travelSettle=travelSlide=0;
         travelBones.Clear();toolBones.Clear();
         heroIndex=index;armLib.actor=armLib.players[index];
         Debug.Log("S67_LOCAL_PLAYER "+index);
@@ -36,13 +38,20 @@ public partial class Frontline {
             armLib.Model("Legs"+armLib.actor,travelBody,travelBones,false);
         }
         if(!travelBody.gameObject.activeSelf)travelBody.gameObject.SetActive(true);
+        var blend=a.legBlend;
         Vector3 dir=Quaternion.Inverse(Y(yaw))*a.legDir;
-        bool air=!a.legGround,sliding=Time.time<a.slideUntil;
-        bool moving=a.speed>.32f;
-        string clip=air?"原地跳跃":sliding||a.duck?"蹲跑":!moving?null:a.sprinting?"冲刺":
-            Abs(dir.x)>Abs(dir.z)?(dir.x<0?"向左侧移":"向右侧移"):dir.z<0?"后退":"前行";
-        float phase=air?Clamp01(.48f-a.vy*.045f):sliding?.27f:moving?a.legCycle:.25f;
-        travelFilm.Travel(sliding?"slide":clip??"idle",clip,phase,dt);
+        travelAir=blend.Air>(travelAir?.21f:.29f)&&!blend.Grounded||travelAir&&blend.Air>.37f;
+        travelSliding=blend.Slide>(travelSliding?.24f:.30f);
+        travelMoving=blend.Speed>(travelMoving?.22f:.48f);
+        travelRunning=a.sprinting&&blend.Speed>(travelRunning?5.1f:6.05f);
+        travelCrouch=blend.Crouch>(travelCrouch?.29f:.49f);
+        if(Abs(dir.x)>Abs(dir.z)+.19f)travelHeading=dir.x<0?-2:2;
+        else if(Abs(dir.z)>Abs(dir.x)+.19f)travelHeading=dir.z<0?-1:0;
+        string clip=travelAir?"原地跳跃":travelSliding||travelCrouch?"蹲跑":!travelMoving?null:travelRunning?"冲刺":
+            travelHeading==-2?"向左侧移":travelHeading==2?"向右侧移":travelHeading<0?"后退":"前行";
+        bool loop=!travelAir&&!travelSliding&&travelMoving;
+        float phase=travelAir?Clamp01(.48f-a.vy*.037f):travelSliding?.27f:loop?a.legCycle:.25f;
+        travelFilm.Travel(travelSliding?"slide":clip??"idle",clip,phase,dt,loop);
         float bottom=Min(travelBones["左足首"].localPosition.y,travelBones["右足首"].localPosition.y);
         float restBottom=Min(travelFilm.Anchor("左足首").y,travelFilm.Anchor("右足首").y);
         var centre=travelBones["下半身"].localPosition;
@@ -54,20 +63,20 @@ public partial class Frontline {
         travelCentre=Vector3.Lerp(travelCentre,centre,1-Exp(-dt*13));
         // The rig root follows the player, not the lowest ankle on every frame.
         // Make only a small ground correction, leaving swing and jump poses intact.
-        float contactCorrection=air?0:Clamp(restBottom-bottom,-.115f,.115f);
-        travelSettle=LegMotion67.Damp(travelSettle,contactCorrection,dt,17);
-        travelSlide=LegMotion67.Damp(travelSlide,sliding?1:0,dt,18);
+        float contactCorrection=(1-blend.Air)*Clamp(restBottom-bottom,-.065f,.065f);
+        travelSettle=LegMotion67.Damp(travelSettle,contactCorrection,dt,13);
+        travelSlide=LegMotion67.Soft(blend.Slide);
         foreach(var joint in travelBones.Values){
             var p=joint.localPosition;
             float along=InverseLerp(bottom,Max(bottom+.34f,centre.y),p.y);
-            p.z-=Lerp(.025f,.31f,along*along);
-            p.z+=.18f*travelSlide*(1-along);
-            p.y-=.065f*travelSlide*along;
+            p.z-=Lerp(.018f,.16f,along*along);
+            p.z+=.154f*travelSlide*(1-along);
+            p.y-=.052f*travelSlide*along;
             joint.localPosition=p;
         }
         travelBody.localScale=Vector3.one*scale;
         travelBody.SetPositionAndRotation(a.Pos+rotation*V(-travelCentre.x*scale,
-            .105f+(travelSettle-restBottom)*scale,.075f-travelCentre.z*scale),rotation);
+            .105f+(travelSettle-restBottom)*scale,.035f-travelCentre.z*scale),rotation);
         return true;
     }
     void ShowToolSkin(bool on){
