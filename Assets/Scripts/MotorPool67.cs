@@ -15,7 +15,7 @@ public partial class Frontline
         var p=t==0?(escort?XZ(-77,291):XZ(-49,276)):(escort?XZ(-269,-98):XZ(-295,-91));
         p.y=WaterY;return p;
     }
-    Vector3 RearPad(int team,int bay,bool air,out float heading,FrontPlan plan=null){
+    Vector3 RearPad(int team,int bay,bool air,out float heading,FrontPlan plan=null,bool bike=false){
         Vector3 home=plan!=null?plan.bases[team]:air?InitialHQ(team):RoadBase(team);
         int first=plan?.first??FirstActive;
         Vector3 goal=SiteAt(Assault?first+bay%2:Middle(team));
@@ -26,7 +26,7 @@ public partial class Frontline
         int cx=cell%NX,cz=cell/NX;
         float cost=1e8f;
         heading=Heading(forward);
-        for(int pass=0;pass<(plan!=null&&arena==1?5:3)&&winner<0;pass++){
+        for(int pass=0;pass<(bike||plan!=null&&arena==1?5:3)&&winner<0;pass++){
             float reach=FrontRecovery67.SearchReach(pass);
             int grid=CeilToInt(reach*.5f);
             for(int x=Max(1,cx-grid);x<=Min(NX-2,cx+grid);x++)
@@ -42,7 +42,7 @@ public partial class Frontline
                 if(rank>=cost)continue;
                 bool taken=false;
                 foreach(var q in filledPads){
-                    float radius=Distance(q,rotorBase[team])<.2f?10.6f:pass>=2?7.08f:8.54f;
+                    float radius=Distance(q,rotorBase[team])<.2f?10.6f:bike?3.6f:pass>=2?7.08f:8.54f;
                     if(Flat(q-p).sqrMagnitude<radius*radius){taken=true;break;}
                 }
                 if(taken)continue;
@@ -52,13 +52,13 @@ public partial class Frontline
                     if(Distance(next,p)>1&&(plan==null||StageAdmits(plan,next,team)))direction=Flat(next-p).normalized;
                 }
                 var rot=Y(Heading(direction));
-                var ext=air?(pass==0?V(6.8f,3.8f,6.8f):V(3,3.4f,4.22f)):V(2.01f,1.26f,3.29f);
+                var ext=bike?V(.69f,.74f,1.42f):air?(pass==0?V(6.8f,3.8f,6.8f):V(3,3.4f,4.22f)):V(2.01f,1.26f,3.29f);
                 if(Physics.CheckBox(p+Up(ext.y+.41f),ext,rot,Scenery,QueryTriggerInteraction.Ignore))continue;
                 if(air&&Physics.CheckBox(p+Up(17),V(3,12.68f,3),rot,Scenery,QueryTriggerInteraction.Ignore))continue;
-                if(!air&&pass==0&&Physics.CheckBox(p+direction*4.74f+Up(1.66f),V(1.87f,1.02f,2.66f),rot,Scenery,QueryTriggerInteraction.Ignore))continue;
+                if(!bike&&!air&&pass==0&&Physics.CheckBox(p+direction*4.74f+Up(1.66f),V(1.87f,1.02f,2.66f),rot,Scenery,QueryTriggerInteraction.Ignore))continue;
                 float grade=0;
                 for(int s=-1;s<=1;s+=2)for(int n=-1;n<=1;n+=2){
-                    var corner=p+rot*XZ(1.81f*s,2.78f*n);
+                    var corner=p+rot*XZ((bike?.56f:1.81f)*s,(bike?1.2f:2.78f)*n);
                     grade=Max(grade,Abs(Height(corner)-p.y));
                 }
                 if(grade>(pass==0?.42f:pass==1?.78f:1.4f))continue;
@@ -148,7 +148,7 @@ public partial class Frontline
                 foreach(var r in fleet){
                     if(r.homeTeam!=t)continue;
                     float angle=r.homeYaw;
-                    Vector3 place=r.Land?RearPad(t,r.id%10,false,out angle,f):
+                    Vector3 place=r.Land?RearPad(t,r.id%10,false,out angle,f,r.Bike):
                         r.Boat?FrontBoat(f,r,out angle):FrontAir(f,r,out angle);
                     if(float.IsNaN(place.x)){
                         // A previous bay is only reusable if it is still in
@@ -166,6 +166,7 @@ public partial class Frontline
     void ShiftMotorPool(FrontPlan f){
         foreach(var r in fleet){
             r.searchBerthAt=0;
+            if(r.id>=f.pads.Length){r.berthDeferred=r.Land;continue;}
             r.berthDeferred=float.IsNaN(f.pads[r.id].x);
             if(!r.berthDeferred){r.pad=f.pads[r.id];r.homeYaw=f.headings[r.id];}
             // An empty visible vehicle is still a vehicle in use by the world.
@@ -183,7 +184,7 @@ public partial class Frontline
         filledPads.Clear();
         foreach(var other in fleet)if(other!=r&&other.Land&&!other.berthDeferred&&GroundZone(r.homeTeam,other.pad))
             filledPads.Add(other.pad);
-        var next=RearPad(r.homeTeam,r.id%10,false,out var angle,liveFront);
+        var next=RearPad(r.homeTeam,r.id%10,false,out var angle,liveFront,r.Bike);
         if(float.IsNaN(next.x)||!GroundZone(r.homeTeam,next))return false;
         r.pad=next;r.homeYaw=angle;r.berthDeferred=false;
         if(exam)Debug.Log($"S67_PAD_RECOVER stage={stage} team={r.homeTeam} rig={r.id} pos={next}");

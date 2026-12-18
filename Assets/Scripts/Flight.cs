@@ -15,10 +15,11 @@ public partial class Frontline
         entry.y=Max(home.y+58,arena==0?68:102)+(bot?27:0);
         return entry;
     }
-    void LaunchWing(Rig r){
+    void LaunchWing(Rig r,Unit rider){
         r.go.SetActive(true);
-        r.catapult=Naval?2.5f:0;
-        r.speed=Naval?11:42;r.yVel=0;r.forward=Y(r.yaw)*Vector3.forward;
+        r.groundRoll=MapFleetRules67.ManualDeckRoll(Naval,rider==player,vr);
+        r.catapult=Naval&&!r.groundRoll?2.5f:0;
+        r.speed=r.groundRoll?0:Naval?11:42;r.yVel=0;r.forward=Y(r.yaw)*Vector3.forward;
         r.v=r.forward*r.speed;
         r.bank=r.roll=r.turnSpeed=r.unmanned=0;
         ResetImpact(r);
@@ -39,11 +40,31 @@ public partial class Frontline
         rise=Clamp((altitude-r.pos.y-r.yVel*.368f)*.108f,-.77f,1);
         r.driver.yaw=r.yaw;
     }
+    void WingDeckInput(Rig r,float gas,float turn,float rise,float dt){
+        float target=MapFleetRules67.RollTarget(gas,throttle[r.type]);
+        r.speed=MoveTowards(r.speed,target,dt*(gas>0?22:31));
+        float swivel=turn*Lerp(57,27,Clamp01(Abs(r.speed)/38))*dt;
+        r.yaw+=swivel;if(r.driver==player)yaw+=swivel;
+        r.forward=Y(r.yaw)*Vector3.forward;
+        var old=r.pos;var ahead=old+r.forward*r.speed*dt;
+        float climb=rise>0?rise:InverseLerp(9,35,-pitch);
+        if(r.driver==player&&MapFleetRules67.FinishRoll(r.speed,climb)&&
+            !Physics.CheckBox(r.pos+Up(3.2f),V(2.38f,.82f,4.07f),Y(r.yaw),Scenery,QueryTriggerInteraction.Ignore)){
+            r.groundRoll=false;r.yVel=8;r.pos=old+r.forward*r.speed*dt+Up(r.yVel*dt);
+            r.bank=-12;
+        }else if(AtSea(ahead.x,ahead.z)==r.homeTeam&&!Obstacle(r,r.forward*Mathf.Sign(r.speed),Abs(r.speed)*dt+.03f,out _)){
+            if(TraceGround(ahead,out var deck,.8f,2.15f)&&deck.normal.y>.72f)ahead.y=deck.point.y+.99f;
+            r.pos=ahead;r.yVel=0;
+        }else r.speed=MoveTowards(r.speed,0,dt*42);
+        r.v=(r.pos-old)/Max(.001f,dt);
+        SetPose(r);
+    }
     void WingStep(Rig r,float gas,float turn,float rise,bool boost,float dt){
         bool local=player!=null&&r.driver==player;
         if(r.Empty&&(walking||Time.time-r.unmanned>3.1f||!InTheatre(r.pos,true))){
             r.blocked=true;r.go.SetActive(false);r.respawn=Time.time+(walking?0:6);return;
         }
+        if(r.groundRoll){WingDeckInput(r,gas,turn,rise,dt);return;}
         var old=r.pos;
         float target=boost&&gas>=0?throttle[r.type]*1.24f:gas<0?Lerp(43,26,-gas):Lerp(43,throttle[r.type],gas);
         r.speed=MoveTowards(r.speed,target,dt*(r.speed>target?32:23));

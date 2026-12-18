@@ -15,7 +15,7 @@ public partial class Frontline
     }
     string GearControl(){
         var v=player;int k=v.Spell;
-        if(v.cable!=null)return v.cable.line.crossing?"开火可用    E 反向    空格 跳离":"E 反向    空格 跳离";
+        if(v.cable!=null)return v.cable.line.crossing?(vr?"开火可用    E 反向    空格 跳离":"右键开镜  ·  1/2 / 滚轮切枪  ·  E 反向"):"E 反向    空格 跳离";
         if(nearbyCable!=null)return "E "+nearbyCable.Action(nearbyTop);
         if(v.swimming)return vr?"右摇杆按下潜水    空格 上浮    仅副武器 / 刀":
             "Ctrl 潜水    空格 上浮 / 上岸    仅副武器 / 刀";
@@ -28,6 +28,7 @@ public partial class Frontline
         }
         if(k==Torch){var r=RepairTarget(player);if(r!=null)return r.team==side?"左键 修理":"左键 破坏";}
         if(k==Torch&&ForRepair(player)!=null)return "左键 修复桥面";
+        if(nearby==null&&!vr&&NearbySiteDoor(v)!=null)return "E  开关门";
         if(nearby!=null)return "E "+vehicles[nearby.type]+(nearby.Wing?"":"    F 换座");
         if(k==Charge)return "右键 丢出    左键 引爆    "+Placed(v);
         if(k==Relay)return "左键 放置信标   /   小队可部署";

@@ -271,6 +271,7 @@ public partial class Frontline : MonoBehaviour
             if(active)HumanControl(dt);
             else if(page==Page.Down)DownControl();
             if(!walking)BrainFrame(dt);
+            SiteDoorFrame(dt);
             DriveFrame(dt);
             AbilityFrame(dt);
             ProjectileFrame(dt);

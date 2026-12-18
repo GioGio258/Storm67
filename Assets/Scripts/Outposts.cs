@@ -276,7 +276,8 @@ public partial class Frontline
         int k=0;
         foreach(var lot in houses){
             int[] colours=arena==0?new[]{0x377884,0xC4673A,0x5E736B,0xCCA53E}:new[]{0x823952,0x459295,0xCD6940,0x38556A};
-            Station(lot[0],lot[1],(int)lot[2],colours[k],67+k,13.7f,13.7f);
+            if(!NumberedStationInsideFlag(lot[0],lot[1]))
+                Station(lot[0],lot[1],(int)lot[2],colours[k],67+k,13.7f,13.7f);
             k++;
         }
         if(arena==0){
@@ -293,6 +294,6 @@ public partial class Frontline
             Container(213,71,0x416174,true);
             Container(-6,62,0xB87347,true);
         }
-        Fortify();
+        Physics.SyncTransforms();Fortify();
     }
 }

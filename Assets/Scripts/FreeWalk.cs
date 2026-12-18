@@ -37,7 +37,7 @@ public partial class Frontline
         if(Seat!=null)Leave(player,true);
         // The last stop is a moving aircraft. Retrying it must return to the
         // airborne entry instead of placing the pilot back beyond the boundary.
-        if(walkIndex==WalkCount-1){
+        if(walkIndex==cables.Count+SiteCount+WingIndex){
             var wing=fleet.Find(r=>r.Wing&&r.team==side&&r.reserved);
             if(wing!=null&&wing.Empty&&!wing.Parked){
                 wing.go.SetActive(false);wing.blocked=true;RestoreRig(wing);
@@ -84,6 +84,25 @@ public partial class Frontline
         if(player.swimming||player.glide||!SafeSpot(point,out _,.315f,false))WalkJump(walkIndex);
         else{PutPlayer(point,point+direction);pitch=look;}
         Notify(roles[selected]+"兵",1.53f);
+    }
+    static Vector3 PracticeMapLimit(Vector3 p,bool air){
+        float x=air?(arena==0?1040:512):arena==0?SeaMaxX:limitX;
+        float z=air?(arena==0?982:470):arena==0?SeaMaxZ:limitZ;
+        return V(Clamp(p.x,-x,x),Min(p.y,air?207.8f:246.8f),Clamp(p.z,-z,z));
+    }
+    void WalkWorldEdge(){
+        away=edgeNotice=boundaryLeft=0;pilotBoundary=evacuationWarning=false;
+        if(!player.Live)return;
+        player.evacUntil=0;
+        var r=Seat;var at=Focus;var edge=PracticeMapLimit(at,r!=null&&r.Air);
+        if(at==edge)return;
+        if(r==null){
+            if(player.cable!=null)StopCable(player);
+            Teleport(player,edge);
+        }else{
+            r.pos=edge;r.actual=r.v=Vector3.zero;r.speed=r.yVel=0;
+            SetPose(r);
+        }
     }
     void WalkKeys(){
         if(Key(KeyCode.LeftArrow))WalkJump(walkIndex-1);

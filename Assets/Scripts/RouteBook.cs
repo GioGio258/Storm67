@@ -185,6 +185,7 @@ public partial class Frontline
     bool pilotBoundary,evacuationWarning;
     float boundaryLimit=TraversalRules67.NormalBoundary,boundaryLeft;
     void BoundaryStep(float dt){
+        if(walking){WalkWorldEdge();return;}
         if(!player.Live){away=0;return;}
         bool air=Seat!=null&&Seat.Air;
         if(InPlay(side,Focus,Seat)){
@@ -201,10 +202,10 @@ public partial class Frontline
         if(boundaryLeft>0)return;
         away=edgeNotice=player.evacUntil=0;
         if(Seat!=null)DetachOutside(player);
-        if(walking){WalkJump(walkIndex);return;}
         Recall();Notify("已离开交战区  /  请重新部署",3.1f);
     }
     void BoundaryHUD(){
+        if(walking)return;
         if(away<=0){
             if(Time.time<edgeNotice)Bold("已返回交战区",px,py-141,22,teal,1);
             return;

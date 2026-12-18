@@ -14,7 +14,7 @@ public partial class Frontline
         return Clamp(land,reference-1.64f,reference+1.58f);
     }
     void GroundAttitude(Rig r,Vector3 heading,Vector3 side,float lastSpeed,float rolling,float dt){
-        float reach=r.Heavy?2.16f:1.896f,across=r.Heavy?1.52f:1.181f;
+        float reach=r.Bike?.88f:r.Heavy?2.16f:1.896f,across=r.Bike?.34f:r.Heavy?1.52f:1.181f;
         Vector3 u=heading*reach,v=side*across;
         float h=r.pos.y-.029f;
         float left=WheelSurface(r.pos+u-v,h),right=WheelSurface(r.pos+u+v,h);
@@ -26,7 +26,7 @@ public partial class Frontline
         float step=1-Exp(-(r.Heavy?7:10.4f)*dt);
         r.currentTilt=Lerp(r.currentTilt,target,step);
         r.bank=Lerp(r.bank,r.currentTilt,Min(1,step*1.86f));
-        float lean=camber+Clamp(r.turnSpeed/72,-1,1)*rolling*(r.Heavy?1.12f:2.81f);
+        float lean=camber+Clamp(r.turnSpeed/72,-1,1)*rolling*(r.Bike?17:r.Heavy?1.12f:2.81f);
         r.roll=Lerp(r.roll,Clamp(lean,-27,27),step);
     }
     void ChassisMotion(Rig r,float dt){

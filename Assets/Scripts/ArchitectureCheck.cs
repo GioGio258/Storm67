@@ -30,6 +30,27 @@ public partial class Frontline
     }
     IEnumerator PlayArchitecture(){
         QuietTest();
+        int configured=0;
+        for(int i=0;i<SiteCount;i++){
+            var site=watchposts[i];
+            if(site==null||site.ruin)continue;
+            configured++;
+            Check(site.pieces.Exists(part=>part.matter==Matter.Glass)&&site.pieces.Exists(part=>part.role==Role.Fixture),
+                "new objective building includes glazing and furnishings "+Letter(i));
+        }
+        Debug.Log($"S67_SITE_HOUSES {SectorKey} {ModeName} houses={configured} doors={siteDoors.Count}");
+        Check(siteDoors.Count>0,"map has active objective doors without changing imported footprints");
+        var door=siteDoors.Find(d=>d.house!=null&&d.panel&&d.solid.enabled);
+        if(door!=null){
+            var initial=door.panel.position;
+            door.closing=true;
+            for(int i=0;i<30;i++)SiteDoorFrame(1f/32);
+            Check(door.panel.position==door.shut&&door.solid.enabled&&door.solid.transform==door.panel,
+                "closed leaf and collision move as one");
+            door.closing=false;
+            for(int i=0;i<30;i++)SiteDoorFrame(1f/32);
+            Check(door.panel.position==initial&&door.panel.position!=door.shut,"door reopens with clear center passage");
+        }
         if(arena==0){
             Check(wakeRooms.Count==5,"original Wake B has west workshop and four hangar rooms");
             bool hangar=false;

@@ -133,12 +133,25 @@ public partial class Frontline
                 }
                 foreach(var line in new[]{launches[j],transfers[j]}){
                     Check(CableCorridorClear(line)&&Land(line.a)&&Land(line.b),"clear span "+line.label);
+                    Check(line.linear&&(line.Foot(.5f)-Vector3.Lerp(line.a,line.b,.5f)).sqrMagnitude<.000001f,
+                        "stock route is straight through the shared rider/renderer geometry "+line.label);
                     for(int k=0;k<=32;k++)Check(GroundZone(t,line.Foot(k/32f)),"route in zone "+j+" "+k);
                     foreach(bool back in new[]{false,true}){
                         var a=line.Landing(back);var b=line.Landing(!back);
                         yield return Dress(0,a+Up(.045f),b+Up(1.5f));
                         Check(CableNear(Focus,out var top)==line&&top==back,"can reach "+line.label+" "+back);
                         Check(StartCable(player,line,back),"attach "+line.label);
+                        if(j==0&&!back&&line==launches[j]){
+                            yield return new WaitForSeconds(.32f);
+                            if(player.cable!=null){
+                                testCableWheel=true;HumanControl(1f/32f);testCableWheel=false;
+                                Check(player.cable!=null&&player.kit==1,"wheel selects the sidearm while riding");
+                                testCablePick=0;HumanControl(1f/32f);testCablePick=-1;
+                                testAim=true;yield return new WaitForSeconds(.32f);
+                                Check(player.cable!=null&&player.kit==0&&aiming&&zoom>.75f,"ride shares normal primary selection and ADS");
+                                testAim=false;yield return null;
+                            }
+                        }
                         int count=cableJourneys;
                         for(int k=0;k<1150&&player.cable!=null;k++)StepCable(player,1/32f);
                         Check(cableJourneys==count+1&&Distance(player.Pos,b)<.6f,"exit "+line.label+" "+back+" at "+player.Pos);
@@ -164,8 +177,9 @@ public partial class Frontline
                 Check(Seat==rotor&&rotor.pos.y>ship.origin.y+4,"rotor launch "+rotor.pos);
                 if(Seat!=null)Leave(player,true);
                 OpenDeploy();deployCar=WingIndex;Deploy();
-                Check(Seat==wing&&wing.catapult>0,"board deck jet");
-                yield return new WaitForSeconds(2.8f);
+                Check(Seat==wing&&wing.catapult==0&&wing.groundRoll,"player boards without the catapult");
+                testGas=1;yield return new WaitForSeconds(1.5f);testJump=true;
+                yield return new WaitForSeconds(1.9f);testGas=0;testJump=false;
                 Check(Seat==wing&&!wing.blocked&&wing.pos.y>ship.origin.y+15&&Distance(wing.pos,wing.pad)>80,"takeoff "+wing.pos);
             }
         }

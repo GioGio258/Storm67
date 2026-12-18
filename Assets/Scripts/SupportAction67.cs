@@ -71,7 +71,9 @@ public partial class Frontline
         if(foe==null)return false;
         if(Time.time<torchSound)return true;
         a.invulnerable=0;torchSound=Time.time+.151f;useEnd=Time.time+.21f;
+        float before=foe.hp;
         Hurt(foe,a,SupportRules67.WeldPulse,hit.point,false,new Strike(a,ItemLabel(Torch)));
+        WeldHealthHint(before-foe.hp,false);
         Beam(eye-Up(.16f)+forward*.31f,hit.point,0xFFAD62,.026f,.09f);
         Burst(hit.point,C(0xFFC161),5,1.5f,.019f,.045f);
         At("snap",hit.point,.34f);

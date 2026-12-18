@@ -159,6 +159,8 @@ public partial class Frontline
             for(int k=-1;k<=1;k+=2){
                 hall.Door(s*40.9f,.1f,k*5,2.54f,4.85f);
                 hall.Door(pavilion+k*6.03f,17,0,1.89f,3.22f);
+                AddSiteDoor(Palace(s*40.9f,.12f,k*5),80,4.55f,4.42f,k,Brass);
+                AddSiteDoor(Palace(pavilion+k*6.03f,17.06f,0),80,3.35f,2.95f,s,Brass);
                 b.Tile(pavilion,17.015f,k*1.21f,13,.13f,Brass);
                 for(int j=0;j<4;j++)hall.Pier(s*(10+j*8),k*9.1f,16.55f);
                 // Recessed soffits and pilasters running down each arcade.

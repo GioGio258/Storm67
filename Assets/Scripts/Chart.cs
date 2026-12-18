@@ -274,7 +274,7 @@ public partial class Frontline
             ForwardPoint(Middle(side),side,out _)?"选择箭头":"不可用";
         Cross(x+939,y+32,7,teal);Bold("载具补给站",x+953,y+32,15,muted);
         Text(vr?"菜单键  暂停":"ESC 暂停",x+1252,y+32,16,paper,true,2);
-        if(deployCar>=0&&Available(deployCar,side)==null)deployCar=-1;
+        if(deployCar>=0&&!DeploymentRigAllowed(deployCar))deployCar=-1;
         if(deployCar<0&&!CanDeploy(deployId)){deployId=-1;SelectFront();}
         DrawMap(x+411,y+343,822,548,false,true);
         if(mapHint!=null)CaptureHint(mapHint,x+716,y+32);
@@ -308,13 +308,13 @@ public partial class Frontline
         Bold("02    可用载具",l,y+426,18);
         Bold(lockVehicle?"已锁定载具":"允许乘员加入",l+394,y+426,14,lockVehicle?gold:muted,2);
         for(int i=0;i<vehicles.Length;i++){
-            var ride=Available(i,side);
-            bool solo=IsWing(i),wide=solo&&arena==0,on=i==deployCar;
+            bool ride=DeploymentRigAllowed(i);
+            bool solo=IsWing(i),wide=false,on=i==deployCar;
             float a=l+(i%2)*202,b=y+447+(i/2)*45,w=wide?394:192;
-            Box(a,b,w,39,on?gold:ride!=null&&Over(a,b,w,39)?mid:panel);
-            int tint=on?ink:ride!=null?paper:0x56717F;
+            Box(a,b,w,39,on?gold:ride&&Over(a,b,w,39)?mid:panel);
+            int tint=on?ink:ride?paper:0x56717F;
             Bold(vehicles[i]+(solo?"   ·   单座":""),a+w*.5f,b+19,16,tint,1);
-            if(ride!=null&&Clicked(a,b,w,39)){deployCar=on?-1:i;flightDrop=false;}
+            if(ride&&Clicked(a,b,w,39)){deployCar=on?-1:i;flightDrop=false;}
         }
         string place=deployCar>=0?vehicles[deployCar]:deployId>=0?Letter(deployId)+"  "+sites[deployId].name:deployId<=-4?Letter(RallyIndex(deployId))+" 区  ·  前线集结":labels[-deployId-1];
         Bold((flightDrop&&deployCar<0?"滑翔部署    /    ":"部署位置    /    ")+place,l,y+(arena==0?596:563),17,teal);

@@ -6,7 +6,7 @@ using static Clay;
 
 public partial class Frontline
 {
-    bool WideChart=>Seat!=null&&(Seat.Air||Seat.Boat)||page==Page.Deploy&&deployCar>=2;
+    bool WideChart=>Seat!=null&&(Seat.Air||Seat.Boat)||page==Page.Deploy&&deployCar>=2&&!IsBike(deployCar);
     void BuildOuterChart(){
         // The lower half keeps the detailed 2 px/m infantry chart. The upper
         // atlas uses 2 m per pixel offshore at Wake, 1 m per pixel in Vegas.

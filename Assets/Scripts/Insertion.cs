@@ -121,11 +121,11 @@ public partial class Frontline
         Box(x-8,y-14,296,29,ink,.781f);
         if(r.Wing){
             Bold("单人驾驶     1 / 1",x,y,14,green);
-            Bold("W / S  调速    A / D  转弯",x+281,y,14,paper,2);
+            Bold(r.groundRoll?"W 加速  ·  空格抬升":"W / S  调速    A / D  转弯",x+281,y,14,paper,2);
             return;
         }
         string role=RideLocked(r)?"已锁定":driver==player?"乘员":"驾驶";
         Bold(role+"   "+partner+"   ·   "+num+" / "+r.Seats,x,y,14,RideLocked(r)?gold:green);
-        Bold(vr?"右握把  换座":"F 换座   F1–F3",x+281,y,14,paper,2);
+        Bold(vr?"右握把  换座":r.Bike?"F 换座   F1–F2":"F 换座   F1–F3",x+281,y,14,paper,2);
     }
 }

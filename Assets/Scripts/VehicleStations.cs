@@ -48,6 +48,7 @@ public partial class Frontline
     static bool ArmedSecond(Rig r)=>r.Heavy||r.Rotor||r.Boat;
     static MountMode Mounted(Rig r,int seat)=>StationMode(r,seat,seat==0?r.bay.driverKit:r.bay.secondKit);
     static MountMode StationMode(Rig r,int seat,int slot){
+        if(r.Bike)return MountMode.Transport;
         if(seat==0){
             if(r.Wing)return slot==0?MountMode.WingAuto:slot==1?MountMode.Tracker:MountMode.WingDrop;
             if(r.Rotor)return slot==0?MountMode.Cluster:MountMode.Cursor;
@@ -78,7 +79,7 @@ public partial class Frontline
     }
     static string WeaponLabel(Rig r,int seat,int slot)=>MountLabel(r,StationMode(r,seat,slot));
     static string SeatTitle(Rig r,int k)=>k==0?"驾驶席":k==1&&ArmedSecond(r)?"火力席":"运输席";
-    static string KitSummary(int type)=>IsWing(type)?"单人    机炮 1200 发/分  /  制导导弹  /  500 磅炸弹":
+    static string KitSummary(int type)=>IsBike(type)?"双人轻型运输  /  无武器":IsWing(type)?"单人    机炮 1200 发/分  /  制导导弹  /  500 磅炸弹":
         type==2?"驾驶席  四联火箭弹 / 陶氏导弹     火力席  加特林机炮 / TV 弹":
         type==1?"驾驶席  火炮 / 机枪     火力席  五连发榴弹炮":
         type==3&&arena==0?"驾驶席  火炮 / 机枪     火力席  双发迫击炮":"驾驶席  火炮 / 机枪     后排  两个运输席";

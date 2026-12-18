@@ -138,7 +138,17 @@ public partial class Frontline
             var exit=platform.origin+forward*1.63f+Up(.06f);
             Vector3 start=ship.At(j%2==0?-5:4,58,.056f);
             var first=NewSpan(name+" · 航母至平台",-1,start,enter);
-            if(!ClearNavalArc(first))first.clearance=15;
+            if(!ClearNavalStraight(first)){
+                Cable found=null;
+                for(int i=1;i<=24&&found==null;i++){
+                    var deckProbe=start+ship.rotation*Y(i*137.5f)*XZ(Sqrt(i)*.87f,0);
+                    if(AtSea(deckProbe.x,deckProbe.z)!=t||!CableFooting(deckProbe,out var deckAt))continue;
+                    var candidate=NewSpan(first.label,-1,deckAt,enter);
+                    if(ClearNavalStraight(candidate))found=candidate;
+                }
+                if(found!=null)first=found;
+                else if(!ClearNavalFallback(first)){first.clearance=15;Debug.LogWarning("S67_NAVAL_BLOCKED "+first.label);}
+            }
             Cable second=CornerShoreRoute(name,j,exit);
             if(second==null&&t==1)second=WestShoreRoute(name,j,exit);
             var corner=FrontRecovery67.CornerAnchor(j);
@@ -150,13 +160,16 @@ public partial class Frontline
                 if(n<200&&Physics.CheckCapsule(safe+Up(.78f),safe+Up(1.38f),.72f,Scenery|AllRigs))continue;
                 if(j%2==1&&Distance(safe,transfers[j-1].b)<7)continue;
                 var pick=NewSpan(name+" · 平台至岸边",-1,exit,safe);
-                if(ClearNavalArc(pick))second=pick;
+                if(ClearNavalStraight(pick))second=pick;
             }
             if(second==null){
                 // A custom terrain brush can seal the default approach. Keep the map playable.
                 var fallback=Landing(ShoreHQ(t),t,4,24,false);
                 second=NewSpan(name+" · 平台至岸边",-1,exit,fallback);
-                second.clearance=31;Debug.LogWarning("S67_ALTERNATE_SHORE "+name+" "+fallback);
+                if(!ClearNavalStraight(second)&&!ClearNavalFallback(second)){
+                    second.clearance=31;Debug.LogWarning("S67_NAVAL_BLOCKED "+second.label);
+                }
+                Debug.LogWarning("S67_ALTERNATE_SHORE "+name+" "+fallback);
             }
             BuildSpan(launches[j]=first,true);BuildSpan(transfers[j]=second,true);
             if(exam)Debug.Log($"S67_TRANSFER {j} {start} via {enter} to {second.b} rise={first.clearance},{second.clearance}");
@@ -193,7 +206,7 @@ public partial class Frontline
             float score=Flat(stand-seed).sqrMagnitude+.34f*Flat(stand-exit).magnitude;
             if(score>=rank)continue;
             var pick=NewSpan(name+" · 平台至外岸角",-1,exit,stand);
-            if(!ClearNavalArc(pick))continue;
+            if(!ClearNavalStraight(pick))continue;
             rank=score;best=pick;
         }
         return best;
@@ -214,15 +227,23 @@ public partial class Frontline
             float score=Flat(stand-seed).sqrMagnitude+.48f*Flat(stand-exit).magnitude;
             if(score>=top)continue;
             var pick=NewSpan(name+" · 平台至外岸",-1,exit,stand);
-            if(!ClearNavalArc(pick))continue;
+            if(!ClearNavalStraight(pick))continue;
             top=score;best=pick;
         }
         return best;
     }
-    bool ClearNavalArc(Cable span){
+    bool ClearNavalStraight(Cable span){
+        span.linear=true;
+        return CableCorridorClear(span);
+    }
+    bool ClearNavalFallback(Cable span){
+        span.linear=false;
         for(int l=span.run<170?3:11;l<=31;l+=2){
             span.clearance=l;
-            if(CableCorridorClear(span))return true;
+            if(CableCorridorClear(span)){
+                Debug.LogWarning("S67_CABLE_OBSTRUCTED_STRAIGHT "+span.label+"; fallback keeps a traversable route");
+                return true;
+            }
         }
         return false;
     }

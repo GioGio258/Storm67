@@ -83,7 +83,7 @@ public partial class Frontline
                     live.visual.SetActive(true);studioSpans[i]=live;continue;
                 }
                 var copy=NewSpan(original.label,i,original.a,original.b);
-                copy.clearance=original.clearance;studioDrawn[i]=copy;
+                copy.clearance=original.clearance;copy.linear=original.linear;studioDrawn[i]=copy;
             }
             studioSpans[i]=studioDrawn[i];
             if(studioDrawn[i]!=null)DrawSpan(studioDrawn[i],studioDrawn[i].authored);

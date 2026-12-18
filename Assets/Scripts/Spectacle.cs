@@ -157,7 +157,7 @@ public partial class Frontline
         gloveSide=side;wrist=new Material(vr?brick:Mat("Foreground67"));
         if(vr)wrist.renderQueue=2563;
         wrist.SetFloat("_Hand",1);
-        for(int k=0;k<equipment.Length;k++)cuffs[k]=Sleeve(equipment[k]);
+        for(int k=0;k<equipment.Length;k++)cuffs[k]=Sleeve(vr?equipment[k]:HandKitModel(k));
         glove=Sleeve("LeadHand");hold=Sleeve("HoldHand");if(!vr)BuildReloadGloves();
         var renderers=new List<Renderer>(glove.GetComponentsInChildren<Renderer>(true));
         renderers.AddRange(hold.GetComponentsInChildren<Renderer>(true));stockHands=renderers.ToArray();
@@ -230,6 +230,7 @@ public partial class Frontline
         if(Compact(cuff))rest=V(.158f,-.176f,.386f);
         if(cuff==Satchel)rest=V(.119f,-.231f,.516f);
         if(cuff==Pads)rest=V(.116f,-.174f,.463f);
+        if(!vr&&(cuff==Rover||cuff==ScoutToy))rest=V(.121f,-.275f,.466f);
         if(cuff==Rocket||cuff==1)rest=V(.201f,-.201f,.465f);
         if(player.swimming)rest+=V(.027f,-.034f,.047f);
         var aim=V(0,cuff==4?-.092f:cuff==11?-.117f:-.155f,cuff==4?.299f:.323f);
@@ -242,6 +243,7 @@ public partial class Frontline
         float angleX=(-4.8f+leanLift)*f+start*39-19*propCycle-3.41f*kick-1.6f*swing+run*12;
         float angleY=(-8+leanLead)*f-17*propCycle-34*run;
         float angleZ=(-4.3f+2*swing+leanLead*.78f)*f-39*propCycle+run*(14+swing*5);
+        if(!vr&&(cuff==Rover||cuff==ScoutToy)){angleX-=24;angleY+=2;}
         var itemPosition=hand.localPosition;
         if(bolt>0)itemPosition+=V(.025f,-.037f,-.016f)*boltBrace+
             V(-.012f,.011f,-.036f)*boltPull+V(.009f,-.019f,-.025f)*boltImpact;

@@ -19,11 +19,26 @@ public partial class Frontline
     IEnumerator WingCheck(){
         int hz=RateOfCheck;Time.captureDeltaTime=1f/hz;
         QuietTest();
-        Check(vehicles.Length==(arena==0?5:4)&&fleet.TrueForAll(m=>!m.Land||m.type==0||m.type==1),"only two kinds of road vehicle");
+        Check(vehicles.Length==(arena==0?6:5)&&fleet.TrueForAll(m=>!m.Land||m.type==0||m.type==1||m.Bike),"two-seat bike is a separate road type");
         Check(fleet.FindAll(m=>m.Wing&&m.reserved).Count==2&&fleet.FindAll(m=>m.Wing&&m.automatic).Count==2,"each team has a reserved and an AI wing");
+        foreach(int t in new[]{0,1})foreach(int k in new[]{0,1,BikeIndex})
+            Check(fleet.FindAll(m=>m.homeTeam==t&&m.type==k&&m.mapOrdinal>=0&&!m.mapOff).Count==
+                MapFleetRules67.MapStock(arena==1&&Assault,t,teamSize,k==BikeIndex?2:k),"map-only quota "+t+" "+k);
+        var bike=fleet.Find(m=>m.team==side&&m.Bike&&!m.mapOff);
+        var passenger=actors.Find(a=>a.team==side&&a!=player);
+        var thirdRider=actors.Find(a=>a.team==side&&a!=player&&a!=passenger);
+        LocateTestRig(bike,TestRoad(2),90);
+        Spawn(passenger,TestRoad(5));Spawn(thirdRider,TestRoad(6));
+        Check(Board(player,bike)&&Board(passenger,bike)&&bike.Seats==2&&!Board(thirdRider,bike)&&
+            Mounted(bike,0)==MountMode.Transport,"one driver and one unarmed passenger; never a third seat");
+        var bikeStart=bike.pos;
+        for(int i=0;i<16;i++)VehicleStep(bike,1,0,0,false,false,1f/32);
+        Check(Distance(bikeStart,bike.pos)>1&&Leave(passenger,true)&&bike.passenger==null&&player.Driver,
+            "motorcycle drives with two and passenger exits independently");
+        Leave(player,true);Retire(passenger);Retire(thirdRider);
         Check(Available(WingIndex,side).Parked&&!Available(WingIndex,side).go.activeInHierarchy,"air reserve is offstage");
         OpenDeploy();yield return null;
-        var x=px-626+859+(arena==0?191:297);var y=py-354+(arena==0?556:511);
+        var x=px-626+859+96+(WingIndex%2)*202;var y=py-354+(arena==0?556:511);
         yield return Tap(x,y);
         Check(deployCar==WingIndex,"select wing from deployment");
         yield return Snap(SectorKey+"AirDeploy");
@@ -32,7 +47,14 @@ public partial class Frontline
         Check(wing!=null&&wing.Wing&&wing.driver==player&&wing.Seats==1&&wing.go.activeInHierarchy,"deploy directly into single-seater");
         if(wing==null||!wing.Wing)yield break;
         Check(CompassY+42+11<py-177&&CompassY-18>=117,"airfield guide, compass and boundary prompts have separate rows");
-        if(Naval)yield return new WaitForSeconds(3.3f);
+        if(Naval){
+            var deckStart=wing.pos;yield return new WaitForSeconds(.34f);
+            Check(wing.groundRoll&&wing.catapult==0&&Distance(deckStart,wing.pos)<.08f,"no automatic carrier departure");
+            testGas=1;yield return new WaitForSeconds(1.47f);
+            Check(wing.groundRoll&&wing.speed>25&&Distance(wing.pos,deckStart)>12,"pilot accelerates on deck");
+            testJump=true;yield return new WaitForSeconds(1.9f);testGas=0;testJump=false;
+            Check(!wing.groundRoll&&wing.pos.y>deckStart.y+4,"player input lifts the fixed wing");
+        }
         float firstAltitude=wing.pos.y;
         var start=wing.pos;
         var ally=actors.Find(a=>a!=player&&a.team==side);
@@ -40,7 +62,7 @@ public partial class Frontline
         Check(player.Driver&&wing.passenger==null&&!Board(ally,wing)&&Mounted(wing,1)==MountMode.Transport,"airframe rejects all other seats");
         Retire(ally);
         yield return new WaitForSeconds(.48f);
-        Check(wing.pos.y>41&&Abs(wing.pos.y-firstAltitude)<1.5f&&Distance(start,wing.pos)>13,"launch and level cruise");
+        Check(!wing.groundRoll&&Abs(wing.pos.y-firstAltitude)<6f&&Distance(start,wing.pos)>13,"launch and level cruise");
         float startSpeed=wing.speed,initial=yaw;
         testRun=true;testGas=1;testTurn=.53f;testJump=true;
         yield return new WaitForSeconds(.58f);

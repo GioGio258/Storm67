@@ -140,6 +140,7 @@ public partial class Frontline
         if(fronts!=null)foreach(var plan in fronts)if(plan?.chart)Destroy(plan.chart);
     }
     bool GroundZone(int team,Vector3 p){
+        if(walking)return PracticeMapLimit(p,false)==p&&p.y> -47;
         if(Naval&&p.y> -47&&p.y<247&&(Offshore(p)||Assault&&frontsReady&&SeaCorridor(p,team)))
             return SeaCorridor(p,team);
         if(!InTheatre(p,false))return false;

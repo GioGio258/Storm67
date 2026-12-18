@@ -74,9 +74,7 @@ public partial class Frontline
             return;
         }
         KnifeKey(a,Key(KeyCode.F),Held(KeyCode.F));
-        int pick=-1;
-        if(Key(KeyCode.Alpha1))pick=0;
-        if(Key(KeyCode.Alpha2))pick=1;
+        int pick=ReadFootWeapon(a.kit);
         if(Key(KeyCode.Alpha3))pick=2;
         if(Key(KeyCode.Alpha4))pick=3;
         if(!exam&&Abs(PointerScroll)>.05f)pick=a.kit==0?1:0;
@@ -91,11 +89,7 @@ public partial class Frontline
         bool shoot=Firing&&Time.time>=a.fireAt;
         if(shoot&&Time.time<a.stimPoseUntil)a.stimPoseUntil=0;
         if(a.kit<2){
-            if(Click(0))a.bufferUntil=Time.time+Max(.1f,a.runReady-Time.time+.05f);
-            bool buffered=a.bufferUntil>Time.time;
-            if((shoot||buffered)&&Time.time>=a.runReady&&
-               (!InfantryTuning67.Get(a.Spell,out var tune)||!tune.tap||exam||vr||buffered))
-                CastPulse(a,LookDirection);
+            FootGunTrigger(a);
             return;
         }
         if(a.Spell==Charge){
@@ -109,6 +103,22 @@ public partial class Frontline
         else if(a.Spell==Torch)Weld(a,dt);
         else if(a.kit==4)Swipe(a);
         else if(a.kit==3&&(a.role==1||Click(0)||exam&&Firing))FourthKit(a,LookDirection);
+    }
+    bool testCableWheel;
+    int testCablePick=-1;
+    int ReadFootWeapon(int slot){
+        if(Key(KeyCode.Alpha1)||exam&&testCablePick==0)return 0;
+        if(Key(KeyCode.Alpha2)||exam&&testCablePick==1)return 1;
+        if(!exam&&Abs(PointerScroll)>.05f||exam&&testCableWheel)return slot==0?1:0;
+        return -1;
+    }
+    void FootGunTrigger(Unit a){
+        bool shoot=Firing&&Time.time>=a.fireAt;
+        if(Click(0))a.bufferUntil=Time.time+Max(.1f,a.runReady-Time.time+.05f);
+        bool buffered=a.bufferUntil>Time.time;
+        if((shoot||buffered)&&Time.time>=a.runReady&&
+           (!InfantryTuning67.Get(a.Spell,out var tune)||!tune.tap||exam||vr||buffered))
+            CastPulse(a,LookDirection);
     }
     void CastPack(Unit a){
         if(a.Spell!=Charge||a.ride!=null||!a.Live||a.swimming||Time.time<a.toolAt)return;
@@ -126,6 +136,10 @@ public partial class Frontline
                 kit.localPosition+=f*(before*bladeRing-pose*bladeRing);
                 kit.localRotation=Quaternion.Slerp(before,pose,f);
             }else kit.localRotation*=Quaternion.Euler(-14*f,-41*f,21*f*Sin((examineEnd-Time.time)*3.2f));
+        }
+        if(!vr&&(player.Spell==Rover||player.Spell==ScoutToy)){
+            kit.localPosition=V(.078f,1.18f,.30f);
+            kit.localRotation=Quaternion.Euler(-14,-9,0);
         }
         if(player.Spell==Torch&&Time.time<player.weldPoseUntil){
             kit.localPosition+=V(-.055f,-.048f,.115f);
@@ -201,6 +215,7 @@ public partial class Frontline
         if(k==Charge)right=V(.077f,-.084f,0);
         if(k==Torch)right=V(.018f,-.095f,-.018f);
         if(k==Satchel){lead=V(-.163f,-.101f,.017f);right=V(.161f,-.086f,-.041f);}
+        if(!vr&&(k==Rover||k==ScoutToy)){lead=V(-.067f,-.018f,-.017f);right=V(.068f,-.021f,-.018f);}
         if(k==Pads){lead=V(-.114f,-.119f,0);right=V(.115f,-.119f,0);}
         if(k==Probe)right=V(.082f,-.144f,0);
         var left=glove.transform;var rt=hold.transform;
@@ -224,7 +239,7 @@ public partial class Frontline
         left.localPosition=hand.localPosition+hand.localRotation*grip;
         left.localRotation=hand.localRotation*Quaternion.Euler(V(-4+cycling*39,-7-12*cycling,-22+21*cycling)+
             film.feedTurn*.32f);
-        bool show=feeding||!small||k==4||k==Pads||k==Satchel;
+        bool show=feeding||!small||k==4||k==Pads||k==Satchel||!vr&&(k==Rover||k==ScoutToy);
         if(k==Stim&&Time.time<player.stimPoseUntil){
             StimKey(player,out var draw,out var press,out var tuck);
             left.localPosition=V(-.34f+.158f*draw,-.38f+.18f*draw-.021f*press,.26f+.113f*draw);

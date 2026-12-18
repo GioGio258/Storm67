@@ -12,13 +12,13 @@ public partial class Frontline
         public string label;
         public Vector3 a,b,look,foot,head;
         public float vertical,lip,run,time,clearance=-.88f;
-        public bool crossing,drain,authored;
+        public bool crossing,drain,authored,linear;
         public readonly List<Unit> riders=new List<Unit>();
         public bool Occupied=>riders.Count>0;
         public Transform trolley;
         public GameObject visual;
         public Vector3 Foot(float t){
-            if(crossing)return Vector3.Lerp(a,b,t)+Up(TraversalRules67.LineRise(t,clearance));
+            if(crossing)return Vector3.Lerp(a,b,t)+(linear?Vector3.zero:Up(TraversalRules67.LineRise(t,clearance)));
             float d=Clamp01(t)*run;
             if(d<=vertical)return a+Up(d);
             float s=Clamp01((d-vertical)/lip);

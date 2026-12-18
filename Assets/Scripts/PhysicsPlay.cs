@@ -114,6 +114,10 @@ public partial class Frontline
         if(!a.box||!a.box.enabled)return;
         a.hp-=force;if(a.hp>0)return;
         a.box.enabled=false;scenery.Remove(a.box);broken++;
+        if(a.id=="ObjectiveDoor67"){
+            Burst(a.pos+Up(1),C(0x8D7558),23,2.7f,.031f,.092f);
+            Destroy(a.go);FlagNavigation(a.pos,3);return;
+        }
         if(a.id=="Marker")lanterns.RemoveAll(p=>Flat(p-a.pos).sqrMagnitude<2);
         var t=a.go.transform;
         var list=models[a.id].joints[0].blocks;

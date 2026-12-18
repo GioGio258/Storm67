@@ -35,6 +35,8 @@ public partial class Frontline
             Hull(0,1.573f,-.28f,2.042f,1.422f,2.164f);
             Hull(0,1.277f,2.312f,1.138f,.932f,1.121f);
             Hull(0,1.38f,-2.241f,1.076f,1.163f,1.017f);
+        }else if(r.Bike){
+            Hull(0,.55f,0,.88f,1.04f,2.34f);
         }else if(r.Heavy){
             Hull(0,.95f,0,r.width,1.813f,r.length);
             Hull(0,2.085f,-.023f,2.642f,.852f,2.795f);
@@ -49,7 +51,7 @@ public partial class Frontline
         r.shove=r.actual=Vector3.zero;
         r.kick=r.impactAt=0;r.motionStart=r.pos;r.motionRotation=Y(r.yaw);
     }
-    static float Mass(Rig r)=>r.Heavy?3.95f:r.Land?1.87f:r.Boat?1.56f:r.Rotor?1.43f:1.17f;
+    static float Mass(Rig r)=>r.Bike?.62f:r.Heavy?3.95f:r.Land?1.87f:r.Boat?1.56f:r.Rotor?1.43f:1.17f;
     static float InverseMass(Rig r)=>(r.Empty?1.41f:1)/Mass(r);
     static bool SolidRig(Rig r)=>!r.blocked&&!r.Parked&&r.go.activeInHierarchy;
     static void SetPose(Rig r)=>r.go.transform.SetPositionAndRotation(r.pos,Quaternion.Euler(r.bank,r.yaw,r.roll));

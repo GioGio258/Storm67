@@ -16,7 +16,7 @@ public partial class Frontline
             int a=wheels[i][Nearest(HQ(0),true)],b=wheels[i][Nearest(HQ(1),true)];
             Check(l<INF&&r<INF,"both teams reach "+Letter(i)+" foot="+l+"/"+r+" vehicle="+a+"/"+b);
             Check(a<INF&&b<INF,"both motor routes "+Letter(i));
-            Debug.Log($"S67_ROUTE {Letter(i)} infantry={l}/{r} vehicles={a}/{b} pads={wheels[i][Cell(fleet[0].pos)]}/{wheels[i][Cell(fleet[10].pos)]}");
+            Debug.Log($"S67_ROUTE {Letter(i)} infantry={l}/{r} vehicles={a}/{b} pads={wheels[i][Cell(fleet.Find(m=>m.homeTeam==0&&m.Land&&m.reserved).pos)]}/{wheels[i][Cell(fleet.Find(m=>m.homeTeam==1&&m.Land&&m.reserved).pos)]}");
         }
         var debugRows=new string[NZ];
         for(int j=0;j<NZ;j++){

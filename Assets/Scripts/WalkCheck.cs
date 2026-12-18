@@ -20,6 +20,16 @@ public partial class Frontline
         yield return Tap(px+279,52);
         yield return new WaitForSeconds(.43f);
         Check(walking&&active&&actors.Count==1&&player.score==0,"walk from tour with one player");
+        if(walking){
+            Check(!ui.front&&away==0,"no dark front overlay in trial");
+            var old=player.Pos;var oldRide=Seat;
+            if(oldRide==null){
+                var outer=PracticeMapLimit(V(2100,old.y,old.z),false);
+                Teleport(player,outer+XZ(6,0));BoundaryStep(42);
+                Check(player.Live&&Focus==outer&&away==0&&boundaryLeft==0,"outer map edge prevents escape without recall or countdown");
+                Teleport(player,old);
+            }
+        }
         if(!walking)yield break;
         var tag=SectorKey+"Walk"+(Assault?"Break":"");
         yield return Snap(tag+"Start");
@@ -27,7 +37,7 @@ public partial class Frontline
             Check(Seat!=null&&walkIndex==cables.Count+SiteCount,"Wake starts in a vehicle");
             WalkJump(walkIndex-1);yield return new WaitForSeconds(.45f);
             Check(active&&Seat==null&&walkIndex==cables.Count+WreckFlag&&InFlag(sites[WreckFlag],Focus)&&
-                  !player.swimming&&walkLabel.StartsWith("E "),"one step left to E");
+                  !player.swimming&&walkLabel.StartsWith(Letter(WreckFlag)+" "),"one step left to E");
             yield return Snap(tag+"Wreck");
         }
         if(arena==1){
@@ -77,6 +87,7 @@ public partial class Frontline
             WalkJump(cables.Count+SiteCount+k);yield return new WaitForSeconds(.23f);
             Check(Seat!=null&&Seat.type==k&&Seat.driver==player,"drive "+k);
         }
+        WalkJump(cables.Count+SiteCount+WingIndex);
         var plane=Seat;
         if(plane!=null&&plane.Wing){
             yield return new WaitForSeconds(.55f);

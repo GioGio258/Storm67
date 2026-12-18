@@ -62,6 +62,8 @@ public partial class Frontline
         yield return Dress(2,p+Up(.04f),view);
         X(.67f);Check(a.Spell==Torch&&a.kit==5,"engineer hold draws the hand welder");
         SelectKit(a,3);yield return new WaitForSeconds(.31f);
+        Check(hand.GetComponent<MeshFilter>().sharedMesh.bounds.size.x<.22f&&hand.localPosition.y<-.19f&&
+            HandKitModel(Rover)!=HandKitModel(ScoutToy),"different compact remotes sit below the HUD crosshair");
         testFire=true;yield return new WaitForSeconds(.10f);testFire=false;
         var rover=FindOwnDevice(a,Rover);
         Check(rover!=null&&InKitView&&rover.hp==50&&rover.stock==3,"engineering toy is controlled with 50 health and three separate placements");
@@ -91,6 +93,7 @@ public partial class Frontline
             Physics.SyncTransforms();
             testFire=true;HumanControl(1f/32);testFire=false;
             Check(Abs(foe.hp-(100-SupportRules67.WeldPulse))<.1f,"the rover left button shares the enemy weld damage");
+            Check(this.contact.Contains("12")&&this.contact.StartsWith("焊枪"),"remote overlay reports the actual deducted health");
             Retire(foe);
             LayGameMine(rover);
             Check(rover.stock==2&&FindOwnDevice(a,KitMine)!=null,"right action spends one mine");
@@ -113,6 +116,8 @@ public partial class Frontline
             KitHit(sensor.hit,foe,1);Check(sensor.gone,"detector can be removed");
         }
         SelectKit(a,3);yield return new WaitForSeconds(.31f);
+        Check(hand.GetComponent<MeshFilter>().sharedMesh.bounds.size.x<.22f&&hand.localPosition.y<-.19f&&
+            HandKitModel(Rover)!=HandKitModel(ScoutToy),"different compact remotes sit below the HUD crosshair");
         testFire=true;yield return new WaitForSeconds(.10f);testFire=false;
         var drone=FindOwnDevice(a,ScoutToy);
         Check(drone!=null&&InKitView&&drone.hp==50,"scout slot launches a 50-HP observation toy");

@@ -12,6 +12,18 @@ static partial class Program
             !DesktopRules67.AttackerDeployment(true,1,1,false,0,0,2)&&
             DesktopRules67.AttackerDeployment(true,1,0,true,0,2,4)&&
             !DesktopRules67.AttackerDeployment(true,1,0,true,4,2,4),"attack spawn only follows secured active or completed flags");
+        foreach(int team in new[]{0,1})foreach(int count in new[]{12,20,32}){
+            int cap=count==32?2:1;
+            Require(MapFleetRules67.MapStock(false,team,count,0)==cap&&MapFleetRules67.MapStock(false,team,count,1)==cap,"map tank and armor stock by team size");
+            Require(MapFleetRules67.MapStock(true,team,count,0)==1&&MapFleetRules67.MapStock(true,team,count,1)==(team==0?1:0),"Vegas attack/defense override");
+            Require(MapFleetRules67.MapStock(false,team,count,2)==(count==32?4:3),"bike pool by size");
+        }
+        Require(MapFleetRules67.ManualDeckRoll(true,true,false)&&!MapFleetRules67.ManualDeckRoll(true,false,false)&&
+            !MapFleetRules67.FinishRoll(38,0)&&!MapFleetRules67.FinishRoll(12,1)&&MapFleetRules67.FinishRoll(34,1),"player runway requires both movement and takeoff input");
+        Require(KitRules67.RoverSlopeNormal<.56f&&KitRules67.RoverSlopeNormal>.38f&&
+            KitRules67.RoverRise(.39f,.153f,true)&&!KitRules67.RoverRise(.39f,.153f,false)&&
+            !KitRules67.RoverRise(.55f,.3f,true)&&!KitRules67.RoverRise(-.64f,.3f,true),
+            "rover handles an incline while stairs, cliffs and large ridges retain limits");
         var held=(false,0,1f,0);var foe=(false,1,-1f,1);
         Require(!Ready(held,foe)&&!Ready(foe,held),"only one capture cannot advance before or after recapture");
         Require(!Ready(held,(false,0,1f,1))&&!Ready(held,(false,0,.999f,0)),"contested and partial flags cannot advance");

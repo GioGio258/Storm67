@@ -363,7 +363,7 @@ public partial class Frontline
             LinkInput();aiming=false;return;
         }
         bool wantScope=!vr&&exam?testAim:InputReady&&HeldClick(1);
-        bool aimNow=wantScope&&Time.time>a.slideUntil&&a.cable==null&&
+        bool aimNow=wantScope&&Time.time>a.slideUntil&&(a.cable==null||!vr&&a.cable.line.crossing)&&
             (Seat!=null?Mounted(Seat,a.seat)!=MountMode.Transport:HasLens(a.Spell)&&a.recharge<=0&&throwEnd<=Time.time&&!a.glide&&!a.swimming);
         // Use this frame's request, not the partially animated zoom or last frame's stance.
         float factor=vr?(aiming&&Seat==null?1/Pow(LensPower(a.Spell),.816f):1):
@@ -379,13 +379,15 @@ public partial class Frontline
         if(Key(KeyCode.V)&&Seat==null)third=!third;
         if(!walking&&Key(KeyCode.Q)&&!MarkContact())CallOrder();
         if(a.cable!=null){
+            aiming=!vr&&aimNow&&a.cable.line.crossing;
             StepCable(a,dt,InputReady&&Key(KeyCode.E),InputReady&&Key(KeyCode.Space));
             if(a.cable!=null&&a.cable.line.crossing){
-                if(Key(KeyCode.Alpha1))SelectKit(a,0);
-                if(Key(KeyCode.Alpha2))SelectKit(a,1);
+                int pick=ReadFootWeapon(a.kit);
+                if(pick>=0){SelectKit(a,pick);aiming=!vr&&wantScope&&HasLens(a.Spell);}
                 if(Key(KeyCode.R))Recharge(a);
                 if(VrPointing)PicoAim();
-                if(Firing)CastPulse(a,LookDirection);
+                if(!vr)FootGunTrigger(a);
+                else if(Firing)CastPulse(a,LookDirection);
             }
             return;
         }
@@ -417,6 +419,7 @@ public partial class Frontline
         }
         nearby=NearestRide(a);
         if(nearby!=null&&!a.Submerged&&InputReady&&Key(KeyCode.E)){Board(a,nearby);return;}
+        if(!vr&&InputReady&&Key(KeyCode.E)&&TouchSiteDoor(a))return;
         if(a.swimming){a.prone=a.duck=toggleDuck=false;}
         else if(Key(KeyCode.Z)){a.prone=!a.prone;toggleDuck=false;}
         bool toggle=Key(KeyCode.C)||exam&&testCrouch;
@@ -515,9 +518,9 @@ public partial class Frontline
                 if(!third&&a.cable.line.crossing){
                     // Lean behind the grip, keeping the bar and hands in the upper frame.
                     float reach=SmoothStep(0,1,Min(a.cable.cursor,1-a.cable.cursor)*12f);
-                    p=Chase(p,p+(-a.cable.facing*.402f+Up(.067f))*reach);
+                    p=Chase(p,p+(-a.cable.facing*.402f+Up(.067f))*reach*(1-zoom));
                 }
-                lean+=Sin(phase*6)*1.76f*shakeScale;
+                lean+=Sin(phase*6)*1.76f*shakeScale*(1-.87f*zoom);
                 fov+=Sin(phase)*5.55f;
             }
             if(Time.time<a.slideUntil){

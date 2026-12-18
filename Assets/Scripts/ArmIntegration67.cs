@@ -138,6 +138,7 @@ public partial class Frontline {
                 var o=Instantiate(template,parent,false);o.name=name;o.SetActive(true);return o.transform;
             }
         }
-        return Make(name,default,0,parent,coat).transform;
+        var stock=Make(!vr&&(k==Rover||k==ScoutToy)?HandKitModel(k):name,default,0,parent,coat).transform;
+        stock.name=name;return stock;
     }
 }

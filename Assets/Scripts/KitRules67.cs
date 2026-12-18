@@ -18,6 +18,9 @@ internal struct KitHold67
 }
 internal static class KitRules67
 {
+    internal const float RoverSlopeNormal=.41f;
+    internal static bool RoverRise(float vertical,float horizontal,bool incline)=>vertical>=-.44f&&
+        vertical<=(incline?Math.Min(.45f,.11f+horizontal*2.55f):.34f);
     internal const float ToyHealth=50,DetectorHealth=25;
     internal const float ScoutHeight=38f;
     internal const int SmokeRounds=3,MineStock=3;

@@ -49,7 +49,8 @@ public partial class Frontline
         ride.trolley=Instantiate(c.trolley,c.trolley.parent);
         ride.trolley.position=c.GripAt(ride.cursor);ride.trolley.gameObject.SetActive(true);
         u.prone=u.duck=u.sprinting=false;
-        u.v=u.dash=default;u.slideUntil=0;u.speed=u.low=u.vy=0;u.recharge=0;
+        u.v=u.dash=default;u.slideUntil=0;u.speed=u.low=u.vy=0;
+        if(!c.crossing||u.kit>1||vr)u.recharge=0;
         u.go.transform.rotation=Quaternion.LookRotation(ride.facing);
         if(u==player){
             ClearFootSprint();if(quickSlot>=0)u.kit=quickSlot;
@@ -85,7 +86,7 @@ public partial class Frontline
             if(u!=player){botJourneys++;if(ride.line.authored)cableFinished++;}
         }
         if(u==player){
-            nearbyCable=null;
+            nearbyCable=null;aiming=false;zoom=0;u.bufferUntil=0;
             if(u.Live){SetGloves();Sound(jump?"hop":"tap",.58f);landTime=Time.time+.136f;}
         }
     }
@@ -116,7 +117,7 @@ public partial class Frontline
         }
         ride.trolley.position=line.GripAt(ride.cursor);
         u.go.transform.rotation=Quaternion.LookRotation(ride.facing);
-        if(u==player){u.yaw=yaw;u.pitch=pitch;aiming=false;u.rig.gameObject.SetActive(third);}
+        if(u==player){u.yaw=yaw;u.pitch=pitch;if(vr||!line.crossing)aiming=false;u.rig.gameObject.SetActive(third&&!GlassView);}
         else u.yaw=Heading(ride.facing);
         u.v=default;u.vy=u.speed=0;
         if(Time.time>=ride.noise){

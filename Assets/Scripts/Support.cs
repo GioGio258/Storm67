@@ -12,11 +12,19 @@ public partial class Frontline
         public float end,next,born,bonus,hp,heading,look;
         public int stock;
         public Collider hit;
+        public Vector3 groundNormal=Vector3.up;
         public Mesh mesh;
         public bool gone;
     }
     readonly List<FieldItem> devices=new List<FieldItem>();
     float suppliedUntil,scanPing,torchSound,toolAlert;
+    Rig weldTarget;
+    float weldRestored;
+    void WeldHealthHint(float amount,bool repair){
+        if(amount<=.0001f)return;
+        contact=(repair?"维修 +":"焊枪 −")+(amount<10?amount.ToString("0.0"):RoundToInt(amount).ToString());
+        contactUntil=Time.time+.64f;
+    }
     int seenCount;
     const float ProbeRange=52, BagRange=6.9f;
     Mesh fogHull;
@@ -172,6 +180,7 @@ public partial class Frontline
             return;
         }
         bool repair=r.team==a.team;
+        float before=r.hp;
         Vector3 q=r.hull.ClosestPoint(eye);
         if(repair){
             r.hp=MoveTowards(r.hp,r.max,dt*r.max*.18f);
@@ -180,14 +189,21 @@ public partial class Frontline
             if(Time.time<torchSound)return;
             a.invulnerable=0;Dent(r,a,r.max*.027f,q,true,new Strike(a,ItemLabel(Torch)));
         }
-        if(Time.time<torchSound&&local)return;
+        float changed=repair?r.hp-before:before-r.hp;
+        if(local&&repair){
+            if(weldTarget!=r){weldTarget=r;weldRestored=0;}
+            weldRestored+=changed;
+        }
+        if(Time.time<torchSound&&local&&!(repair&&r.hp==r.max&&changed>0))return;
         Beam(eye-Up(.21f)+forward*.406f,q,repair?0x93FFCC:coral,.03f,.084f);
         Burst(q,C(0xFFC161),8,2.4f,.02f,.054f);At("snap",q,.32f);
         if(local){
             torchSound=Time.time+.151f;useEnd=Time.time+.21f;
             if(!toy)a.weldPoseUntil=Time.time+.21f;
-            contact=(repair?"修理中   ":"破坏中   ")+CeilToInt(r.hp*100/r.max)+"%";contactUntil=Time.time+.33f;
-            if(repair&&r.hp==r.max)Merit(37,"载具修复");
+            if(repair){
+                WeldHealthHint(weldRestored,true);weldRestored=0;
+                if(r.hp==r.max&&changed>0)Merit(37,"载具修复");
+            }else{WeldHealthHint(changed,false);weldTarget=null;weldRestored=0;}
         }
     }
     bool DropSupport(Unit u,int type){

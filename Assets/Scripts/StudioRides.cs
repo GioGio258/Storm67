@@ -12,12 +12,12 @@ public partial class Frontline
         public int key;
         public int first=100,second=100,crew=100,refresh=100,cooling=100,body=100;
         public bool Original=>first==100&&second==100&&crew==100&&refresh==100&&cooling==100&&body==100;
-        public bool Valid=>key>=0&&key<=4&&first>=10&&first<=300&&second>=10&&second<=300&&
+        public bool Valid=>key>=0&&key<=5&&first>=10&&first<=300&&second>=10&&second<=300&&
             crew>=10&&crew<=300&&refresh>=25&&refresh<=250&&cooling>=25&&cooling<=300&&body>=25&&body<=300;
     }
     bool labVehicle;
     int labType,savedRigIndex;
-    static int LabVehicleKey(int id)=>IsWing(id)?4:id;
+    static int LabVehicleKey(int id)=>IsBike(id)?5:IsWing(id)?4:id;
     static StudioRide RideRule(StudioRules s,int kind){
         for(int j=0;j<s.rides.Count;j++)if(s.rides[j].key==LabVehicleKey(kind))return s.rides[j];
         return null;

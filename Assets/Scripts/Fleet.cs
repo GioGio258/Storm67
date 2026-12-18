@@ -7,14 +7,16 @@ using static Clay;
 public partial class Frontline
 {
     static readonly string[][] callsigns={
-        new[]{"装甲车 M1151","主战坦克 M1A2","武装直升机 AH-64D","巡逻艇 Mark VI","攻击机 A-10C"},
-        new[]{"装甲车 M1151","主战坦克 M1A2","武装直升机 AH-64D","攻击机 A-10C"}};
+        new[]{"装甲车 M1151","主战坦克 M1A2","武装直升机 AH-64D","巡逻艇 Mark VI","攻击机 A-10C","小摩托 · 双人"},
+        new[]{"装甲车 M1151","主战坦克 M1A2","武装直升机 AH-64D","攻击机 A-10C","小摩托 · 双人"}};
     static readonly string[][] modelsBySector={
-        new[]{"Caravan","Bastion","Cyclone","Breakwater","Kestrel"},
-        new[]{"Caravan","Bastion","Cyclone","Kestrel"}};
-    static readonly float[][] endurance={new[]{305f,735f,417f,349f,320f},new[]{305f,735f,417f,320f}};
-    static readonly float[][] velocityLimits={new[]{25.5f,15.2f,32f,27.2f,64f},new[]{25.5f,15.2f,32f,64f}};
-    static int WingIndex=>vehicles.Length-1;
+        new[]{"Caravan","Bastion","Cyclone","Breakwater","Kestrel",BikeModel},
+        new[]{"Caravan","Bastion","Cyclone","Kestrel",BikeModel}};
+    static readonly float[][] endurance={new[]{305f,735f,417f,349f,320f,115f},new[]{305f,735f,417f,320f,115f}};
+    static readonly float[][] velocityLimits={new[]{25.5f,15.2f,32f,27.2f,64f,31f},new[]{25.5f,15.2f,32f,64f,31f}};
+    static int WingIndex=>arena==0?4:3;
+    static int BikeIndex=>WingIndex+1;
+    static bool IsBike(int type)=>type==BikeIndex;
     static bool IsWing(int type)=>type==WingIndex;
     static string[] vehicles=>callsigns[arena];
     static string[] chassis=>modelsBySector[arena];
@@ -23,12 +25,13 @@ public partial class Frontline
     class Rig {
         public int id,type,team,route,shells;
         public SeatStores bay;
-        public int maxShells=>Wing?0:Heavy?12:Boat?16:Air?20:14;
+        public int maxShells=>Wing||Bike?0:Heavy?12:Boat?16:Air?20:14;
         public float mainScale=1,altScale=1,auxScale=1,reloadScale=1,coolScale=1;
         public float period=>(Heavy?2.36f:Air?1.49f:Boat?1.81f:1.93f)*reloadScale;
         public float deepUntil,wadeUntil,supply;
         public bool serviced;
-        public bool reserved,blocked,automatic;
+        public bool reserved,blocked,automatic,deploymentOnly,mapOff,groundRoll;
+        public int mapOrdinal=-1;
         public float hp,max,height,length,width,respawn,yaw,homeYaw,roll,bank,motor,sway,sensor,up,phase,shunt,aim,tilt;
         public float nextSmokeAt,nextDamageSmokeAt,freeLift,catapult;
         public float speed,yVel,shotAt,load,gas,wheel,trim,cooldown,heat,reverse,ram,lastHit=-20,repairAt,turnSpeed,unmanned;
@@ -49,18 +52,20 @@ public partial class Frontline
         public Vector3[] hubs;
         public bool Wing=>IsWing(type);
         public bool Rotor=>type==2;
-        public int Seats=>Wing?1:3;
+        public bool Bike=>IsBike(type);
+        public int Seats=>Wing?1:Bike?2:3;
         public bool berthDeferred;
         public float searchBerthAt;
-        public bool Parked=>Wing&&Empty&&unmanned==0;
+        public bool Parked=>(Wing||deploymentOnly)&&Empty&&unmanned==0;
         public Transform trackL,trackR;
         public List<Transform> spin=new List<Transform>();
         public Mesh source,worn;
         public MicroVolume[] cuts;
         public Unit[] crew=new Unit[3];
+        public BikeVisual67[] bikeRiders;
         public Unit driver=>crew[0];
         public Unit passenger=>crew[1];
-        public bool Land=>type<2;
+        public bool Land=>type<2||Bike;
         public bool Heavy=>type==1;
         public bool Air=>Rotor||Wing;
         public bool Boat=>type==3&&arena==0;
@@ -72,18 +77,18 @@ public partial class Frontline
     readonly Batch collisionCells=new Batch();
     int vehicleLosses,panelChanges;
     bool cockpit;
-    void NewRig(int type,int t,Vector3 pad,float degrees,bool bot=false,bool reserve=false){
+    Rig NewRig(int type,int t,Vector3 pad,float degrees,bool bot=false,bool reserve=false,bool deploymentOnly=false){
         var go=Make(chassis[type],pad,degrees,null,Coat(t));
-        var r=new Rig{type=type,team=t,homeTeam=t,id=fleet.Count,pad=pad,pos=pad,yaw=degrees,homeYaw=degrees,aim=degrees,automatic=bot,reserved=reserve,
+        var r=new Rig{type=type,team=t,homeTeam=t,id=fleet.Count,pad=pad,pos=pad,yaw=degrees,homeYaw=degrees,aim=degrees,automatic=bot,reserved=reserve,deploymentOnly=deploymentOnly,
             hp=armor[type]*rigFactor,max=armor[type]*rigFactor,go=go,phase=Random.value*6.28f};
         SetVehicleTable(r);
-        r.length=r.Wing?11.33f:r.Boat?8.13f:r.Rotor?8.23f:r.Heavy?6.21f:5.54f;
-        r.width=r.Wing?11.1f:r.Boat?3.09f:r.Rotor?5.31f:r.Heavy?3.79f:2.96f;
-        r.height=r.Wing?3.44f:r.Boat?2.72f:r.Rotor?3.21f:r.Heavy?2.55f:2.45f;
+        r.length=r.Bike?2.38f:r.Wing?11.33f:r.Boat?8.13f:r.Rotor?8.23f:r.Heavy?6.21f:5.54f;
+        r.width=r.Bike?1.02f:r.Wing?11.1f:r.Boat?3.09f:r.Rotor?5.31f:r.Heavy?3.79f:2.96f;
+        r.height=r.Bike?1.13f:r.Wing?3.44f:r.Boat?2.72f:r.Rotor?3.21f:r.Heavy?2.55f:2.45f;
         go.layer=t==0?Vehicle:EastVehicle;
         FitHull(r);
         r.crown=go.transform.Find("crown");r.lattice=go.transform.Find("lattice");
-        if(!r.Wing)r.lattice.SetParent(r.crown,true);
+        if(!r.Wing&&!r.Bike)r.lattice.SetParent(r.crown,true);
         r.gunner=FitGunner(go.transform,type);
         foreach(Transform c in go.transform)if(c.name.StartsWith("w")||c.name.StartsWith("rotor"))r.spin.Add(c);
         r.hubs=new Vector3[r.spin.Count];
@@ -92,31 +97,45 @@ public partial class Frontline
         if(r.Heavy){r.trackL=go.transform.Find("treadL");r.trackR=go.transform.Find("treadR");}
         r.source=go.GetComponent<MeshFilter>().sharedMesh;
         ResetBays(r);fleet.Add(r);
-        if(r.Wing)go.SetActive(false);
+        if(r.Parked)go.SetActive(false);
+        return r;
     }
     void AssembleFleet(){
-        int[] roles={0,1,2,3,0,1,0,0,2,3};
+        RegisterMotorbike();
         for(int t=0;t<2;t++){
             InitPads(t);
-            for(int j=0;j<10;j++){
-                int role=roles[j];
-                if(role==3&&arena==1)role=j==3?0:1;
-                Vector3 p;float angle;
-                if(role==3){
-                    p=BoatDock(t,j==9);
-                    angle=j==9?Heading(seaTrack[t][0]-Flat(p)):t==0?90:-90;
-                }else if(role==2){
-                    p=RotorStart(t,j==8);angle=RotorCourse(p,t);
-                }else p=RearPad(t,j,false,out angle);
-                bool reserved=j<4&&(arena==0||j!=3);
-                NewRig(role,t,p,angle,!reserved,reserved);
-                if(exam)Debug.Log($"S67_PAD t={t} bay={j} pos={p} angle={angle:F1} d={Distance(p,role==2?InitialHQ(t):HQ(t)):F1}");
+            for(int kind=0;kind<2;kind++){
+                var reserve=RearPad(t,kind,false,out float yaw);
+                NewRig(kind,t,reserve,yaw,reserve:true,deploymentOnly:true);
+                for(int n=0;n<2;n++){
+                    var p=RearPad(t,3+kind*2+n,false,out yaw);
+                    NewRig(kind,t,p,yaw,bot:true).mapOrdinal=n;
+                }
+            }
+            for(int k=0;k<2;k++){
+                var p=RotorStart(t,k==1);
+                NewRig(2,t,p,RotorCourse(p,t),k==1,k==0);
+                if(arena==0){
+                    p=BoatDock(t,k==1);
+                    NewRig(3,t,p,k==1?Heading(seaTrack[t][0]-Flat(p)):t==0?90:-90,k==1,k==0);
+                }
+                var start=WingSpawn(t,k==1);
+                NewRig(WingIndex,t,start,Naval?fleetDecks[t].yaw:Heading(Flat(SiteAt(Middle(t))-start)),k==1,k==0);
+            }
+            for(int n=0;n<4;n++){
+                var p=RearPad(t,8+n,false,out float angle,null,true);
+                NewRig(BikeIndex,t,p,angle,bot:true).mapOrdinal=n;
             }
         }
-        // Keep the original twenty berth indices stable for the water and route graphs.
-        for(int t=0;t<2;t++)for(int k=0;k<2;k++){
-            var start=WingSpawn(t,k==1);
-            NewRig(WingIndex,t,start,Naval?fleetDecks[t].yaw:Heading(Flat(SiteAt(Middle(t))-start)),k==1,k==0);
+        AdjustMapFleet();
+    }
+    void AdjustMapFleet(){
+        foreach(var r in fleet){
+            if(r.mapOrdinal<0)continue;
+            bool disabled=r.mapOrdinal>=MapFleetRules67.MapStock(arena==1&&Assault,r.homeTeam,teamSize,r.Bike?2:r.type);
+            if(disabled==r.mapOff)continue;
+            r.mapOff=r.blocked=disabled;
+            r.go.SetActive(!disabled);
         }
     }
     Rig Available(int type,int t){
@@ -164,7 +183,10 @@ public partial class Frontline
             r.go.layer=a.team==0?Vehicle:EastVehicle;r.spotted=0;Paint(r.go,chassis[r.type],Coat(r.team));
             r.source=r.go.GetComponent<MeshFilter>().sharedMesh;
         }
-        if(r.Parked)LaunchWing(r);
+        if(r.Parked){
+            if(r.Wing)LaunchWing(r,a);
+            else r.go.SetActive(true);
+        }
         if(n==0&&r.Empty)At(EngineID(r)+"Start",r.pos,.52f);
         a.standby=null;a.ride=r;a.seat=n;r.crew[n]=a;
         a.go.SetActive(false);a.glide=a.swimming=a.surfaceGasp=false;a.speed=0;a.breath=1;
@@ -293,8 +315,8 @@ public partial class Frontline
         r.blocked=false;r.hp=r.max;r.pos=r.pad;r.yaw=r.homeYaw;
         r.nextDamageSmokeAt=0;
         r.reloadNoise=r.catapult=r.freeLift=r.speed=r.yVel=r.bank=r.roll=r.heat=r.cooldown=r.motor=r.shunt=r.reverse=r.unmanned=0;r.v=Vector3.zero;r.slip=r.steerAngle=r.currentTilt=r.turnSpeed=0;r.route=0;
-        ResetImpact(r);
-        r.go.transform.SetPositionAndRotation(r.pos,Y(r.yaw));r.go.SetActive(!r.Wing);RestorePanels(r);
+        r.groundRoll=false;ResetImpact(r);
+        r.go.transform.SetPositionAndRotation(r.pos,Y(r.yaw));r.go.SetActive(!r.Parked);RestorePanels(r);
         r.motionRotation=Y(r.yaw);r.motionStart=r.pos;
     }
     readonly RaycastHit[] probes=new RaycastHit[40];
@@ -342,6 +364,7 @@ public partial class Frontline
     }
     void DriveFrame(float dt){
         foreach(var r in fleet){
+            if(r.mapOff)continue;
             if(r.blocked){
                 if(Time.time>=r.respawn)RestoreRig(r);
                 continue;
@@ -374,6 +397,7 @@ public partial class Frontline
             if(r.blocked)continue;
             if(r.Parked){RigDamagePlume(r);continue;}
             GarageTick(r,dt);RigDamagePlume(r);Vent(r,dt);
+            if(r.Bike)UpdateBikeRiders(r);
             if(r.driver!=null)VehiclePulse(r,r.driver,dt);
             if(r.gunner&&ArmedSecond(r)){
                 var op=r.passenger;
@@ -400,11 +424,11 @@ public partial class Frontline
         float dir=gas<0?-.52f:1;
         float target=brake?0:Abs(gas)*cap*dir;
         float previous=r.speed;
-        float accel=brake?(r.Heavy?17:25):r.Heavy?8.86f:r.Air?15.42f:r.Boat?14.23f:14.86f;
+        float accel=brake?(r.Heavy?17:25):r.Bike?18:r.Heavy?8.86f:r.Air?15.42f:r.Boat?14.23f:14.86f;
         if(gas==0&&!brake)accel*=.546f;
         if(r.speed*gas<0)accel*=1.684f;
         r.speed=MoveTowards(r.speed,target,accel*grip*dt);
-        float degrees=r.Heavy?66:r.Boat?73:r.Air?77:91;
+        float degrees=r.Bike?103:r.Heavy?66:r.Boat?73:r.Air?77:91;
         float rolling=Clamp01(Abs(r.speed)/6);
         float turnSpeed=steer*degrees*(r.Air||r.Heavy?1:.292f+.708f*rolling)*(brake?1.167f:1)*((r.speed<-.32f||Abs(r.speed)<=.32f&&gas<0)&&!r.Air?-1:1);
         if(r.Land&&!r.Heavy)turnSpeed*=Lerp(1.19f,.742f,Clamp01(Abs(r.speed)/26));
@@ -515,6 +539,7 @@ public partial class Frontline
         r.aim=MoveTowardsAngle(r.aim,heading,dt*(local?336:124));
         float angle=-Asin(Clamp(dir.y,-1,1))*Rad2Deg;
         r.tilt=MoveTowardsAngle(r.tilt,angle,dt*164);
+        if(r.Bike)return;
         if(!r.Wing){r.crown.rotation=Y(r.aim);r.lattice.rotation=Quaternion.Euler(r.tilt,r.aim,0);}
         bool firing=local?Firing&&Time.time>=inputBrake&&(r.Wing||Abs(DeltaAngle(r.aim,heading))<27):
             who.target!=null&&Time.time>=who.aimAt&&Abs(DeltaAngle(r.aim,heading))<14&&ClearSight(p,who.target.Aim);
@@ -538,14 +563,15 @@ public partial class Frontline
             return;
         }
         outside=!cockpit;
-        var center=r.pos+Up(r.Air?1.77f:r.Heavy?2.696f:r.Boat?1.83f:2.486f);
+        var center=r.pos+Up(r.Bike?1.53f:r.Air?1.77f:r.Heavy?2.696f:r.Boat?1.83f:2.486f);
         var forward=Y(r.yaw)*Vector3.forward;
         if(cockpit){
+            if(r.Bike){p=Chase(center,center+forward*(player.Driver?.54f:-.41f));fov=71;return;}
             p=center+forward*(r.Air?1.943f:r.Heavy?.541f:r.Boat?.882f:.693f)+Up(r.Air?.273f:.109f);
             if(!r.Air)p=Chase(center,p);
             fov=Lerp(79,48,zoom);return;
         }
-        float dist=r.Rotor?16.8f:r.Heavy?10.4f:r.Boat?11.25f:8.532f;
+        float dist=r.Bike?5.7f:r.Rotor?16.8f:r.Heavy?10.4f:r.Boat?11.25f:8.532f;
         float lift=r.Rotor?4.55f:2.5f;
         if(r.Air)lift+=InverseLerp(6,-32,pitch)*(r.Rotor?3.66f:1.71f);
         var end=center+rot*V(0,lift*(1-(r.Air?.12f:.59f)*zoom),-dist*(1-.22f*zoom));

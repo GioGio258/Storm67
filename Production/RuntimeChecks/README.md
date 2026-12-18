@@ -199,3 +199,23 @@ Windows 在 Unity 重新构建后，从工程根目录运行：
 ## 桌面滑铲静音与动作连续性
 
 用 `dotnet run -c Release --project Production/SprintSlideChecks -- Assets/StreamingAssets/Wake.v67 leg-projection.svg` 运行 21–144 Hz 的离线侧视采样并生成骨架示意（不是实机截图）。实机用 `& '.\Windows\67风云.exe' -s67-sprint -logFile QuietSlide.log` 复核地面滑铲、跑跳接滑铲和普通重落地声。按 V 切第三人称，看跑到跳、落地、滑铲起身、站蹲切换；第一人称看脚部。如果启用了本地人物包，逐个更换角色复核起步、循环回绕和镜头切换。
+
+
+## 运营地图、试走、交通与遥控配备
+
+```powershell
+& '.\Windows\67风云.exe' -s67-walk -logFile FreeWalk.log
+& '.\Windows\67风云.exe' -s67-routes -breach -logFile AttackSpawn.log
+& '.\Windows\67风云.exe' -s67-cables -carrier -breach -logFile StraightCarrier.log
+& '.\Windows\67风云.exe' -s67-architecture -logFile SiteHouses.log
+& '.\Windows\67风云.exe' -s67-architecture -strip -breach -logFile VegasHouses.log
+& '.\Windows\67风云.exe' -s67-wing -logFile MapFleet.log
+& '.\Windows\67风云.exe' -s67-kits -logFile RemoteKits.log
+```
+
+- `S67_SITE_HOUSES` 记录每个地图／模式实际成功放置的新楼与门数。原生楼、先前已经布置的原生内装和 Vegas 的 2B 主体保留；除原先设计为开放的地点外，也会跳过无法不碰原生结构、门前通行、据点落脚或玩家工程的地块。旧编号据点岗楼不再出现；地图外景独立的原生地标标牌不属此规则。
+- E 开关门。关闭时挡住通过路线、开启后同一个碰撞跟随门板移开；人或载具卡在门口时关闭会取消。测试进门、上楼、开窗、可破坏物和坡地接地。
+- 试走在实体地图外缘停止，不响越界告警；走到原黑区不倒计时。步兵仍换弹和等待冷却，遥控雷保留三颗活跃上限，离开试走后数量回到正式规则。
+- 滑索回归用两端连线校验默认航母航线，并比较可视轨迹、乘员和 bot 用的同一条线。在有本地地形改动导致默认直线过不去时，允许旧逻辑找安全替代，日志为 `S67_CABLE_OBSTRUCTED_STRAIGHT`；不改自定义索的端点或形状。右键开镜、1/2 或滚轮切枪不应自动放手。
+- 自动生成的坦克、装甲和小摩托配额只计算地图车辆。摩托第三人称应看见前后两个座位和各自乘员；在威克岛舰上部署玩家飞机，起飞前等候无操作时不应被自动发射。
+- 验证两个遥控器在宽屏和 4:3 下都不挡准心，实物投放和远控仍用原来的实体；焊枪扣血显示与实际差值一致，友方载具回满时只给一次维修奖励。

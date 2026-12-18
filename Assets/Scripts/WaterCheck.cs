@@ -9,7 +9,7 @@ public partial class Frontline
     IEnumerator SeaCheck(){
         QuietTest();
         foreach(int team in new[]{0,1}){
-            var r=fleet[team*10+3];
+            var r=fleet.Find(m=>m.team==team&&m.Boat&&m.reserved);
             Check(r.Boat&&r.reserved&&Sailable(r.pos),"player launch "+team+" "+r.pos);
             r.blocked=true;r.respawn=1e6f;
             for(int i=0;i<106;i++){
@@ -18,7 +18,7 @@ public partial class Frontline
             }
             Check(Distance(r.pos,r.pad)>58,"launch channel clear "+team+" "+r.pos);
             r.go.SetActive(false);
-            r=fleet[team*10+9];
+            r=fleet.Find(m=>m.team==team&&m.Boat&&m.automatic);
             r.go.SetActive(true);
             Check(Sailable(r.pos),"support launch "+team+" "+r.pos);
             int steps=0;float sailed=0,maxZ=1e3f;
@@ -40,7 +40,7 @@ public partial class Frontline
             Debug.Log($"S67_PATROL team={team} waypoints={steps} travelled={sailed:F0} position={r.pos}");
             Check(steps>seaTrack[team].Length&&sailed>620&&maxZ<(team==0?-270:-48),"patrol loop "+team+" turns="+steps+" sailed="+sailed+" closest="+maxZ+" position="+r.pos);
         }
-        var boat=fleet[3];
+        var boat=fleet.Find(m=>m.team==side&&m.Boat&&m.reserved);
         boat.pos=V(19,WaterY,105);
         boat.turnSpeed=boat.speed=boat.slip=boat.yaw=0;
         boat.go.SetActive(true);Physics.SyncTransforms();

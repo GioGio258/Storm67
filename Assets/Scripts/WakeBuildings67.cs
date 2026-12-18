@@ -73,7 +73,8 @@ public partial class Frontline
                 h.Block(V(b.x,b.y,b.z),V(b.w,b.h,b.d),C(b.tint,b.alpha),roomMatter[(int)b.finish],b.solid);
                 h.pieces[h.pieces.Count-1].role=b.role;h.pieces[h.pieces.Count-1].assembly=b.group;
             }
-            h.Bake();if(room.OriginalHangar)wakeRooms.Add(h);else districtRooms.Add(h);blocks.Add(h);
+            h.Bake();SiteRoomDoors(room,at,h);
+            if(room.OriginalHangar)wakeRooms.Add(h);else districtRooms.Add(h);blocks.Add(h);
         });
         Debug.Log("S67_ARCH_DISTRICT map="+SectorKey+" hangar="+wakeRooms.Count+" retrofits="+districtRooms.Count);
     }

@@ -41,9 +41,10 @@ static partial class Program
         using var deck=new BinaryReader(compressed);
         Require(deck.ReadUInt32()==0x43373653,"carrier table");
         var platform=new Vector2[4];
+        var platformY=new float[4];
         for(int i=0;i<6;i++){
-            float x=deck.ReadSingle();deck.ReadSingle();float z=deck.ReadSingle();
-            if(i>=2)platform[i-2]=new Vector2(x,z);
+            float x=deck.ReadSingle(),y=deck.ReadSingle(),z=deck.ReadSingle();
+            if(i>=2){platform[i-2]=new Vector2(x,z);platformY[i-2]=y;}
             deck.ReadBytes(24);
             for(int j=0;j<6;j++)deck.ReadBytes(deck.ReadInt32()*14);
         }
@@ -63,6 +64,15 @@ static partial class Program
                 bool dryExit=Enumerable.Range(-1,3).Select(k=>p-Turn(dir,k*37)*4.7f)
                     .Any(q=>MathF.Abs(q.X)<304&&MathF.Abs(q.Y)<238&&H(q)>sea+.27f&&MathF.Abs(H(q)-h)<1.28f);
                 if(!dryExit)continue;
+                var source=platform[lane]+dir*-1.63f;
+                bool straight=true;
+                for(int t=1;t<96;t++){
+                    float phase=t/96f;var sample=Vector2.Lerp(source,p,phase);
+                    if(MathF.Abs(sample.X)>542||MathF.Abs(sample.Y)>542)continue;
+                    float height=platformY[lane]+.06f+(h+.07f-platformY[lane]-.06f)*phase;
+                    if(H(sample)>height+.20f){straight=false;break;}
+                }
+                if(!straight)continue;
                 accepted++;
                 float score=(p-seed).LengthSquared()+.34f*Vector2.Distance(p,platform[lane]);
                 if(score<rank){best=p;rank=score;}

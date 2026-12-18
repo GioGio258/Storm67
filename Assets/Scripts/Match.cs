@@ -114,7 +114,7 @@ public partial class Frontline
         if(armLib!=null)ChooseLocalPlayer(exam?0:Random.Range(0,armLib.players.Length));
         playing=true;ConfigureSites();
         exhibition.SetActive(false);
-        teamSize=new[]{12,20,32}[scale];
+        teamSize=new[]{12,20,32}[scale];AdjustMapFleet();
         ApplyClimate();
         BuildRoster();
         elapsed=0;stage=0;stageDelay=0;
@@ -193,7 +193,7 @@ public partial class Frontline
     void Deploy(){
         if(page!=Page.Deploy||Time.time<recallReady)return;
         if(deployCar>=0){
-            var v=Available(deployCar,side);
+            var v=DeploymentRide(deployCar,side);
             if(v==null||!StageReserve(v)){Notify("载具正在整备");return;}
             PutPlayer(v.pos+Up(1.2f),v.pos+Y(v.yaw)*Vector3.forward);
             if(Board(player,v)&&player.lives==1)LoadTeam(v);return;

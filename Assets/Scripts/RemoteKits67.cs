@@ -183,6 +183,9 @@ public partial class Frontline
         var next=p+Y(g.heading)*Vector3.ClampMagnitude(XZ(move.x,move.y),1)*(dt*(g.kind==Rover?5.65f:8.68f));
         if(g.kind==Rover){
             if(TryToyStep(g,p,next,out var floor))g.go.transform.position=floor;
+            var heading=Y(g.heading)*Vector3.forward;
+            var turn=Quaternion.LookRotation(Vector3.ProjectOnPlane(heading,g.groundNormal),g.groundNormal);
+            g.go.transform.rotation=Quaternion.Slerp(g.go.transform.rotation,turn,1-Exp(-dt*13));return;
             g.go.transform.rotation=Y(g.heading);
             return;
         }
@@ -204,19 +207,34 @@ public partial class Frontline
     bool TryToyStep(FieldItem g,Vector3 p,Vector3 next,out Vector3 floor){
         floor=p;var move=Flat(next-p);
         if(move.sqrMagnitude<.000001f)return false;
-        if(!KitFloor(g.by,next,out var hit,.48f,.7f))return false;
-        var facing=move.normalized;
+        if(!TraceGround(next,out var ground,.64f,.75f)||ground.normal.y<KitRules67.RoverSlopeNormal||
+            Wet(ground.point)||!GroundZone(g.by.team,ground.point))return false;
+        var hit=ground.point+Up(.026f);var facing=move.normalized;
+        float climb=hit.y-p.y;
+        bool incline=ground.normal.y<.80f&&Vector3.Dot(Flat(ground.normal),facing)<-.13f&&climb>.018f;
+        if(!KitRules67.RoverRise(climb,move.magnitude,incline))return false;
+        if(incline){
+            var mid=(p+hit)*.5f;
+            if(!TraceGround(mid,out var middle,.38f,.45f)||
+                Abs(middle.point.y-mid.y)>.17f||middle.normal.y<KitRules67.RoverSlopeNormal)return false;
+            var q=Quaternion.LookRotation(Vector3.ProjectOnPlane(facing,ground.normal),ground.normal);
+            var from=p+q*Up(.30f);var to=hit+q*Up(.30f);var delta=to-from;
+            var box=V(.283f,.174f,.282f);
+            if(Physics.BoxCast(from,box,delta.normalized,out _,q,delta.magnitude,Scenery,QueryTriggerInteraction.Ignore)||
+               Physics.CheckBox(to,box,q,Scenery,QueryTriggerInteraction.Ignore))return false;
+            floor=hit;g.groundNormal=ground.normal;return true;
+        }
         if(Abs(hit.y-p.y)<.07f&&!ToySweep(p,hit)){
             // The front of the short rover must clear the riser before its centre reaches it.
             if(!KitFloor(g.by,next+facing*.31f,out var nose,.48f,.7f)||nose.y<=hit.y+.07f)return false;
             hit.y=nose.y;
         }
-        if(hit.y>p.y+.34f||hit.y<p.y-.44f)return false;
+        if(!KitRules67.RoverRise(hit.y-p.y,move.magnitude,false))return false;
         float y=Max(p.y,hit.y);
         var up=V(p.x,y,p.z);var across=V(hit.x,y,hit.z);
         if(!ToySweep(p,up)||!ToySweep(up,across)||!ToySweep(across,hit)||
            Physics.CheckBox(hit+Up(.237f),V(.289f,.179f,.289f),Quaternion.identity,Scenery,QueryTriggerInteraction.Ignore))return false;
-        floor=hit;return true;
+        floor=hit;g.groundNormal=ground.normal;return true;
     }
     void LayGameMine(FieldItem rover){
         bool practice=PracticeSupply(rover.by);
@@ -308,6 +326,7 @@ public partial class Frontline
             "左键 标记 / 引爆敌方装置  ·  右键 放大  ·  E 退出",px,H-85,15,paper,1);
         Bar(px-w/2+15,H-67,w-30,4,g.hp<20?coral:teal,g.hp/KitRules67.ToyHealth);
         Bold("设备 "+CeilToInt(g.hp)+" / 50",px,H-43,13,teal,1);
+        if(Time.time<contactUntil&&g.kind==Rover)Bold(contact,px,195,17,teal,1);
         if(Time.time<noticeEnd)Bold(notice,px,167,15,gold,1);
     }
 }
