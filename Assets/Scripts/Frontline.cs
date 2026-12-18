@@ -166,6 +166,7 @@ public partial class Frontline : MonoBehaviour
         if(target!=Page.Play&&ready){HideGloves();ClearCabin();}
         if(target!=Page.Down)ClearFocusPass();
         if(target==Page.Deploy||target==Page.Results)ResetReport();
+        if(target==Page.Deploy||target==Page.Down||target==Page.Results||target==Page.Lobby)confirmed.Clear();
         page=target;lastChange=Time.unscaledTime;
         Time.timeScale=(playing&&!simulating)?0:1;
         AudioListener.pause=playing&&!simulating&&page!=Page.Results;

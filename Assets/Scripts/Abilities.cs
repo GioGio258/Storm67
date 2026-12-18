@@ -75,7 +75,7 @@ public partial class Frontline
             if(from==player){sight=b;peekAt=Time.time+2.736f;}
         }
         if(b.hp>0)return;
-        confirmed.Push(Confirmations67.Kind(from!=null&&from==player,true,false,vehicleLoss,headContact),Time.time);
+        confirmed.Push(Confirmations67.Kind(from!=null&&from==player,true,false,vehicleLoss,headContact));
         if(from!=null){
             if(from==player)Merit(106,from.ride!=null?"载具压制":"压制 "+b.call);
             else from.score+=100;

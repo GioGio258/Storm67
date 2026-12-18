@@ -16,26 +16,22 @@ public partial class Frontline
     void ConfirmedIcons(){
         if(!active||Reviewing)return;
         float now=Time.time;
-        confirmed.Prune(now);
-        if(confirmed.Count==0)return;
-        const float cell=2.1f,step=33,full=11*cell;
-        float at=py+69f;
-        for(int i=0;i<confirmed.Count;i++){
-            var mark=confirmed.At(i);
-            float alpha=Clamp01(confirmed.Left(i,now)/.24f);
-            float x=px+(i-(confirmed.Count-1)*.5f)*step;
-            Box(x-15,at-15,30,30,ink,.86f*alpha);
-            int tint=Confirmations67.Color(mark);
-            var glyph=mark==ConfirmedMark67.Vehicle?Confirmations67.Gear:Confirmations67.Skull;
-            for(int y=0;y<glyph.Length;y++){
-                int row=glyph[y];
-                for(int start=0;start<11;){
-                    if((row&(1<<(10-start)))==0){start++;continue;}
-                    int end=start+1;
-                    while(end<11&&(row&(1<<(10-end)))!=0)end++;
-                    Box(x-full*.5f+start*cell,at-full*.5f+y*cell,(end-start)*cell,cell,tint,alpha);
-                    start=end;
-                }
+        confirmed.Advance(now);
+        var mark=confirmed.Current;
+        if(mark==ConfirmedMark67.None)return;
+        const float cell=2.1f,full=11*cell;
+        float alpha=confirmed.Alpha(now),x=px,at=py+69f;
+        Box(x-15,at-15,30,30,ink,.86f*alpha);
+        int tint=Confirmations67.Color(mark);
+        var glyph=mark==ConfirmedMark67.Vehicle?Confirmations67.Gear:Confirmations67.Skull;
+        for(int y=0;y<glyph.Length;y++){
+            int row=glyph[y];
+            for(int start=0;start<11;){
+                if((row&(1<<(10-start)))==0){start++;continue;}
+                int end=start+1;
+                while(end<11&&(row&(1<<(10-end)))!=0)end++;
+                Box(x-full*.5f+start*cell,at-full*.5f+y*cell,(end-start)*cell,cell,tint,alpha);
+                start=end;
             }
         }
     }

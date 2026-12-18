@@ -1,29 +1,32 @@
 using System;
+using System.Collections.Generic;
 
 internal enum ConfirmedMark67 : byte { None, Infantry, Head, Vehicle }
 
 internal sealed class Confirmations67
 {
-    const float Life=1.24f;
-    readonly (ConfirmedMark67 mark,float until)[] items=new (ConfirmedMark67,float)[5];
-    internal int Count{get;private set;}
-    internal ConfirmedMark67 At(int i)=>items[i].mark;
-    internal float Left(int i,float now)=>items[i].until-now;
-    internal void Clear()=>Count=0;
-    internal void Prune(float now){
-        int keep=0;
-        for(int i=0;i<Count;i++)if(items[i].until>now)items[keep++]=items[i];
-        Count=keep;
+    readonly Queue<ConfirmedMark67> pending=new Queue<ConfirmedMark67>(64);
+    float begins,until;
+    internal ConfirmedMark67 Current{get;private set;}
+    internal int Pending=>pending.Count;
+    internal void Clear(){pending.Clear();begins=until=0;Current=ConfirmedMark67.None;}
+    internal float Alpha(float now)=>Current==ConfirmedMark67.None?0:
+        Math.Min(1,Math.Max(0,(now-begins+.023f)/.071f))*Math.Min(1,Math.Max(0,(until-now)/.10f));
+    internal void Advance(float now){
+        if(Current!=ConfirmedMark67.None&&now<until)return;
+        Current=pending.Count==0?ConfirmedMark67.None:pending.Dequeue();
+        if(Current==ConfirmedMark67.None)return;
+        begins=now;
+        // Each entry gets at least one presentation tick, even when a frame is late.
+        // Shorten a big backlog slightly rather than dropping simultaneous events.
+        until=now+(Current==ConfirmedMark67.Vehicle?.42f:pending.Count>8?.22f:.37f);
     }
-    internal void Push(ConfirmedMark67 mark,float now){
-        if(mark==ConfirmedMark67.None)return;
-        Prune(now);
-        if(Count==items.Length)Array.Copy(items,1,items,0,--Count);
-        items[Count++]=(mark,now+Life);
+    internal void Push(ConfirmedMark67 mark){
+        if(mark!=ConfirmedMark67.None)pending.Enqueue(mark);
     }
     internal static ConfirmedMark67 Kind(bool local,bool defeated,bool hull,bool passenger,bool head)=>
-        !local||!defeated||passenger?ConfirmedMark67.None:
-        hull?ConfirmedMark67.Vehicle:head?ConfirmedMark67.Head:ConfirmedMark67.Infantry;
+        !local||!defeated?ConfirmedMark67.None:
+        hull?ConfirmedMark67.Vehicle:head&&!passenger?ConfirmedMark67.Head:ConfirmedMark67.Infantry;
 
     // Check only the short part of the confirmed game hit within the capsule.
     // The original cast still decides all collisions and damage.

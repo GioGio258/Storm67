@@ -187,7 +187,7 @@ public partial class Frontline
             return;
         }
         float ground=Height(next);
-        next.y=Clamp(next.y+rise*dt*6.1f,Max(WaterY,ground)+.75f,Max(WaterY,ground)+19);
+        next.y=Clamp(next.y+rise*dt*6.1f,Max(WaterY,ground)+.75f,Max(WaterY,ground)+KitRules67.ScoutHeight);
         if(!InTheatre(next,true))return;
         var delta=next-p;
         var d=delta.magnitude;

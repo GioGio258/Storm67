@@ -19,6 +19,7 @@ internal struct KitHold67
 internal static class KitRules67
 {
     internal const float ToyHealth=50,DetectorHealth=25;
+    internal const float ScoutHeight=38f;
     internal const int SmokeRounds=3,MineStock=3;
     internal const float MineDamage=146,MineRadius=5.3f,MinePush=4.9f;
     internal static int FourthBudget(int gameClass)=>gameClass==1?SmokeRounds:1;

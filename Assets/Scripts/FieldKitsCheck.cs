@@ -106,6 +106,15 @@ public partial class Frontline
         var drone=FindOwnDevice(a,ScoutToy);
         Check(drone!=null&&InKitView&&drone.hp==50,"scout slot launches a 50-HP observation toy");
         if(drone!=null){
+            var parked=KitPoint(drone);float land=Max(WaterY,Height(parked));
+            Check(parked.y<land+4.3f,"observer still deploys low");
+            drone.go.transform.position=V(parked.x,land+18.9f,parked.z);
+            StepToy(drone,Vector2.zero,1,1/32f);
+            Check(KitPoint(drone).y>land+19,"drone can cross the old ceiling");
+            drone.go.transform.position=V(parked.x,land+37.94f,parked.z);
+            for(int i=0;i<8;i++)StepToy(drone,Vector2.zero,1,1/32f);
+            Check(Abs(KitPoint(drone).y-land-38)<.001f,"drone stops at exactly twice the old ceiling");
+            drone.go.transform.position=parked;
             var floor=p+XZ(1.58f,-1.4f);
             var mine=GroundKit(foe,KitMine,floor,20);Physics.SyncTransforms();
             var goal=KitPoint(mine)+Up(.14f);var eye=goal+Up(2.35f);

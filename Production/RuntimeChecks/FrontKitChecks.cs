@@ -23,6 +23,7 @@ static partial class Program
             if(FrontRecovery67.LandSpawn(true,mask,team,true,true))valid++;
         }
         Require(valid==4&&FrontRecovery67.SearchReach(4)>FrontRecovery67.SearchReach(2),"extended in-sector berth search");
+        Require(KitRules67.ScoutHeight==2*19f,"scout game ceiling is twice the old cap");
         Console.WriteLine("PASS front recovery: real displacement, closed sectors, fresh lives and legal motor berths");
     }
 
