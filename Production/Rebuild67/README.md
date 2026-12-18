@@ -13,5 +13,7 @@ Windows 游戏重新构建后，在工程根运行：
 & '.\Windows\67风云.exe' -s67-remade -strip -logFile Remade-Strip-Conquest.log
 & '.\Windows\67风云.exe' -s67-remade -strip -breach -logFile Remade-Strip-Breakthrough.log
 ```
+“实地预览”在重制地图的桥梁页仅观察，空格和“下一座桥”切换真实新桥面；不会进入旧版断桥演示。用 `-s67-tour`，追加 `-strip` 测拉斯维加斯；再分别追加 `-s67-legacy-maps` 验证旧地图原有桥梁演示。
+
 离线：`dotnet run --project Production/Rebuild67/Checks -c Release -- . Assets/Resources/Tide/Remade67`。
 离线测试使用生产包解压器与生产 V677 读取器。Windows/Unity 渲染与操作仍需实际玩家版验证。

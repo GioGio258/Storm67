@@ -22,12 +22,34 @@ public partial class Frontline
     // Cached local block centres and half-sizes. They are shared by all angles of one exhibit.
     Vector3[] displayCenters,displayHalf;
     int ExhibitIndex=>exhibits[tourTab];
-    int ExhibitCount=>tourTab==0?3:tourTab==1?bridges.Count/4:tourTab==2?SiteCount:tourTab==4?vehicles.Length:tourTab==5?equipment.Length+1:1;
-    Shell SurveyBridge=>bridges[exhibits[1]*4+1];
+    int ExhibitCount=>CountExhibits(tourTab);
+    int CountExhibits(int tab)=>tab==0?3:tab==1?SurveyBridgeCount:tab==2?SiteCount:tab==4?vehicles.Length:tab==5?equipment.Length+1:1;
+    bool TourTabAvailable(int tab)=>tab>=0&&tab<exhibits.Length&&CountExhibits(tab)>0;
+    int SurveyBridgeCount=>Remade?RemadeSurveyBridges.Count:bridges.Count/4;
+    Shell SurveyBridge=>!Remade&&exhibits[1]>=0&&exhibits[1]<SurveyBridgeCount?bridges[exhibits[1]*4+1]:null;
+    (string name,RemadeDeck67 deck) SurveyRemadeBridge=>RemadeSurveyBridges[exhibits[1]];
+    List<(string name,RemadeDeck67 deck)> remadeSurveyBridges;
+    List<(string name,RemadeDeck67 deck)> RemadeSurveyBridges{
+        get{
+            if(remadeSurveyBridges!=null)return remadeSurveyBridges;
+            remadeSurveyBridges=new List<(string,RemadeDeck67)>();
+            if(!Remade)return remadeSurveyBridges;
+            // Each marker must resolve to an existing named deck position in the
+            // asset manifest. Do not render, damage or create bridge geometry here.
+            foreach(var hint in TourSelection67.BridgeStops(arena)){
+                foreach(var d in remadeMap.decks){
+                    if(!TourSelection67.AtStop(d.x,d.z,hint.x,hint.z))continue;
+                    remadeSurveyBridges.Add((hint.name,d));break;
+                }
+            }
+            return remadeSurveyBridges;
+        }
+    }
+    string SurveyLandmark=>!Remade?Landmark:arena==0?"雷达圆顶":"艺廊广场";
     Shell SurveyPost=>watchposts[exhibits[2]];
     void BeginSurvey(int tab){
         if(playing||transition)return;
-        if(nextSurvey>=0){exhibits[tab]=nextSubject;nextSurvey=-1;}
+        if(nextSurvey>=0){if(TourTabAvailable(tab))exhibits[tab]=nextSubject;nextSurvey=-1;}
         PageTo(Page.Survey);
         exhibition.SetActive(false);
         SelectExhibit(tab);
@@ -65,13 +87,16 @@ public partial class Frontline
         }
     }
     void CycleExhibit(int step){
-        if(ExhibitCount==1){SelectExhibit((tourTab+6+step)%6);return;}
-        exhibits[tourTab]=(ExhibitIndex+ExhibitCount+step)%ExhibitCount;
+        if(ExhibitCount<=1){
+            SelectExhibit(TourSelection67.Adjacent(tourTab,step,exhibits.Length,TourTabAvailable));return;
+        }
+        exhibits[tourTab]=TourSelection67.Wrap(ExhibitIndex+step,ExhibitCount);
         SelectExhibit(tourTab);
     }
     void SelectExhibit(int tab){
         HideExhibit();
-        tourTab=tab;exhibits[tab]=ExhibitIndex%ExhibitCount;
+        if(!TourTabAvailable(tab))tab=0;
+        tourTab=tab;exhibits[tab]=TourSelection67.Wrap(ExhibitIndex,ExhibitCount);
         showStart=Time.time;turntable=pitchTable=0;inspectZoom=1;
         if(tab>=4)BuildExhibit();
         SurveyMotion(0);
@@ -147,7 +172,10 @@ public partial class Frontline
     bool TourBusy=>Time.time-touchedAt[tourTab]<(tourTab==3?.65f:1.55f)||tourTab==1&&mending.Count>0;
     void TriggerExhibit(){
         if(transition||TourBusy)return;
-        if(tourTab==0){SelectExhibit(1);return;}
+        if(tourTab==0){SelectExhibit(TourTabAvailable(1)?1:2);return;}
+        if(tourTab==1&&Remade){CycleExhibit(1);return;}
+        if(tourTab==1&&SurveyBridge==null){SelectExhibit(0);return;}
+        if(tourTab==2&&SurveyPost==null)return;
         if(tourTab>=4){CycleExhibit(1);return;}
         if(tourTab==2&&(SurveyPost.damaged||RemoveWakePost(ExhibitIndex)&&!shelters.Exists(s=>s.site==ExhibitIndex&&s.Standing))){RefreshSurvey(false);return;}
         touchedAt[tourTab]=Time.time;tourDirty=true;
@@ -182,8 +210,15 @@ public partial class Frontline
             float sway=k==2?.019f:1;
             OrbitExhibit(aim,p-aim+XZ(Sin(t*.13f)*11,Sin(t*.19f)*4.7f)*sway,k==1?67:k==2?58:60);
         }else if(tourTab==1){
-            var aim=SurveyBridge.origin+Up(.12f);
-            OrbitExhibit(aim,arena==1?V(-22,13,7):k==0?V(7,11,-24):k<=2?V(6,10,19):V(-4,10,-22),54);
+            if(Remade){
+                var d=SurveyRemadeBridge.deck;
+                var aim=V(d.x,d.top,d.z);
+                var offset=d.width>=d.depth?V(5,12,-24):V(-23,13,6);
+                OrbitExhibit(aim,offset,54);
+            }else if(SurveyBridge!=null){
+                var aim=SurveyBridge.origin+Up(.12f);
+                OrbitExhibit(aim,arena==1?V(-22,13,7):k==0?V(7,11,-24):k<=2?V(6,10,19):V(-4,10,-22),54);
+            }
         }else if(tourTab==2){
             ZoneView(k,out var look,out var offset);
             OrbitExhibit(look,offset,61);
@@ -191,7 +226,11 @@ public partial class Frontline
         }else if(tourTab==3){
             var pos=arena==0?V(-45,20,-21):V(-42,18,32);
             var aim=Up(14.5f);
-            OrbitExhibit(mast.origin+aim,pos-aim,51);
+            if(Remade){
+                aim=arena==0?AtGround(-64,203,10.2f):AtGround(209,201,1.15f);
+                OrbitExhibit(aim,arena==0?V(-36,16,-29):V(-16,8,19),51);
+            }else if(mast!=null)OrbitExhibit(mast.origin+aim,pos-aim,51);
+            else OrbitExhibit(SiteAt(0)+Up(2),V(-24,16,-20),51);
         }else if(tourTab==4){
             bool boat=arena==0&&k==3;
             float bob=Sin(t*2.15f)*(boat?.068f:k==2?.21f:IsWing(k)?.35f:0);

@@ -14,6 +14,21 @@ static class RebuildChecks
             string name=map==0?"Wake":"Strip";
             using var manifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(assets,name+".json")));
             var book=manifest.RootElement;int parts=book.GetProperty("parts").GetInt32(),length=book.GetProperty("rawLength").GetInt32();
+            var stops=TourSelection67.BridgeStops(map);
+            foreach(var stop in stops)
+                Need(book.GetProperty("decks").EnumerateArray().Count(d=>TourSelection67.AtStop(
+                    d.GetProperty("x").GetSingle(),d.GetProperty("z").GetSingle(),stop.x,stop.z))==1,
+                    "bridge preview target is uniquely present: "+stop.name);
+            Need(stops.Length==(map==0?4:3),"each map's read-only navigation count");
+            Need(TourSelection67.Wrap(-1,stops.Length)==stops.Length-1&&
+                TourSelection67.Wrap(stops.Length,stops.Length)==0&&TourSelection67.Wrap(4,0)==0,
+                "bridge count wraps, empty never reaches modulo zero");
+            Need(TourSelection67.Adjacent(0,1,6,x=>x!=1)==2&&
+                TourSelection67.Adjacent(2,-1,6,x=>x!=1)==0&&
+                TourSelection67.Adjacent(0,1,6,x=>x!=2)==1,
+                "empty bridge tab is skipped, populated legacy bridge tab stays reachable");
+            Console.WriteLine($"PASS {name}: {stops.Length} read-only bridge overlooks; survey navigation and empty fallbacks");
+
             byte[] Segment(int i)=>File.ReadAllBytes(Path.Combine(assets,name+"_"+i.ToString("D2")+".bytes"));
             using(var s=RemadePayload67.Open(length,parts,Segment)){
                 var summary=ValidateGameReader(s,map,book);

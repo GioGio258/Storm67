@@ -31,11 +31,12 @@ public partial class Frontline
         Bold(" /    "+Location,x+143,53,17,teal);
         for(int i=0;i<tourTabs.Length;i++){
             float u=px-322+i*93;
-            bool on=tourTab==i,over=Over(u,31,86,44);
-            Box(u,31,86,44,on?gold:over?mid:ink,on?1:.72f);
+            bool available=i==6||TourTabAvailable(i);
+            bool on=tourTab==i,over=available&&Over(u,31,86,44);
+            Box(u,31,86,44,on?gold:over?mid:ink,on?1:available?.72f:.4f);
             Bold((i+1).ToString(),u+17,53,13,on?ink:muted,1);
-            Bold(tourTabs[i],u+52,52,17,on?ink:paper,1);
-            if(Clicked(u,31,86,44)){
+            Bold(tourTabs[i],u+52,52,17,on?ink:available?paper:muted,1);
+            if(available&&Clicked(u,31,86,44)){
                 if(i==6){EnterWalk();return;}
                 SelectExhibit(i);
             }
@@ -51,7 +52,11 @@ public partial class Frontline
             heading=Location;
             status=k==0?(arena==0?"海岛   /   潮滩与雷达站":"城区   /   霓虹街区"):
                 k==1?"鸟瞰   /   主战区":arena==0?"街景   /   西桥头":"街景   /   星光大道";
-            action="查看桥梁";
+            action=TourTabAvailable(1)?"查看桥梁":"查看据点";
+        }else if(tourTab==1&&Remade){
+            heading=SurveyRemadeBridge.name;
+            status="桥面预览    /    仅观察";
+            action="下一座桥";
         }else if(tourTab==1){
             var bridge=SurveyBridge;
             bool lost=bridge.ruin,fix=mending.Count>0;
@@ -67,7 +72,7 @@ public partial class Frontline
             status=(RemoveWakePost(k)?"开阔据点":SurveyPost.damaged?"受损":"完好")+"    /    "+n;
             action=busy?"冲击中…":SurveyPost.damaged||RemoveWakePost(k)&&n==0?"复原场地":RemoveWakePost(k)?"摧毁掩体":"破坏场景";
         }else if(tourTab==3){
-            heading=Landmark;
+            heading=SurveyLandmark;
             status="天气预览    /    "+weatherNames[weather];
             action=busy?"切换中…":"切换天气";
         }else{
