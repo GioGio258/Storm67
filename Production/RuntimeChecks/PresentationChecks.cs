@@ -8,10 +8,12 @@ static partial class Program
                 AimTurn(true,zoom)<=AimTurn(true,zoom-.1f),"mouse factor resets, scoped turn monotone");
         }
         foreach(bool inside in new[]{true,false}){
-            float normal=RainVolume(.9f,inside,true,false);
-            Require(Math.Abs(RainVolume(.9f,inside,true,true)-normal*.42f)<.0001f&&
-                RainVolume(.9f,inside,false,true)==normal&&RainVolume(.9f,inside,false,false)==normal,
-                "Wake menu only, indoors/outdoors");
+            float normal=.9f*(inside?.124f:.31f);
+            Require(Math.Abs(RainVolume(.9f,inside,true,Page.Lobby,false)-normal*.084f)<.0001f&&
+                Math.Abs(RainVolume(.9f,inside,true,Page.Setup,false)-normal*.084f)<.0001f&&
+                Math.Abs(RainVolume(.9f,inside,true,Page.Options,true)-normal*.20f)<.0001f&&
+                RainVolume(.9f,inside,false,Page.Lobby,false)==normal&&RainVolume(.9f,inside,true,Page.Studio,false)==normal,
+                "Wake menu routes through setup and quiets only the intended audio context");
         }
         foreach(float hp in new[]{100f,417f,735f}){
             Require(!DamageSmoke(0,hp,true)&&!DamageSmoke(hp*.34f,hp,false)&&

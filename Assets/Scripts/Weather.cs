@@ -76,7 +76,7 @@ public partial class Frontline
         if(rain>0)drizzle.transform.position=e+Flat(dir)*7.06f+Up(14.773f)+(Seat==null?default:Vector3.ClampMagnitude(Seat.v*.46f,11.38f));
         var emission=drizzle.emission;
         emission.rateOverTime=rain*(detail==0?1680:4870);
-        rainSound.volume=PresentationTuning67.RainVolume(rain,inside,arena==0,page==Page.Lobby||page==Page.Boot,playing);
+        rainSound.volume=PresentationTuning67.RainVolume(rain,inside,arena==0,page,playing);
         if(Time.time>=weatherStep||instant){
             weatherStep=Time.time+.087f;
             LightPools(e,dir);

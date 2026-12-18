@@ -8,7 +8,6 @@ using static Clay;
 // One persistent piece of state between rounds: the setup chosen by the local player.
 public partial class Frontline : MonoBehaviour
 {
-    enum Page { Boot, Lobby, Setup, Guide, Options, Deploy, Play, Down, Pause, Results, Orders, Record, Survey, Studio }
     enum Battle { Conquest, Breach }
     static Battle mode;
 #if (UNITY_ANDROID && !UNITY_EDITOR) || STORM_PCVR

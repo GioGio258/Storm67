@@ -3,16 +3,19 @@ static class Program
     static void Require(bool ok,string check){if(!ok)throw new InvalidOperationException(check);}
     static void Main(){
         SprintSlideRules();
-        foreach(bool inside in new[]{true,false}){
-            foreach(bool wake in new[]{true,false})
-            foreach(float rain in new[]{0f,.12f,.55f,.9f,1f}){
-                float original=PresentationTuning67.RainVolume(rain,inside,wake,false);
-                float menu=PresentationTuning67.RainVolume(rain,inside,wake,true);
-                Require(Math.Abs(PresentationTuning67.RainVolume(rain,inside,wake,false,true)-original*.2f)<.0001f,"match gain ratio");
-                Require(Math.Abs(menu-original*(wake?.42f*.20f:1))<.0001f,"only Wake menu gets the additional one-fifth reduction");
-            }
+        var menus=new[]{Page.Boot,Page.Lobby,Page.Setup,Page.Options,Page.Guide,Page.Record};
+        var previews=new[]{Page.Studio,Page.Survey};
+        foreach(bool inside in new[]{true,false})
+        foreach(bool wake in new[]{true,false})
+        foreach(bool playing in new[]{true,false})
+        foreach(float rain in new[]{0f,.12f,.55f,.9f,1f})
+        foreach(Page page in Enum.GetValues<Page>()){
+            float nominal=rain*(inside?.124f:.31f);
+            float gain=previews.Contains(page)?1:playing?.20f:wake&&menus.Contains(page)?.084f:1;
+            Require(Math.Abs(PresentationTuning67.RainVolume(rain,inside,wake,page,playing)-nominal*gain)<.0001f,
+                $"rain route {page}, Wake={wake}, match={playing}, indoor={inside}");
         }
-        Console.WriteLine("PASS match rain gain at one-fifth for both maps and indoor/outdoor, Wake menu also one-fifth of its former gain");
+        Console.WriteLine("PASS production rain page routes: both maps, all pages, mid-match settings and previews");
     }
     static void SprintSlideRules(){
         var latch=new SprintLatch67();

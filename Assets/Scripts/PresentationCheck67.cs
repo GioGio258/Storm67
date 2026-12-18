@@ -7,16 +7,26 @@ public partial class Frontline
 {
     IEnumerator PresentationTrial(){
         Check(page==Page.Lobby&&!playing,"starts in main menu");
-        WeatherChange(3,true);
-        Check(Abs(rainSound.volume-(inside?.124f:.31f)*(arena==0?.42f*.20f:1))<.001f,
-            "Wake menu rain bed is one fifth of its former menu gain");
+        void CheckRain(float gain,string context){
+            WeatherChange(3,true);
+            Check(Abs(rainSound.volume-(inside?.124f:.31f)*gain)<.001f,context);
+        }
+        float title=arena==0?.42f*.20f:1;
+        CheckRain(title,"title rain gain");
+        ShowSetup();Check(page==Page.Setup,"normal setup opens from lobby");
+        CheckRain(title,"custom match setup keeps title rain gain");PageTo(returnTo);
+        foreach(var menu in new[]{Page.Options,Page.Guide,Page.Record}){
+            PageTo(menu);CheckRain(title,menu+" keeps title rain gain");PageTo(returnTo);
+        }
 
         QuietTest();
         var p=TestRoad(5);var look=p+V(8,1.65f,0);
         yield return Dress(0,p,look);
-        WeatherChange(3,true);
-        Check(page==Page.Play&&Abs(rainSound.volume-(inside?.124f:.31f)*.20f)<.001f,
-            "same downpour in game uses one fifth of its former sound gain");
+        Check(page==Page.Play,"in the active match after deployment");
+        CheckRain(.20f,"same downpour in game uses one fifth of its former sound gain");
+        Pause();PageTo(Page.Options);
+        CheckRain(.20f,"in-match settings retain the normal in-match rain gain");
+        PageTo(returnTo);Resume();
 
         Vector2 Turn(bool scope){
             testAim=scope;testMouse=new Vector2(.65f,.42f);
