@@ -25,7 +25,7 @@ public partial class Frontline
         center+=direction*(.5f*(rear+far)-Vector3.Dot(center-r.pos,direction));
         depth=(far-rear)*.5f;
         GardenTravel(center,side,wide,depth);
-        if(shoulders==null||BridgeFoot(center.x,center.z)||Abs(center.y-Soil(center.x,center.z))>3)return;
+        if(shoulders==null||BridgeFoot(center.x,center.z)||Abs(center.y-(Remade?RemadeContactGround(center):Soil(center.x,center.z)))>3)return;
         float dx=Abs(side.x)*wide+Abs(direction.x)*depth,dz=Abs(side.z)*wide+Abs(direction.z)*depth;
         int xa=Max(0,FloorToInt((center.x-dx+320)*4)),xb=Min(2559,FloorToInt((center.x+dx+320)*4));
         int za=Max(0,FloorToInt((center.z-dz+256)*4)),zb=Min(2047,FloorToInt((center.z+dz+256)*4));
@@ -36,11 +36,11 @@ public partial class Frontline
             var at=XZ(.25f*x-319.875f,.25f*z-255.875f);
             var offset=at-center;
             if(Abs(Vector3.Dot(offset,direction))>depth||Abs(Vector3.Dot(offset,side))>wide)continue;
-            float ground=Soil(at.x,at.z);
+            float ground=Remade?RemadeContactGround(V(at.x,center.y,at.z)):Soil(at.x,at.z);
             if(Abs(ground-center.y)>2.7f||BridgeFoot(at.x,at.z))continue;
             shoulders[index>>3]&=unchecked((byte)~bit);
             int baseY=Max(0,FloorToInt((ground+8)*4+.41f));
-            for(int y=baseY;y<Min(128,baseY+11);y++){
+            for(int y=baseY;y<(Remade?baseY+11:Min(128,baseY+11));y++){
                 if(!field.TryGetValue(new Vector3Int(x>>6,y>>6,z>>6),out var t))continue;
                 OpenTile(t);
                 int cell=((x&63)<<12)+((y&63)<<6)+(z&63);

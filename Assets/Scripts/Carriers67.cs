@@ -140,7 +140,7 @@ public partial class Frontline
                 int t=j/2;
                 var ship=fleetDecks[t];var platform=fleetDecks[j+2];
                 string name=(t==0?"北线":"西线")+(j%2+1);
-                var anchor=FrontRecovery67.CornerAnchor(j);
+                var anchor=Remade?FrontRecovery67.RemadeAnchor(j):FrontRecovery67.CornerAnchor(j);
                 Vector3 seed=XZ(anchor.x,anchor.z);
                 var outward=Flat(seed-platform.origin).normalized;
                 var enter=platform.origin-outward*FrontRecovery67.PlatformArrival+Up(.10f);

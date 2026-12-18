@@ -23,7 +23,7 @@ public partial class Frontline
             int kind=(int)f[2],zone=(int)f[3];
             if(kind==0){
                 var where=Mark(f);
-                watchposts[zone]=FitSiteHouse(where,zone);
+                watchposts[zone]=Remade?null:FitSiteHouse(where,zone);
                 if(watchposts[zone]==null){
                     // Preserve the tour/map position, not the numbered asset.
                     if(ProtectedOpenSite(zone))where=SiteAt(zone);
@@ -31,7 +31,7 @@ public partial class Frontline
                     watchposts[zone].Bake();
                 }
             }
-            else Sanctuary(Mark(f),zone,kind);
+            else if(!Remade)Sanctuary(Mark(f),zone,kind);
         }
     }
     bool RemoveWakePost(int zone)=>ProtectedOpenSite(zone)||watchposts[zone]?.baseline?.Length==0;
@@ -61,7 +61,7 @@ public partial class Frontline
         return 1;
     }
     bool Foundation(Vector3 point,float margin){
-        if(WakeRoomFoundation(point,margin))return true;
+        if(WakeRoomFoundation(point,margin)||RemadeFloor(point.x,point.z,out _))return true;
         foreach(var g in garages)if(Abs(point.x-g[0])<2.8f+margin&&Abs(point.z-g[1])<2.8f+margin)return true;
         foreach(var f in objectives){
             if(Abs(point.x-f[0])<f[4]+margin&&Abs(point.z-f[1])<f[5]+margin)return true;

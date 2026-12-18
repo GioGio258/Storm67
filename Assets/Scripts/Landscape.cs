@@ -64,7 +64,7 @@ public partial class Frontline
         }
         foreach(var g in gardens.Values)PaintGarden(g);
         if(arena==0){
-            WreckRamp(36,16,1);WreckRamp(18,-4,-1);
+            if(!Remade){WreckRamp(36,16,1);WreckRamp(18,-4,-1);}
             for(int j=0;j<9;j++){
                 float x=-156+39*j,z=-126+Sin(j*.491f)*6;
                 if(Soil(x,z)<WaterY-.67f)Buoy(V(x,WaterY,z),j%2==0?oxide:0x33807E);
