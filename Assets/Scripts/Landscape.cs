@@ -50,6 +50,7 @@ public partial class Frontline
         foreach(var f in foliage){
             int k=(int)f[0];
             float x=f[1],z=f[2];
+            if(HotelBreach&&LobbyCut(x,1,z))continue;
             if(k<4)PropAt(plantKinds[k],x,z,f[3],f[4],f[5]-.092f);
             else{
                 var id=new Vector2Int(FloorToInt(x/17),FloorToInt(z/17));
@@ -93,7 +94,7 @@ public partial class Frontline
         }
     }
     bool FreeForProp(Vector3 p,float w){
-        if(Foundation(p,w)||UpperLane(p))return false;
+        if(Foundation(p,w)||UpperLane(p)||HotelBreach&&LobbyCut(p.x,1,p.z))return false;
         // Don't put lamp posts or scenery in the grid cells connecting registered spawn markers.
         foreach(var rec in layout.points){
             if(Abs(rec.x-p.x)>65||Abs(rec.z-p.z)>65)continue;

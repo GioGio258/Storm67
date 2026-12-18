@@ -341,6 +341,7 @@ public partial class Frontline
             crossings=rd.Group(6);foliage=rd.Group(6);objectives=rd.Group(6);garages=rd.Group(4);
             protectedPads=objectives;
             ReadPlacements();
+            if(HotelBreach)SetLobbyGround();
             ProtectDistricts();PlaceServicesRoadside();SurveyWakeRooms();
             wearAtlas=new Texture2D(2,2,TextureFormat.RGBA32,true,true){wrapMode=TextureWrapMode.Clamp,anisoLevel=4,filterMode=FilterMode.Trilinear};
             if(!wearAtlas.LoadImage(rd.Atlas(),true))throw new InvalidDataException("Sector atlas");
@@ -364,6 +365,7 @@ public partial class Frontline
                 if(tile.runs>0){
                     var stock=rd.Runs(tile.runs);
                     t.runs=RemoveSurveyFittings(t,stock);
+                    if(HotelBreach)t.runs=CarveLobbies(t,t.runs);
                     adjusted=!ReferenceEquals(stock,t.runs);
                     var key=Vector3Int.RoundToInt((t.origin+V(320,8,256))/16);
                     if(field.ContainsKey(key))throw new InvalidDataException("Duplicate sector tile");

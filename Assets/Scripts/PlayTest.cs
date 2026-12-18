@@ -198,6 +198,7 @@ public partial class Frontline
         else if(Command("-s67-surge"))yield return StormCheck();
         else if(Command("-s67-tour"))yield return SurveyCheck();
         else if(Command("-s67-district"))yield return DistrictCheck();
+        else if(Command("-s67-architecture")&&Command("-lobbies"))yield return LobbyTrial();
         else if(Command("-s67-architecture"))yield return PlayArchitecture();
         else if(Command("-s67-sea"))yield return SeaCheck();
         else if(Command("-s67-cover"))yield return CoverCheck();

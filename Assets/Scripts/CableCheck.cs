@@ -113,17 +113,17 @@ public partial class Frontline
                 yield return Snap("Carrier"+t,false);autoView=false;
             }
             for(int j=2*t;j<2*t+2;j++){
-                if(Assault){
+                if(Assault||j<2){
                     var drop=transfers[j];
                     var outward=Flat(drop.a-drop.b).normalized;
-                    float sea=float.PositiveInfinity;
+                    float sea=j<2?Soil(drop.b.x-21,drop.b.z)-WaterY:float.PositiveInfinity;
                     for(int angle=-1;angle<=1;angle++){
                         var q=drop.b+Y(angle*42)*outward*21;
                         sea=Min(sea,Soil(q.x,q.z)-WaterY);
                     }
                     float gap=(j&1)==0?float.PositiveInfinity:Distance(drop.b,transfers[j-1].b);
                     Check(FrontRecovery67.CornerLanding(j,drop.b.x,drop.b.z,drop.b.y-WaterY,sea,gap),
-                        "breakthrough transfer lands at separated dry outer tip "+j+" "+drop.b);
+                        "carrier transfer lands at separated dry outer tip "+j+" "+drop.b);
                 }else if(t==1){
                     var drop=transfers[j];
                     var innerSeed=j==2?XZ(-230,-14):XZ(-255,8);
@@ -173,7 +173,7 @@ public partial class Frontline
     }
     IEnumerator CableTrial(){
         Time.captureDeltaTime=1f/(Command("-coarsetick")?21:Command("-fasttick")?60:32);
-        Check(cables.Count==(arena==1?15:8),"default route count by map");
+        Check(cables.Count==(HotelBreach?20:arena==1?15:8),"default route count by map");
         if(arena==0){
             if(Command("-carrier")){yield return CarrierTrial();yield break;}
             if(!Command("-customroutes"))yield break;
@@ -285,7 +285,7 @@ public partial class Frontline
             }
             if(lost)Debug.Log("S67_INTERRUPTED "+c.index+" "+c.label);
         }
-        Check(cableJourneys==30,"both directions for every route "+cableJourneys);
+        Check(cableJourneys==2*cables.Count,"both directions for every route "+cableJourneys);
         var test=cables[4];
         yield return Dress(0,test.a,test.a+test.look*2+Up(1.38f));
         StartCable(player,test,false);yield return new WaitForSeconds(1.31f);

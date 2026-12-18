@@ -38,6 +38,7 @@ public partial class Frontline
         var area=JsonUtility.FromJson<RoutesInfo>(Resources.Load<TextAsset>("Tide/Routes").text).regions[arena];
         openedBreach=Assault;
         layout=openedBreach?area.breakthrough:area.conquest;
+        if(HotelBreach)LocateRotunda();
         ReadStudioZones();
         if(positions.Length!=(arena==0?WakeLayout67.OriginalConquestCount:area.conquest.points.Length)+2)
             throw new System.IO.InvalidDataException("Map and flag table differ. Run Map67 again.");

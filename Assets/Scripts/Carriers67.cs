@@ -139,9 +139,10 @@ public partial class Frontline
             Vector3 start=ship.At(j%2==0?-5:4,58,.056f);
             var first=NewSpan(name+" · 航母至平台",-1,start,enter);
             if(!ClearNavalArc(first))first.clearance=15;
-            Cable second=Assault?CornerShoreRoute(name,j,exit):null;
+            Cable second=CornerShoreRoute(name,j,exit);
             if(second==null&&t==1)second=WestShoreRoute(name,j,exit);
-            var seed=j==0?XZ(-62,195):j==1?XZ(-89,219):j==2?XZ(-230,-14):XZ(-255,8);
+            var corner=FrontRecovery67.CornerAnchor(j);
+            var seed=XZ(corner.x,corner.z);
             for(int n=0;n<675&&second==null;n++){
                 var goal=seed+Y(n*137.5f)*XZ(Sqrt(n)*1.65f,0);
                 goal.y=Height(goal);
@@ -170,7 +171,9 @@ public partial class Frontline
             var at=seed+XZ(x,z);at.y=Height(at);
             if(!SafeSpot(at,out var stand,.52f,false))continue;
             var outward=Flat(exit-stand).normalized;
-            float wet=float.PositiveInfinity;
+            // At the NW cape the water is west of the landings, while both
+            // platforms are to the north-east beyond the playable shoreline.
+            float wet=lane<2?Soil(stand.x-21,stand.z)-WaterY:float.PositiveInfinity;
             for(int d=-1;d<=1;d++){
                 var off=stand+Y(d*42)*outward*21;
                 wet=Min(wet,Soil(off.x,off.z)-WaterY);

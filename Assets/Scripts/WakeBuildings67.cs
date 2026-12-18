@@ -19,6 +19,7 @@ public partial class Frontline
         IndexSurveyedFacades();
     }
     bool AdmitSurveyRoom(Room room){
+        if(HotelBreach&&LobbyCut(room.x,room.ground+1,room.z))return false;
         bool clear=room.OriginalHangar||FitsOriginalDistrict(room);
         if(Applied)foreach(var edit in profile.parts){
             if(edit.map!=arena||edit.lot!=DistrictBrush)continue;

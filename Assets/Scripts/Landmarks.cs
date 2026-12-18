@@ -26,7 +26,42 @@ public partial class Frontline
         }
         m.Place("标志",default,true,spin);sweeps.Add(spin);
     }
+    // The north station lost its lower drum in the old shore approach.
+    // Rebuild the bearings under the surveyed shell, keeping four entrances
+    // around the ground-level flag instead of filling the capture point.
+    void NorthRadarBase(){
+        var b=new Batch();var contacts=new Batch();
+        for(int i=0;i<32;i++){
+            var q=Y(i*11.25f);
+            void Panel(float radius,float y,float w,float h,float d,int color,bool solid=false,float alpha=1){
+                var p=q*V(0,y,radius);var size=V(w,h,d);
+                b.Box(p,size,C(color,alpha),q);
+                if(solid)contacts.Box(p,size,C(color),q);
+            }
+            Panel(4.65f,7.37f,1.11f,.72f,1.29f,0x596875,true);
+            Panel(5.16f,7.66f,1.1f,.16f,.47f,0xABB5B6);
+            Panel(4.91f,16.03f,1.05f,1.51f,.57f,0x61707D,true);
+            Panel(5.18f,16.57f,1.09f,.17f,.28f,0xAEBCC6);
+            Panel(5.18f,15.35f,1.09f,.18f,.28f,0x3A4654);
+            if(i%4==2){
+                // Offset paired bearings from the entrances on the cardinal axes.
+                var bearing=q;
+                q*=Y(i%8==2?14.5f:-14.5f);
+                Panel(4.63f,3.74f,1.19f,6.91f,1.27f,0x808989,true);
+                Panel(4.63f,1.46f,1.49f,2.62f,1.54f,0x667174,true);
+                Panel(4.63f,6.56f,1.83f,1.04f,1.56f,0x495762,true);
+                Panel(5.32f,4.88f,.48f,2.31f,.17f,0xADBCC3);
+                Panel(5.46f,6.46f,1.31f,.2f,.14f,0xFFBD46,false,.3f);
+                q=bearing;
+            }
+            if(i%8==4)Panel(4.69f,4.49f,2.46f,5.08f,.81f,0x596775,true);
+            if(i%4==0)Panel(5.19f,15.93f,.42f,.18f,.17f,0xFEECA3,false,.19f);
+        }
+        var station=b.Place("北岸雷达站 · 承台",XZ(-64.75f,203));
+        MeshSolid(station,contacts.Bake());
+    }
     void Radome(){
+        NorthRadarBase();
         // Survey 17, west radar. Foundation +5.60, lip +17.40, crown +34.20.
         var h=new Shell(V(-71.09f,5.6f,169.32f),19.2f,19.2f,7,3,0,Landmark,blocks.Count){landmark=true,permanent=true};
         for(int j=0;j<3;j++){

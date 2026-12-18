@@ -41,7 +41,9 @@ public partial class Frontline
             var a=sites[i]=new Site{id=i,name=rec.name,pos=p,radius=14.75f,owner=-1};
             for(int n=0;n<rec.outline.Length;n+=2)a.walkExtent=Max(a.walkExtent,
                 Abs(rec.outline[n]-p.x),Abs(rec.outline[n+1]-p.z));
-            ClassifySite(a);a.natural=a.layered;
+            ClassifySite(a);
+            if(HotelBreach&&rec.id=="2B")a.layered=true;
+            a.natural=a.layered;
             SetLevelRule(a,Applied?ZoneChange(profile.rules,i):null);
             var b=new Batch();TraceArea(b,a);
             a.glow=b.Place("区域 "+Letter(i),p,false);

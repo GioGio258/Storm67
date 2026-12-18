@@ -41,7 +41,7 @@ public partial class Frontline
         if(Applied)InstallSavedCables(profile.rules);
         if(exam)Debug.Log($"S67_CABLES {Location} lifts={cables.FindAll(c=>!c.crossing).Count} spans={cables.FindAll(c=>c.crossing).Count}");
     }
-    int StockCableSlots=>arena==0?0:3;
+    int StockCableSlots=>arena==0?0:HotelBreach?1:3;
     void InstallSavedCables(StudioRules rules){
         foreach(var route in rules.cables){
             if(route.map!=arena||route.game!=(int)mode||route.id<StockCableSlots||route.hidden)continue;
@@ -56,6 +56,7 @@ public partial class Frontline
         }
         // Calibrated to the converted geometry. The top may be a roof, an awning,
         // a cut-through service well or a balcony tied to the face of a hotel.
+        if(HotelBreach){LobbyCables();return;}
         Raise("奥林匹斯穹顶",-56,-85,XZ(0,1),16.33f);
         Raise("东塔露台",-12,-53,XZ(1,0),21.6f);
         Raise("克拉广告塔",-67,84,XZ(0,1),39.16f);
@@ -119,7 +120,7 @@ public partial class Frontline
         if(v.sqrMagnitude<.000001f)return;
         b.Box((start+end)*.5f,V(girth,v.magnitude+.007f,girth),C(tint,lit),Quaternion.FromToRotation(Vector3.up,v));
     }
-    void Raise(string label,float x,float z,Vector3 forward,float end,bool under=false){
+    void Raise(string label,float x,float z,Vector3 forward,float end,bool under=false,bool compact=false){
         var ground=AtGround(x,z);
         var q=Quaternion.LookRotation(forward);
         float h=end-ground.y;
@@ -175,7 +176,11 @@ public partial class Frontline
         for(int d=-1;d<=1;d++){
             b.B(d*.311f,h+2.751f,reach+.143f,.233f,.066f,.055f,splice,.13f);
         }
-        if(!under)LandingDeck(b,anchor,h,line.index);
+        if(compact){
+            b.B(0,h-.125f,2,2.7f,.244f,3.18f,winch);
+            Solid(anchor,V(0,h-.125f,2),V(2.7f,.244f,3.18f));
+            for(int s=-1;s<=1;s+=2)b.B(s*1.23f,h+.023f,2,.15f,.055f,3.16f,accent);
+        }else if(!under)LandingDeck(b,anchor,h,line.index);
         else{
             b.B(0,h-.111f,1.13f,2.607f,.221f,1.311f,fastener);
             Solid(anchor,V(0,h-.11f,1.13f),V(2.607f,.22f,1.311f));

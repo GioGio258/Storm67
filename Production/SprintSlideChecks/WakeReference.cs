@@ -57,6 +57,7 @@ static partial class Program
                 if(grade>.26f)continue;
                 var dir=Vector2.Normalize(platform[lane]-p);
                 float wet=Enumerable.Range(-1,3).Min(k=>H(p+Turn(dir,k*42)*21)-sea);
+                if(lane<2)wet=MathF.Min(wet,H(p-new Vector2(21,0))-sea);
                 float gap=(lane&1)==0?float.PositiveInfinity:Vector2.Distance(prior,p);
                 if(!FrontRecovery67.CornerLanding(lane,p.X,p.Y,h+.072f-sea,wet,gap))continue;
                 bool dryExit=Enumerable.Range(-1,3).Select(k=>p-Turn(dir,k*37)*4.7f)
@@ -68,9 +69,11 @@ static partial class Program
             }
             Require(accepted>3,"separate dry outer-tip options lane "+lane);
             if(lane<2){
-                var old=lane==0?new Vector2(-62,195):new Vector2(-89,219);
-                Require(Vector2.Distance(best,platform[lane])<Vector2.Distance(old,platform[lane])-7,
-                    "attackers shorten the shoreline end");
+                Require(best.X<=-120&&best.Y>=222,"attackers reach the NW cape");
+                var radar=new Vector2(-64.75f,203);
+                var line=platform[lane]-best;
+                float t=Math.Clamp(Vector2.Dot(radar-best,line)/line.LengthSquared(),0,1);
+                Require(Vector2.Distance(radar,best+t*line)>30,"transfer leaves radar station clear");
             }
             prior=best;
             Console.WriteLine($"PASS outer shore lane {lane} original terrain: {accepted} candidates, preferred {best}");

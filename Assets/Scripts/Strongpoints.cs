@@ -24,14 +24,16 @@ public partial class Frontline
             if(kind==0){
                 if(RemoveWakePost(zone)){
                     // Preserve the map-tour subject position but spawn neither mesh nor collider.
-                    watchposts[zone]=new Shell(Mark(f),0,0,0,4,0,Letter(zone)+" 开阔据点",blocks.Count);
+                    var where=HotelBreach?SiteAt(zone):Mark(f);
+                    watchposts[zone]=new Shell(where,0,0,0,4,0,Letter(zone)+" 开阔据点",blocks.Count);
                     watchposts[zone].Bake();
                 }else watchposts[zone]=Post(Mark(f),zone);
             }
             else Sanctuary(Mark(f),zone,kind);
         }
     }
-    bool RemoveWakePost(int zone)=>arena==0&&!Assault&&layout.points[zone].source==4;
+    bool RemoveWakePost(int zone)=>WakeConquest&&layout.points[zone].source==4||
+        HotelBreach&&(layout.points[zone].id=="1A"||layout.points[zone].id=="2B");
     void BreakShelters(Vector3 point,float radius,float force,ref HitStats hit){
         foreach(var s in shelters){
             if(!s.Standing||radius<1.12f)continue;

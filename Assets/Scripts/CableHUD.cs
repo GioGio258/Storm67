@@ -10,7 +10,7 @@ public partial class Frontline
     Cable waypoint;
     bool waypointTop;
     const int transit=0x75E1D2;
-    readonly Vector2[] cableButtons=new Vector2[12+CableSlots];
+    readonly Vector2[] cableButtons=new Vector2[19+CableSlots];
     void CableIcon(Vector2 p,int color,float size,bool both=true){
         float x=p.x,y=p.y;
         Box(x-size-1,y-size-2,size*2+2,size*2+4,ink,.94f);

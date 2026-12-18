@@ -268,13 +268,15 @@ internal static partial class BuildingGeometry67
     // outside the selected survey boxes (including paving below the rooms).
     internal static byte[] FilterRuns(byte[] runs,float x,float y,float z,int roomMask)=>
         FilterRuns(WakeRooms,runs,x,y,z,(ulong)roomMask);
-    internal static byte[] FilterRuns(Room[] rooms,byte[] runs,float x,float y,float z,ulong roomMask){
+    internal static byte[] FilterRuns(Room[] rooms,byte[] runs,float x,float y,float z,ulong roomMask,
+                                      Func<float,float,float,int,bool> carve=null){
         List<byte> output=null;
         for(int i=0;i<runs.Length;i+=6){
             int count=runs[i+3],finish=runs[i+5]>>4;
             float wx=x+(runs[i]+.5f)*.25f,wy=y+(runs[i+1]+.5f)*.25f;
             float wz0=z+(runs[i+2]+.5f)*.25f,wz1=wz0+count*.25f;
             ulong cut=0;
+            if(carve!=null)for(int k=0;k<count;k++)if(carve(wx,wy,wz0+k*.25f,finish))cut|=1UL<<k;
             for(int j=0;j<rooms.Length;j++){
                 if((roomMask&(1UL<<j))==0)continue;
                 var room=rooms[j];
