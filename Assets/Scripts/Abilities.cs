@@ -53,7 +53,7 @@ public partial class Frontline
         Vector3 delta=dest-p;
         return !Physics.Raycast(p,delta.normalized,Max(0,delta.magnitude-.086f),Scenery,QueryTriggerInteraction.Ignore);
     }
-    void Hurt(Unit b,Unit from,float amount,Vector3 p,bool burst=false,Strike cause=default,bool vehicleLoss=false){
+    void Hurt(Unit b,Unit from,float amount,Vector3 p,bool burst=false,Strike cause=default,bool vehicleLoss=false,bool headContact=false){
         if(!b.Live||Time.time<b.invulnerable||from!=null&&from.team==b.team)return;
         if(b.ride!=null){Dent(b.ride,from,burst?amount:RegularVsRig(b.ride,amount),p,burst,cause);return;}
         if(from!=null&&from!=player){
@@ -75,6 +75,7 @@ public partial class Frontline
             if(from==player){sight=b;peekAt=Time.time+2.736f;}
         }
         if(b.hp>0)return;
+        confirmed.Push(Confirmations67.Kind(from!=null&&from==player,true,false,vehicleLoss,headContact),Time.time);
         if(from!=null){
             if(from==player)Merit(106,from.ride!=null?"载具压制":"压制 "+b.call);
             else from.score+=100;
@@ -183,7 +184,9 @@ public partial class Frontline
         var cause=ShotOrigin(a,rig,id);
         bool direct=KitHit(info.collider,a,power);
         if(people.TryGetValue(info.collider,out var b)){
-            direct=true;Hurt(b,a,power,start,false,cause);
+            direct=true;
+            bool head=local&&!heavy&&power>=b.hp&&DirectHeadContact(b,info.point,direction,rad);
+            Hurt(b,a,power,start,false,cause,headContact:head);
         }else if(motors.TryGetValue(info.collider,out var v)){
             direct=true;
             float amount=heavy?power*1.94f:id==92?power*.55f:rig!=null?power*.33f:RegularVsRig(v,power);

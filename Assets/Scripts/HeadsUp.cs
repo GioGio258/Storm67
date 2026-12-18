@@ -116,7 +116,7 @@ public partial class Frontline
         if(Seat!=null){
             MountedSight(Seat);
             if(Time.time<hitMarker||Time.time<killMarker){
-                int hc=Time.time<killMarker?coral:paper;float reach=Time.time<killMarker?22:19;
+                const int hc=paper;const float reach=19;
                 for(int i=0;i<4;i++){
                     float a=PI*.25f+PI*.5f*i,ux=Cos(a),uy=Sin(a);
                     Line(x+ux*10,y+uy*10,x+ux*reach,y+uy*reach,4f,ink,.8f);
@@ -134,7 +134,7 @@ public partial class Frontline
                 if(!sight&&!VrWalk)Line(x+ux*extent,y+uy*extent,x+ux*(extent+len),y+uy*(extent+len),1.879f,c);
                 if(Time.time<hitMarker||Time.time<killMarker){
                     ux=Cos(a+PI*.25f);uy=Sin(a+PI*.25f);
-                    Line(x+ux*10,y+uy*10,x+ux*19,y+uy*19,3,Time.time<killMarker?coral:paper);
+                    Line(x+ux*10,y+uy*10,x+ux*19,y+uy*19,3,paper);
                 }
             }
             if(!sight&&!VrWalk){Box(x-2.133f,y-2.133f,4.266f,4.266f,ink);Box(x-1.42f,y-1.42f,2.84f,2.84f,gold);}
@@ -184,7 +184,7 @@ public partial class Frontline
     }
     void Hud(){
         if(page==Page.Down){Header();KillViewHUD();return;}
-        if(InKitView){RemoteKitHUD();return;}
+        if(InKitView){RemoteKitHUD();ConfirmedIcons();return;}
         if(active&&GlassView)DrawGlass(player.Spell);
         Instruments();
         if(walking)WalkHeader();
@@ -200,6 +200,7 @@ public partial class Frontline
             CablePrompts();
             if(player.cable==null){if(!InLink){DepotSigns();SupplyMarkers();PreviewArc(player);}Reticle();CoverPrompt();BadgeToast();}
             else if(FirearmReady(player))Reticle();
+            ConfirmedIcons();
         }Vital();
         if(player.Submerged){
             float y=H-184;

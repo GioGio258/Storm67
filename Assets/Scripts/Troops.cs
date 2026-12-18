@@ -33,6 +33,7 @@ public partial class Frontline
         public bool hasExit;
         public Unit target,lastEnemy,helper,assisting;
         public CharacterController cc;
+        public MeshFilter headSource;
         public Rig ride,standby;
         public Vector3 rendezvous;
         public CableRun cable;
@@ -65,7 +66,7 @@ public partial class Frontline
         if(u.rig){u.rig.gameObject.SetActive(false);Destroy(u.rig.gameObject);}
         u.model=u.role;u.showItem=-1;
         var t=u.rig=Make(bodies[u.role],default,0,u.go.transform,Coat(u.team)).transform;
-        u.head=t.Find("head");u.armL=t.Find("armL");u.armR=t.Find("armR");
+        u.head=t.Find("head");u.headSource=u.head.GetComponent<MeshFilter>();u.armL=t.Find("armL");u.armR=t.Find("armR");
         u.handL=t.Find("foreL");u.handR=t.Find("foreR");u.thighL=t.Find("legL");u.thighR=t.Find("legR");u.shinL=t.Find("shinL");u.shinR=t.Find("shinR");
         u.handL.SetParent(u.armL,true);u.handR.SetParent(u.armR,true);
         u.mainGear=Make(CrowdModel(u.primary),default,0,t,Coat(u.team)).transform;
@@ -86,7 +87,7 @@ public partial class Frontline
         }
     }
     void Spawn(Unit u,Vector3 p,bool reissue=true){
-        if(u==player)ResetReport();
+        if(u==player){ResetReport();confirmed.Clear();}
         if(u.ride!=null)Leave(u,true);
         u.go.SetActive(true);u.cc.enabled=false;
         StopCable(u);ForgetCableApproach(u);u.cableAfter=u.cableRetry=u.reboardAt=0;u.lastCable=null;

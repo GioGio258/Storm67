@@ -263,6 +263,7 @@ public partial class Frontline
             }
         }
         if(r.hp>0)return;
+        confirmed.Push(Confirmations67.Kind(attacker!=null&&attacker==player,true,true,false,false),Time.time);
         r.blocked=true;r.respawn=Time.time+(r.Air?27:r.Heavy?24:17);r.go.SetActive(false);vehicleLosses++;
         for(int j=2;j>=0;j--){
             var u=r.crew[j];if(u==null)continue;
