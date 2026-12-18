@@ -45,6 +45,15 @@ public partial class Frontline
         testForward=true;testMove=XZ(1,0);testShift=testBackMouse=true;
         HumanControl(dt);testShift=testBackMouse=false;
         Check(a.sprinting&&footSprint.On,"pressing both run inputs only arms one run");
+        yield return new WaitForSeconds(.19f);
+        Check(a.speed>=SprintSlide67.MinimumSpeed,"built up sprint speed before jumping");
+        testJump=true;HumanControl(dt);testJump=false;
+        Check(a.vy>0&&jumpSlide.Armed,"actual sprint takeoff opens air buffer");
+        testCrouch=true;HumanControl(dt);testCrouch=false;
+        Check(a.slideUntil<=Time.time&&!a.duck,"pressing crouch midair defers the slide");
+        float deadline=Time.time+1.6f;
+        while(a.slideUntil<=Time.time&&Time.time<deadline)yield return null;
+        Check(a.slideUntil>Time.time&&a.duck&&!jumpSlide.Armed,"landing consumes the crouch once through HumanControl");
         Pause();
         Check(!footSprint.On&&!a.sprinting,"pause clears the foot sprint");
         Resume();

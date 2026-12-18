@@ -122,7 +122,15 @@ public partial class Frontline
         Check(trackedHits==1&&target.hp<target.max,"tracked moving target "+trackedHits+" hp="+target.hp);
         wing.serviced=false;ServicePools(wing,18);
         Check(wing.bay.seek==2&&wing.bay.tele==0&&StoresFull(wing),"wing replenishes its own slots only");
-        ChooseMount(2);
+        foreach(float scroll in new[]{-1f,1f}){
+            testMountThree=true;HumanControl(1f/32);testMountThree=false;
+            Check(wing.bay.driverKit==2,"number 3 selects the third slot");
+            testMountWheel=scroll;HumanControl(1f/32);testMountWheel=0;
+            Check(wing.bay.driverKit==(scroll<0?0:1),"wheel leaves manual slot 3 in scroll direction");
+            testMountWheel=scroll;HumanControl(1f/32);testMountWheel=0;
+            Check(wing.bay.driverKit==(scroll<0?1:0),"desktop wheel cycles only slots 1 and 2");
+        }
+        testMountThree=true;HumanControl(1f/32);testMountThree=false;
         Check(Mounted(wing,0)==MountMode.WingDrop&&wing.bay.drop==1,"third slot carries only one");
         testAim=true;testGas=-1;LocateTestRig(wing,road+V(-66,63,0),90,27);yield return new WaitForSeconds(.3f);
         yield return Snap(SectorKey+"Payload");
