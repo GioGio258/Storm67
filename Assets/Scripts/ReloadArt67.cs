@@ -190,6 +190,17 @@ public partial class Frontline
         Check(models["Brook"].joints.Length>=3&&models["BrookLOD"].joints.Length>=3,
             "SVCh sight is attached to first person and LOD art");
         int old=picks[0];
+        Check(capacity[ReloadMotion67.RevolverItem]==6&&player.rounds[1]==6&&player.reserve[1]==24,
+            "revolver stocks six rounds and four spare fills");
+        pitch=47;WeatherChange(3,true);
+        yield return null;yield return null;
+        Check(firstBody&&firstBody.activeSelf&&!player.rig.gameObject.activeSelf&&
+            firstBodyMaterial.renderQueue<=2500&&hand.GetComponent<MeshRenderer>().sharedMaterial.renderQueue<=2500,
+            "rainy first-person view has opaque equipped gun and separate torso and legs");
+        yield return Snap("OpaqueFrontBody");
+        third=true;yield return null;yield return null;
+        Check(!firstBody.activeSelf&&player.rig.gameObject.activeSelf,"third-person uses original model only");
+        third=false;pitch=0;ApplyClimate();
         for(int k=0;k<FirearmCount;k++){
             player.primary=k==4?old:k;player.kit=k==4?1:0;player.recharge=0;
             player.rounds[player.kit]=capacity[k]-1;player.reserve[player.kit]=2;
@@ -202,6 +213,12 @@ public partial class Frontline
             bool moved=(feedMesh.localPosition-start).sqrMagnitude>.0002f||
                 Quaternion.Angle(feedMesh.localRotation,Quaternion.identity)>5;
             Check(player.rounds[player.kit]==capacity[k]-1&&moved,"pose before ammo is issued "+k);
+            if(k==ReloadMotion67.RevolverItem){
+                var gripScreen=cam.WorldToViewportPoint(glove.transform.position);
+                var holdScreen=cam.WorldToViewportPoint(hold.transform.position);
+                Check(gripScreen.z>0&&gripScreen.y<.35f&&holdScreen.y<.36f,
+                    "revolver reload grip and supporting arm stay under the sight line");
+            }
             if(k==1||k==4||k==5||k==7||k==11)yield return Snap("Reload"+k);
             if(ReloadMotion67.Magazine(k)){
                 float freshAt=(reloadArt[k].returnAt+reloadArt[k].seat)*.5f;
@@ -235,6 +252,19 @@ public partial class Frontline
             "sniper bolt moves after firing without changing the shot schedule");
         yield return new WaitForSeconds(delay[VisualBolt]+.09f);
         Check((boltView.localPosition-boltHome).sqrMagnitude<.00001f,"shot action returns to rest");
+        testAim=true;
+        yield return new WaitForSeconds(.34f);
+        float scopedFov=cam.fieldOfView;
+        player.rounds[0]=1;player.fireAt=0;
+        CastPulse(player,LookDirection);
+        yield return new WaitForSeconds(delay[VisualBolt]*.40f);
+        Check(GlassView&&Abs(cam.fieldOfView-scopedFov)<.09f&&aiming&&BoltAnimation>.17f&&
+            player.rounds[0]==0&&player.recharge==0&&player.queuedBoltReload,
+            "last shot retains ADS and FOV while bolt cycles before auto-reload");
+        yield return Snap("ScopedBolt67");
+        yield return new WaitForSeconds(delay[VisualBolt]*.72f);
+        Check(player.recharge>Time.time&&!player.queuedBoltReload,"auto-reload begins only after the last bolt cycle");
+        testAim=false;SelectKit(player,1);SelectKit(player,0);
         player.rounds[0]=0;Recharge(player);
         yield return new WaitForSeconds(ReloadPeriod(player,VisualBolt)*.55f);
         var replacement=newFeed;int ammo=player.rounds[0],stock=player.reserve[0];

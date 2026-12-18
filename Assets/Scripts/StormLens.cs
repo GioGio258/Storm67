@@ -77,7 +77,7 @@ public sealed class StormLens : MonoBehaviour
             Vector3 f=e.forward,u=e.up;f.y=-f.y;u.x=-u.x;u.z=-u.z;
             mirror.transform.SetPositionAndRotation(p,Quaternion.LookRotation(f,u));
             mirror.fieldOfView=eye.fieldOfView;mirror.aspect=eye.aspect;
-            mirror.cullingMask=eye.cullingMask&~((1<<OceanLayer)|(1<<ChipLayer)|(1<<Effect)|(1<<13));
+            mirror.cullingMask=eye.cullingMask&~((1<<OceanLayer)|(1<<ChipLayer)|(1<<Effect)|(1<<13)|(1<<Frontline.PersonalLayer));
             try{
                 if(bay){
                     mirror.farClipPlane=quality==2?360:261;

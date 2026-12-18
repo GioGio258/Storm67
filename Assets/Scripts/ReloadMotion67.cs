@@ -33,8 +33,29 @@ internal static class ReloadMotion67
         if(empty&&reload>=seat+.012f&&reload<.989f)return (reload-seat-.012f)/(.989f-seat-.012f);
         return elapsed>0&&elapsed<duration?elapsed/duration:0;
     }
-    internal static float BoltTravel(float phase)=>Cue(phase,.09f,.43f)*(1-Cue(phase,.58f,.96f));
-    internal static float BoltLift(float phase)=>Cue(phase,0,.21f)*(1-Cue(phase,.72f,1));
+    // Wind-up, sharp pull, brief hold, then a quicker closing stroke and rebound.
+    internal static float BoltTravel(float phase)=>Cue(phase,.16f,.37f)*(1-Cue(phase,.52f,.72f))-
+        .063f*Cue(phase,.72f,.77f)*(1-Cue(phase,.77f,.85f));
+    internal static float BoltLift(float phase)=>Cue(phase,.075f,.20f)*(1-Cue(phase,.725f,.90f));
+    internal static float BoltBrace(float phase)=>Cue(phase,.025f,.18f)*(1-Cue(phase,.85f,1));
+    internal static float BoltClack(float phase)=>Cue(phase,.69f,.735f)*(1-Cue(phase,.735f,.835f));
+
+    internal const int RevolverItem=4,RevolverCapacity=6;
+    internal readonly struct Drum {
+        internal readonly float carry,open,roll,insert,settle,lead,handY,handX,handZ;
+        internal Drum(float t){
+            carry=Cue(t,0,.16f)*(1-Cue(t,.88f,1));
+            open=Cue(t,.12f,.245f)*(1-Cue(t,.68f,.82f));
+            roll=Cue(t,.245f,.445f);
+            insert=Cue(t,.49f,.585f)*(1-Cue(t,.61f,.71f));
+            settle=Cue(t,.754f,.805f)*(1-Cue(t,.805f,.863f));
+            lead=Cue(t,.11f,.29f)*(1-Cue(t,.73f,.93f));
+            handY=-.253f+open*.031f+insert*.027f;
+            handX=-.238f+open*.167f+insert*.087f;
+            handZ=.362f+open*.037f-insert*.013f;
+        }
+    }
+    internal static Drum Revolver(float t)=>new Drum(t);
     internal static float TubeRound(float p)=>
         Cue(p,.23f,.46f)*(1-Cue(p,.56f,.64f));
 }

@@ -35,7 +35,7 @@ public partial class Frontline
     static float LensPower(int k)=>k==Lob?2:k==Rocket?2.45f:k>=0&&k<FirearmCount?lenses[k].power:1;
     static string LensLabel(int k)=>LensPower(k).ToString("0.##")+"×";
     static float LensFov(float standard,int k)=>2*Rad2Deg*Atan(Tan(standard*Deg2Rad*.5f)/LensPower(k));
-    bool GlassView=>Seat==null&&player!=null&&HasLens(player.Spell)&&zoom>.405f&&!BoltReveal&&!Reviewing&&Time.time>=throwEnd;
+    bool GlassView=>Seat==null&&player!=null&&HasLens(player.Spell)&&zoom>.405f&&!Reviewing&&Time.time>=throwEnd;
     float SpreadOf(Unit a,float ads){
         if(a.kit>1)return 0;
         var s=lenses[a.Spell];

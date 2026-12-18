@@ -185,7 +185,7 @@ public partial class Frontline
     void Hud(){
         if(page==Page.Down){Header();KillViewHUD();return;}
         if(InKitView){RemoteKitHUD();ConfirmedIcons();return;}
-        if(active&&GlassView)DrawGlass(player.Spell);
+        if(active&&GlassView){DrawGlass(player.Spell);ScopedBolt();}
         Instruments();
         if(walking)WalkHeader();
         else{

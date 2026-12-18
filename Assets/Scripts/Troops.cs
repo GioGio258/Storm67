@@ -17,7 +17,7 @@ public partial class Frontline
         public float hp,speed,vy,yaw,pitch,invulnerable,lastHurt=-100,healing,stagger,grounded,wetWait,lastStep,recoverAfter;
         public float downUntil,respawnAt,fireAt,recharge,gadgetAt,orbAt,spotted,focusUntil,aimAt,thinkAt,planAt,clock,stuck,detour,loadAt,charge;
         public Transform mainGear,backupGear,poseGear,bodyFeed;
-        public bool bodyFeedMotion,reloadWasEmpty;
+        public bool bodyFeedMotion,reloadWasEmpty,queuedBoltReload;
         public Vector3 bodyFeedHome;
         public float visualBoltAt,visualBoltSpan,boltReadyAt;
         public FrontProgress67 frontProgress;
@@ -101,7 +101,7 @@ public partial class Frontline
         u.rest.destination=null;u.rest.next=0;
         u.route.obstacle=-1;u.route.retry=0;u.route.held=u.route.goal=-1;u.route.stop=u.route.at=-1;
         u.hasExit=false;u.exitTime=u.sectorSteerUntil=0;u.touchdown=default;u.frontProgress=default;
-        u.visualBoltAt=u.visualBoltSpan=u.boltReadyAt=0;u.reloadWasEmpty=false;
+        u.visualBoltAt=u.visualBoltSpan=u.boltReadyAt=0;u.reloadWasEmpty=u.queuedBoltReload=false;
         u.lastHurt=-100;u.recoverAfter=0;u.loadAt=u.recharge=u.charge=u.low=u.zoom=u.stuck=u.panic=u.stagger=u.jolt=0;
         u.evacUntil=u.outTime=u.reportAt=u.slideUntil=u.respawnAt=u.spotted=u.detour=u.boost=u.thinkAt=u.planAt=u.brake=u.progressAt=0;
         u.gadgetAt=u.orbAt=Time.time+(u==player?.12f:Random.Range(2f,9f));
@@ -119,8 +119,8 @@ public partial class Frontline
         u.cc.enabled=false;u.go.transform.position=p;
         u.cc.enabled=enabled;u.vy=0;u.speed=0;u.v=Vector3.zero;u.lastPos=p;UpdateActorCell(u);
     }
-    void Pose(Unit u,float dt){
-        if(!u.go.activeSelf||!u.rig||!u.rig.gameObject.activeSelf)return;
+    void Pose(Unit u,float dt,bool lowerOnly=false){
+        if(!u.go.activeSelf||!u.rig||!lowerOnly&&!u.rig.gameObject.activeSelf)return;
         if(u.down){
             u.mainGear.gameObject.SetActive(false);u.backupGear.gameObject.SetActive(false);
             u.rig.localRotation=Quaternion.Euler(0,0,81);
@@ -142,6 +142,7 @@ public partial class Frontline
         u.thighR.localRotation=Quaternion.Euler(u.glide?-31:-limb-10*run-low*64,0,6*low);
         u.shinL.localRotation=Quaternion.Euler(u.glide?41:Max(0,second)*knee+low*79,0,0);
         u.shinR.localRotation=Quaternion.Euler(u.glide?31:Max(0,-second)*knee+low*79,0,0);
+        if(lowerOnly)return;
         u.armL.localRotation=Quaternion.Euler(u.glide?-133:u.swimming?-96+second*77:firing?-47+u.pitch*.46f:5-limb,0,u.glide?-29:firing?9:-6);
         u.armR.localRotation=Quaternion.Euler(u.glide?-133:u.swimming?-96-second*77:firing?-83+u.pitch:-1+limb,0,u.glide?29:firing?-7:6);
         u.handL.localRotation=Quaternion.Euler(firing?-48:-12-run*44,0,0);
@@ -413,7 +414,7 @@ public partial class Frontline
                 fov+=Sin(phase)*5.55f;
             }
             if(Time.time<a.slideUntil)lean+=6*Sin(PI*(a.slideUntil-Time.time)/.472f);
-            fov=Lerp(fov+(a.sprinting?5.34f*amount:0),LensFov(fieldOfView,a.Spell),SmoothStep(0,1,zoom)*(BoltReveal?Lerp(1,.16f,ReloadMotion67.BoltLift(BoltAnimation)):1));
+            fov=Lerp(fov+(a.sprinting?5.34f*amount:0),LensFov(fieldOfView,a.Spell),SmoothStep(0,1,zoom));
         }
         float rapid=Time.time*66;
         if(!VrCabin&&(Seat==null||!Seat.Wing))rot*=Quaternion.Euler(Sin(rapid)*bump*3.1f-blow*.583f*shakeScale,Cos(rapid*1.32f)*bump*2.7f,lean+bump*2.713f*Cos(rapid*.78f));
@@ -421,7 +422,7 @@ public partial class Frontline
         cam.transform.SetPositionAndRotation(p,rot);
         cam.fieldOfView=VrNative?fov:Lerp(cam.fieldOfView,fov,1-Exp(-23*dt));
         inside=Physics.Raycast(p,Vector3.up,6.51f,Scenery);
-        CabinMotion();PoseGloves(dt,amount);
+        CabinMotion();PoseGloves(dt,amount);UpdateFirstBody(a,dt);
     }
     Vector3 Chase(Vector3 from,Vector3 to){
         var delta=to-from;

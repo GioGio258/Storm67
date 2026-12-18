@@ -157,6 +157,7 @@
         float energy=.27+(.48+.13*AM_Night)/(1.+dot(lamp,lamp)*.134);
         c+=i.col.rgb*float3(1.,.844,.679)*energy*(.68+.21*n.y+.136*AM_Night);
     }
+    #if !defined(FIRST_PERSON67)
     if(!insideRoom&&n.y>.48&&AM_Wet>.001&&i.col.a>.9){
         float2 water=floor(i.w.xz*4)*.25;
         float thread=hash(floor(i.w.xz*17));
@@ -181,6 +182,7 @@
         c+=AM_Sun*film*glint*.863;
         c+=AM_Rain*step(.986,frac(thread+floor(_Time.y*11)*.237))*units*.083;
     }
+    #endif
     if(dist<66&&AM_Local>.145){
         float illumination=0,wetGlow=0;
         #if defined(STORM_XR)
@@ -222,6 +224,7 @@
         }
     }
     if(_Hand>.5)c=c*1.07+i.col.rgb*.09;
+    #if !defined(FIRST_PERSON67)
     float fog=smoothstep(18,AM_Far,dist);
     float aerialView=smoothstep(18,107,_WorldSpaceCameraPos.y);
     float mist=saturate(lerp(fog*.91+dist*.00027,smoothstep(42,610,dist)*.811+dist*.00031+AM_Mist*.63,aerialView));
@@ -236,5 +239,6 @@
     }
     c=lerp(c,AM_Haze,mist);
     if(_Portrait<.5)c=Atmosphere67(c,view,dist,AM_Haze);
+    #endif
     return float4(c,1);
  }

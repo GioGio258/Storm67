@@ -326,6 +326,10 @@ public partial class Frontline
             }
             if(Time.time-a.lastHurt>5.3f)a.hp=Min(100,a.hp+dt*13.8f);
             a.jolt=MoveTowards(a.jolt,0,dt*11);
+            if(a.queuedBoltReload&&!ReloadMotion67.BoltWaiting(Time.time,a.boltReadyAt)){
+                a.queuedBoltReload=false;
+                if(a.Spell==VisualBolt&&a.ride==null)Recharge(a);
+            }
             if(a.recharge>0&&Time.time>=a.recharge){
                 FinishCycle(a);
                 if(a==player)Sound(a.Spell<boltClips.Length&&a.Spell>=0?boltClips[a.Spell]??"ready":"ready",.383f);

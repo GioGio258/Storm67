@@ -149,16 +149,19 @@ public partial class Frontline
         var go=Make(id,default,0,cam.transform,Coat(side));
         foreach(var g in go.GetComponentsInChildren<Renderer>()){
             g.sharedMaterial=wrist;g.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            if(!vr)g.gameObject.layer=PersonalLayer;
         }
         go.SetActive(false);return go;
     }
     void SetupGloves(){
-        gloveSide=side;wrist=new Material(brick);wrist.renderQueue=2563;wrist.SetFloat("_Hand",1);
+        gloveSide=side;wrist=new Material(vr?brick:Mat("Foreground67"));
+        if(vr)wrist.renderQueue=2563;
+        wrist.SetFloat("_Hand",1);
         for(int k=0;k<equipment.Length;k++)cuffs[k]=Sleeve(equipment[k]);
         glove=Sleeve("LeadHand");hold=Sleeve("HoldHand");if(!vr)BuildReloadGloves();
     }
     void HideGloves(){
-        ResetViewReload();
+        HideFirstBody();ResetViewReload();
         foreach(var o in cuffs)o.SetActive(false);
         glove.SetActive(false);hold.SetActive(false);
     }
@@ -166,7 +169,7 @@ public partial class Frontline
         HideGloves();
         if(gloveSide!=side){
             foreach(var o in cuffs)Destroy(o);
-            Destroy(glove);Destroy(hold);Destroy(wrist);if(tubeRoundMesh)Destroy(tubeRoundMesh);SetupGloves();
+            Destroy(glove);Destroy(hold);Destroy(wrist);if(tubeRoundMesh)Destroy(tubeRoundMesh);if(revolverRoundsMesh)Destroy(revolverRoundsMesh);SetupGloves();
         }
         cuff=CurrentViewItem;hand=cuffs[cuff].transform;
         energyBar=hand.Find("glint");pack=hand.Find("power");spark=hand.Find("spark");
@@ -185,20 +188,22 @@ public partial class Frontline
         if(cuff<0)return;
         if(active&&cuff!=CurrentViewItem)SetGloves();
         if(player.cable!=null&&!FirearmReady(player)){ClimbingHands();return;}
+        float bolt=BoltAnimation;
+        BoltFilmSound(bolt);
         bool on=active&&!third&&Seat==null&&(!player.swimming||WaterKit(player.kit))&&!player.glide&&!GlassView;
         if(hand.gameObject.activeSelf!=on){hand.gameObject.SetActive(on);glove.SetActive(on);hold.SetActive(on);}
-        if(!on){ResetViewReload();return;}
+        if(!on){if(bolt<=0)ResetViewReload();return;}
         float start=throwEnd>Time.time?0:Clamp01(1-(Time.time-equipTime)*4.57f);
         float cycling=player.recharge<=0?0:Sin(PI*Clamp01((player.recharge-Time.time)/ReloadPeriod(player,cuff)));
         bool feeding=cuff<FirearmCount&&player.recharge>Time.time;
         float progress=feeding?ReloadFraction(player,cuff):0;
         ReloadPose film=feeding?FilmReload(cuff,progress):default;
         if(!vr)film=ViewReload(cuff,film,progress,feeding);
-        float bolt=BoltAnimation;
+        float boltBrace=ReloadMotion67.BoltBrace(bolt),boltImpact=ReloadMotion67.BoltClack(bolt);
         float boltLift=ReloadMotion67.BoltLift(bolt),boltPull=ReloadMotion67.BoltTravel(bolt);
         if(boltView){
-            boltView.localPosition=boltHome+V(0,.008f*boltLift,-.084f*boltPull);
-            boltView.localRotation=Quaternion.Euler(0,-13*boltLift,-62*boltLift);
+            boltView.localPosition=boltHome+V(.006f*boltLift,.015f*boltLift,-.121f*boltPull);
+            boltView.localRotation=Quaternion.Euler(4*boltLift,-11*boltLift,-78*boltLift);
         }
         if(!feeding)heardReloadSeat=false;
         else if(!heardReloadSeat&&progress>=reloadArt[cuff].seat){
@@ -234,8 +239,9 @@ public partial class Frontline
         float angleY=(-8+leanLead)*f-17*propCycle-34*run;
         float angleZ=(-4.3f+2*swing+leanLead*.78f)*f-39*propCycle+run*(14+swing*5);
         var itemPosition=hand.localPosition;
-        if(bolt>0)itemPosition+=V(.008f,-.029f,-.015f)*boltLift;
-        var itemRotation=Quaternion.Euler(V(angleX,angleY,angleZ)+film.turn+V(-9,-13,18)*boltLift);
+        if(bolt>0)itemPosition+=V(.025f,-.037f,-.016f)*boltBrace+
+            V(-.012f,.011f,-.036f)*boltPull+V(.009f,-.019f,-.025f)*boltImpact;
+        var itemRotation=Quaternion.Euler(V(angleX,angleY,angleZ)+film.turn+V(-11,-17,23)*boltBrace+V(8,3,-9)*boltImpact);
         AnimateFirstPerson(cuff,ref itemPosition,ref itemRotation);
         hand.localPosition=itemPosition;hand.localRotation=itemRotation;hand.localScale=Vector3.one;
         if(energyBar){
@@ -249,7 +255,7 @@ public partial class Frontline
         if(vr&&feedMesh&&(feeding||feedMoving)){PoseFeed(feedMesh,cuff,film);feedMoving=feeding;}
         if(spark)spark.localScale=Vector3.one*(1+2.85f*blow);
         if(vr)PicoHand(cycling,start,kick);
-        Grasp(cuff,cycling,feeding,film,boltLift,boltPull);
+        Grasp(cuff,cycling,feeding,film,boltLift,boltPull,progress,boltBrace);
         if(player.cable!=null&&player.recharge<=0)ClimbingHands(true);
     }
     static void FindGrip(Transform arm,Transform fore,Vector3 target,int side){

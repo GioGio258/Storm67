@@ -171,7 +171,7 @@ public partial class Frontline
                  k==Knife?-11+19*pan:-8+31*pan),f);
         }
     }
-    void Grasp(int k,float cycling,bool feeding,ReloadPose film,float boltLift,float boltPull){
+    void Grasp(int k,float cycling,bool feeding,ReloadPose film,float boltLift,float boltPull,float progress,float boltBrace){
         bool small=Compact(k);
         Vector3 lead=small?V(-.042f,-.095f,.078f):V(k==1||k==Rocket?-.072f:-.047f,-.041f,k==5||k==8?.187f:.236f);
         Vector3 right=V(.028f,-.085f,-.042f);
@@ -186,6 +186,20 @@ public partial class Frontline
         var to=pack?pack.localPosition:V(0,-.071f-.137f*cycling,.059f);
         var grip=feeding?Vector3.Lerp(lead,film.left+V(-.041f,-.008f,.014f),film.handWeight>=0?film.handWeight:Clamp01(cycling*1.35f)):
             Vector3.Lerp(lead,to+V(-.034f,-.006f,.02f),cycling);
+        if(!vr&&k==ReloadMotion67.RevolverItem&&feeding){
+            var drum=ReloadMotion67.Revolver(progress);
+            var pose=hand.localPosition+hand.localRotation*lead;
+            left.localPosition=Vector3.Lerp(pose,V(drum.handX,drum.handY,drum.handZ),drum.lead);
+            // Point the back of the sleeve down and outward, not through the centre of frame.
+            var anchor=V(-.53f,-.55f,.076f);
+            var sleeve=V(-.224f,-.206f,-.474f);
+            left.localRotation=Quaternion.Slerp(hand.localRotation*Quaternion.Euler(-4,-7,-22),
+                Quaternion.FromToRotation(sleeve,anchor-left.localPosition),drum.lead);
+            rt.localPosition=hand.localPosition+hand.localRotation*right;
+            rt.localRotation=Quaternion.Slerp(hand.localRotation*Quaternion.Euler(-9,9,13),
+                Quaternion.FromToRotation(V(.225f,-.207f,-.301f),V(.56f,-.54f,.126f)-rt.localPosition),drum.carry);
+            rt.localScale=left.localScale=Vector3.one;glove.SetActive(true);return;
+        }
         left.localPosition=hand.localPosition+hand.localRotation*grip;
         left.localRotation=hand.localRotation*Quaternion.Euler(V(-4+cycling*39,-7-12*cycling,-22+21*cycling)+
             film.feedTurn*.32f);
@@ -201,7 +215,7 @@ public partial class Frontline
             rt.localPosition=Vector3.Lerp(hand.localPosition+hand.localRotation*right,
                 ring+V(.014f,-.012f,-.013f),HookBlend(t));
         }else{
-            if(boltLift>0)right=Vector3.Lerp(right,actionPivot+V(.049f,-.024f,-.084f*boltPull),Clamp01(boltLift*1.3f));
+            if(boltBrace>0)right=Vector3.Lerp(right,actionPivot+V(.052f,-.021f+.013f*boltLift,-.121f*boltPull),boltBrace);
             rt.localPosition=hand.localPosition+hand.localRotation*right;
         }
         rt.localRotation=hand.localRotation*Quaternion.Euler(-9+19*boltLift,9,13-47*boltLift);

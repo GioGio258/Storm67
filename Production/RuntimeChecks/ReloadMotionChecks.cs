@@ -94,6 +94,29 @@ static partial class Program
         }
         Require(InfantryTuning67.ScattergunPellets==16&&InfantryTuning67.ScattergunCone==.8f,"two-layer pellet gameplay");
         Console.WriteLine("PASS Wake sector 3 wedge hull and direct hit air vehicle health");
+        Require(InfantryTuning67.Get(RevolverItem,out var wheel)&&wheel.clip==RevolverCapacity&&wheel.clip==6&&
+            stock[RevolverItem].GetProperty("clip").GetInt32()==RevolverCapacity,
+            "base loadout and primary gameplay table agree on six revolver rounds");
+        var wheelStart=Revolver(0);var wheelOpen=Revolver(.37f);var wheelLoad=Revolver(.59f);var wheelEnd=Revolver(1);
+        Require(wheelStart.open==0&&wheelOpen.open>.99f&&wheelLoad.insert>.99f&&wheelEnd.open==0&&wheelEnd.lead==0,
+            "revolver opens, spins, takes new rounds and returns");
+        foreach(int hz in new[]{21,32,60,120}){
+            for(int i=0;i<hz*wheel.tactical;i++){
+                var f=Revolver(i/(hz*wheel.tactical));
+                Require(f.handY<-.19f&&f.handZ>.3f&&Math.Abs(f.handX)<.25f,"revolver support hand stays in the low lane");
+            }
+        }
+        Require(BoltTravel(.47f)>.96f&&BoltTravel(.77f)<0&&BoltClack(.735f)>.98f&&BoltBrace(1)==0,
+            "distinct bolt pull, hold, hard return and rebound");
+        var shader=File.ReadAllText("Assets/Resources/Foreground67.shader");
+        var optics=File.ReadAllText("Assets/Scripts/Optics.cs");
+        var view=File.ReadAllText("Assets/Scripts/Troops.cs");
+        Require(shader.Contains("ZWrite On ZTest LEqual Blend Off")&&shader.Contains("Geometry+480")&&
+            shader.Contains("VIEWMODEL_DEPTH")&&shader.Contains("ViewDepth67(UnityObjectToClipPos"),
+            "foreground remains opaque and writes its own depth");
+        Require(!optics.Contains("BoltReveal")&&!view.Contains("BoltReveal")&&view.Contains("UpdateFirstBody(a,dt)"),
+            "bolt animation cannot override scope mask or FOV and body has a separate renderer");
+        Console.WriteLine("PASS opaque foreground contract, low revolver pose at four rates, scoped bolt staging");
         Console.WriteLine("PASS eight matching game profiles, four claw turns and strict bolt deadline");
         Console.WriteLine("PASS reload art: twelve assets, ten distinct swaps sampled at four rates, cylinder/tube exceptions, shot and empty bolt phases");
     }

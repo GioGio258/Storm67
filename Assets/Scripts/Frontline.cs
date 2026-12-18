@@ -216,7 +216,7 @@ public partial class Frontline : MonoBehaviour
         ui?.Release();ui=null;
         if(ashMesh)Destroy(ashMesh);
         if(ashTexture)Destroy(ashTexture);
-        if(wrist)Destroy(wrist);if(tubeRoundMesh)Destroy(tubeRoundMesh);
+        if(wrist)Destroy(wrist);if(firstBodyMaterial)Destroy(firstBodyMaterial);if(tubeRoundMesh)Destroy(tubeRoundMesh);if(revolverRoundsMesh)Destroy(revolverRoundsMesh);
         if(pulseMesh)Destroy(pulseMesh);
         CloseCableStudio();
         foreach(var line in cables)DisposeSpan(line);
