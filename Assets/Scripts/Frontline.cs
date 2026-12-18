@@ -160,7 +160,7 @@ public partial class Frontline : MonoBehaviour
         else if(Command("-s67-preview"))StartCoroutine(PreviewFrame());
     }
     void PageTo(Page target){
-        if(page==Page.Play&&target!=Page.Play)ClearFootSprint();
+        if(page==Page.Play&&target!=Page.Play){ClearFootSprint();ResetPads();}
         if(sightBench)CloseSightBench(false);
         if(page==Page.Options)SaveSettings();
         if(page==Page.Setup&&target==Page.Lobby)DiscardSetup();
@@ -204,7 +204,7 @@ public partial class Frontline : MonoBehaviour
         #endif
     }
     void OnApplicationFocus(bool focus){
-        if(!focus)ClearFootSprint();
+        if(!focus){ClearFootSprint();ResetPads();}
 #if STORM_PCVR
         if(pcGate||pcLinked)return;
 #endif

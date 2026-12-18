@@ -100,6 +100,9 @@ internal sealed class ArmView67 {
     readonly ArmLibrary67 lib;
     readonly ArmFilm67 body,parts;
     readonly Transform align,magazine,muzzle;
+    Transform cedarTube;
+    Vector3 cedarHome,cedarLift,cedarTip;
+    List<(Transform node,Vector3 home)> cedarTrim;
     readonly Rail rail;
     float aperture;
     internal float Opening{get;private set;}
@@ -125,13 +128,17 @@ internal sealed class ArmView67 {
     Quaternion axis;
     float relief;
     static readonly Quaternion Hold=Quaternion.Euler(1,-3,0);
-    internal Vector3 Muzzle(Vector3 alt)=>muzzle?muzzle.position:alt;
+    internal Vector3 Muzzle(Vector3 alt)=>cedarTube?cedarTube.TransformPoint(cedarTip):muzzle?muzzle.position:alt;
     internal ArmView67(ArmLibrary67 lib,string key,Transform root,bool world,string scope){
         this.root=root;this.lib=lib;this.key=key;
         bool lod=world&&lib.Has(key+"LOD.mesh");
         lib.Model(lod?key+"LOD":key,root,joints,!world);
         body=new ArmFilm67(lib,key,root,joints,false);
         align=joints["Wep_Align"];
+        if(key=="M87A1"){
+            body.Play("射击",0);
+            CorrectCedarDisplay();
+        }
         joints.TryGetValue("Wep_Muzzle_FX",out muzzle);
         if(joints.TryGetValue("Wep_Align_body",out var housing))housing.SetParent(align,false);
         if(!world)lib.Model("Arms"+lib.actor,root,joints,true);
@@ -148,6 +155,65 @@ internal sealed class ArmView67 {
         rail=System.Array.Find(lib.rails,r=>r.key==key);
         Mount(scope,world);
         if(world)root.localPosition=-body.Anchor("Wep_Align")+new Vector3(0,-.05f,-.06f);
+    }
+    void CorrectCedarDisplay(){
+        // Some packs expose the long, bead-bearing surface below the short tube.
+        // Compare only these separate forward parts; don't shift the receiver or optics.
+        var surfaces=new List<(MeshFilter mesh,Bounds bounds)>();
+        var trim=new List<(MeshFilter mesh,Bounds bounds)>();
+        foreach(var m in root.GetComponentsInChildren<MeshFilter>(true)){
+            if(!m.sharedMesh)continue;
+            var b=m.sharedMesh.bounds;
+            var pose=align.worldToLocalMatrix*m.transform.localToWorldMatrix;
+            var box=new Bounds(pose.MultiplyPoint3x4(b.center),Vector3.zero);
+            for(int i=0;i<8;i++)box.Encapsulate(pose.MultiplyPoint3x4(b.center+new Vector3(
+                (i&1)==0?-b.extents.x:b.extents.x,(i&2)==0?-b.extents.y:b.extents.y,(i&4)==0?-b.extents.z:b.extents.z)));
+            if(CedarDisplay67.Tube(box.size.x,box.size.y,box.size.z))surfaces.Add((m,box));
+            else if(box.size.z<.11f&&box.size.x<.10f)trim.Add((m,box));
+        }
+        float tip=float.NegativeInfinity;
+        foreach(var s in surfaces)tip=Max(tip,s.bounds.max.z);
+        float closest=float.PositiveInfinity;
+        Bounds original=default;
+        foreach(var a in surfaces){
+            if(tip-a.bounds.max.z>.015f)continue;
+            foreach(var b in surfaces){
+                if(a.mesh==b.mesh||a.bounds.min.z>b.bounds.max.z-.09f)continue;
+                float lateral=Abs(a.bounds.center.x-b.bounds.center.x);
+                float raise=CedarDisplay67.Rise(a.bounds.center.y,b.bounds.center.y,a.bounds.max.z-b.bounds.max.z,lateral);
+                float score=lateral+.25f*Abs(a.bounds.min.z-b.bounds.min.z);
+                if(raise<=0||score>=closest)continue;
+                closest=score;original=a.bounds;cedarTube=a.mesh.transform;cedarHome=cedarTube.localPosition;
+                cedarLift=Vector3.up*raise;
+                // Keep the flash on the tip of the same piece during reload or recoil.
+                var plane=new Vector3(a.bounds.center.x,a.bounds.center.y,a.bounds.max.z);
+                cedarTip=cedarTube.InverseTransformPoint(align.TransformPoint(plane));
+            }
+        }
+        if(cedarTube){
+            cedarTrim=new List<(Transform node,Vector3 home)>();
+            foreach(var t in trim){
+                var b=t.bounds;var node=t.mesh.transform;
+                if(node.IsChildOf(cedarTube)||Abs(b.center.x-original.center.x)>.034f||
+                    b.min.z<original.max.z-.13f||b.max.z>original.max.z+.028f||
+                    b.min.y<original.min.y-.014f||b.min.y>original.max.y+.025f)continue;
+                cedarTrim.Add((node,node.localPosition));
+            }
+        }
+        PlaceCedarDisplay();
+    }
+    void PlaceCedarDisplay(){
+        if(!cedarTube)return;
+        var shift=align.TransformVector(cedarLift);
+        cedarTube.localPosition=cedarHome+cedarTube.parent.InverseTransformVector(shift);
+        foreach(var (node,home) in cedarTrim)node.localPosition=home+node.parent.InverseTransformVector(shift);
+    }
+    internal bool CedarCorrected=>cedarTube!=null;
+    internal bool PlaceMuzzleMarker(){
+        if(!cedarTube)return false;
+        var node=Node("DisplayMuzzle67",root);
+        node.position=Muzzle(node.position);
+        return true;
     }
     internal void Mount(string id,bool world){
         if(sight){sight.gameObject.SetActive(false);Object.Destroy(sight.gameObject);}
@@ -230,6 +296,7 @@ internal sealed class ArmView67 {
     }
     void Pose(string clip,float phase){
         body.Play(clip,phase);
+        PlaceCedarDisplay();
         bool stationary=magazine&&(clip=="射击"||clip=="开镜");
         if(magazine&&magazine.gameObject.activeSelf!=stationary)magazine.gameObject.SetActive(stationary);
         parts?.Play(clip,phase,stationary);

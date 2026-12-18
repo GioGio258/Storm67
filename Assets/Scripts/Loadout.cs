@@ -110,7 +110,7 @@ public partial class Frontline
         a.stimEnd=a.toolAt=0;a.showItem=-1;
         if(a==player){
             examineEnd=throwEnd=knifeEnd=0;knifeSince=-1;quickSlot=-1;
-            aiding=null;HelpFraction=0;suppliedUntil=0;
+            ResetPads();suppliedUntil=0;
             LeaveKitView();kitHold.Cancel();
         }
     }
@@ -130,7 +130,7 @@ public partial class Frontline
         a.bufferUntil=a.aimBloom=0;a.shellCount=0;
         a.kit=target;a.fireAt=Max(a.fireAt,Time.time+.204f);a.recharge=0;a.chain=0;a.bloom=a.settleAt=0;
         if(a==player){
-            examineEnd=0;zoom=0;HelpFraction=0;aiding=null;
+            examineEnd=0;zoom=0;ResetPads();
             SetGloves();Sound("equip",.52f);
             if(Launcher(a.Spell))ReloadTube(a);
         }

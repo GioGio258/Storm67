@@ -115,13 +115,13 @@ public partial class Frontline
         }
         return pick;
     }
-    void Revive(Unit u,Unit a){
-        if(!u.Rescue||!a.Live)return;
+    bool Revive(Unit u,Unit a,float hp=79){
+        if(!u.Rescue||!a.Live||u.team!=a.team||u.downUntil<=Time.time)return false;
         Vector3 p=u.Pos;
         if(!SafeSpot(p,out var stand))stand=Landing(p,a.team,.71f,5.1f,false);
         int save=u.lives;float orb=u.orbAt,gadget=u.gadgetAt;
         Spawn(u,stand,false);u.lives=save;u.invulnerable=Time.time+1.46f;
-        u.orbAt=orb;u.gadgetAt=gadget;u.hp=79;u.recoverAfter=Time.time+11.7f;u.aimAt=Time.time+.684f;u.fireAt=Time.time+.284f;revivalCount++;a.revives++;
+        u.orbAt=orb;u.gadgetAt=gadget;u.hp=hp;if(hp<79)u.lastHurt=Time.time;u.recoverAfter=Time.time+11.7f;u.aimAt=Time.time+.684f;u.fireAt=Time.time+.284f;revivalCount++;a.revives++;
         if(a==player){
             Merit(134,"救起 "+u.call);Sound("claim",.68f);
             battleNotes.Add(BattleEvent67.Rescue,u.id,elapsed);
@@ -132,6 +132,7 @@ public partial class Frontline
         }
         Burst(stand+Up(.633f),C(0x9EFFB2),59,3.44f,.025f,.085f);
         FlashAt(stand+Up(1),4.59f,0x78F7BC);
+        return true;
     }
     void CastPulse(Unit a,Vector3 direction){
         if(!a.Live||a.glide||!FirearmReady(a)||Time.time<a.fireAt)return;
@@ -165,7 +166,10 @@ public partial class Frontline
         if(local&&!third&&spark&&spark.gameObject.activeInHierarchy)origin=spark.position;
         else if(a.rig&&a.rig.gameObject.activeInHierarchy){
             var kit=a.Spell==4?a.backupGear:a.mainGear;
-            if(kit)origin=kit.position+kit.forward*(k==4?.23f:k==3?.76f:.48f);
+            if(kit){
+                var visualTip=k==11?kit.Find("DisplayMuzzle67"):null;
+                origin=visualTip?visualTip.position:kit.position+kit.forward*(k==4?.23f:k==3?.76f:.48f);
+            }
         }
         if(local&&ActiveArmView)origin=ArmMuzzle(origin);
         int c=local?lumen[k]:TintOf(a.team);

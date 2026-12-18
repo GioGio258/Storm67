@@ -5,6 +5,7 @@ static partial class Program
         SprintSlideRules();
         JumpAndWheelRules();
         CaptureStudioGait();
+        SupportChecks();
         WakeReference(args.Length>0?args[0]:Path.Combine("Assets","StreamingAssets","Wake.v67"));
         var menus=new[]{Page.Boot,Page.Lobby,Page.Setup,Page.Options,Page.Guide,Page.Record};
         var previews=new[]{Page.Studio,Page.Survey};

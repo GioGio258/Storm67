@@ -31,7 +31,8 @@ public partial class Frontline
         public bool legGround;
         public float legAir,legFloor,legCycle,legAmount,legProbe,legLand;
         public Vector3 legDir,legNormal;
-        public Transform footL,footR;
+        public Transform footL,footR,stimGear;
+        public float stimPoseUntil,weldPoseUntil;
         public Transform rig,head,armL,armR,handL,handR,thighL,thighR,shinL,shinR;
         public Vector3 v,anchor,previous,path,avoid,lastPos,home,dash,touchdown;
         public float exitTime,reportAt,outTime,evacUntil,slideAgain;
@@ -113,7 +114,7 @@ public partial class Frontline
         u.route.obstacle=-1;u.route.retry=0;u.route.held=u.route.goal=-1;u.route.stop=u.route.at=-1;
         u.hasExit=false;u.exitTime=u.sectorSteerUntil=0;u.touchdown=default;u.frontProgress=default;
         u.visualBoltAt=u.visualBoltSpan=u.boltReadyAt=0;u.reloadWasEmpty=u.queuedBoltReload=false;
-        u.slideAgain=0;u.slideHeading=default;
+        u.slideAgain=0;u.slideHeading=default;u.stimPoseUntil=u.weldPoseUntil=0;
         u.legAir=u.legFloor=u.legAmount=u.legProbe=u.legLand=0;u.legDir=default;
         u.legNormal=Vector3.up;u.legGround=true;u.legCycle=u.id*.316f%1;
         u.lastHurt=-100;u.recoverAfter=0;u.loadAt=u.recharge=u.charge=u.low=u.zoom=u.stuck=u.panic=u.stagger=u.jolt=0;
@@ -137,6 +138,7 @@ public partial class Frontline
     }
     void Pose(Unit u,float dt,bool lowerOnly=false){
         if(!u.go.activeSelf||!u.rig||!lowerOnly&&!u.rig.gameObject.activeSelf)return;
+        if(u.stimGear&&(!KitUser(u)||Time.time>=u.stimPoseUntil))u.stimGear.gameObject.SetActive(false);
         if(u.down){
             u.mainGear.gameObject.SetActive(false);u.backupGear.gameObject.SetActive(false);
             u.rig.localRotation=Quaternion.Euler(0,0,81);
@@ -162,6 +164,7 @@ public partial class Frontline
         u.shinR.localRotation=Quaternion.Euler(u.glide?31:Max(0,-second)*knee+low*79,0,0);
         if(!vr&&u.footL&&!prone&&!u.swimming&&!u.glide&&u.ride==null)LandLegs67(u,low);
         if(lowerOnly)return;
+        if(!vr&&Time.time<u.stimPoseUntil&&KitUser(u)){PoseWorldStim(u);return;}
         u.armL.localRotation=Quaternion.Euler(u.glide?-133:u.swimming?-96+second*77:firing?-47+u.pitch*.46f:5-limb,0,u.glide?-29:firing?9:-6);
         u.armR.localRotation=Quaternion.Euler(u.glide?-133:u.swimming?-96-second*77:firing?-83+u.pitch:-1+limb,0,u.glide?29:firing?-7:6);
         u.handL.localRotation=Quaternion.Euler(firing?-48:-12-run*44,0,0);
@@ -335,7 +338,7 @@ public partial class Frontline
     void HumanControl(float dt){
         if(!active)return;
         var a=player;
-        if(a.ride!=null||a.cable!=null||a.swimming||a.glide||InKitView)ClearFootSprint();
+        if(a.ride!=null||a.cable!=null||a.swimming||a.glide||InKitView){ClearFootSprint();ResetPads();}
         if(InKitView){PlayKit(a,dt);return;}
         UnitSpecial(a,Held(KeyCode.X),dt);
         if(InLink){

@@ -266,7 +266,7 @@ public partial class Frontline
                 dir=Flat(aid.Pos-p).normalized;desired=6.57f;
                 if(Distance(aid.Pos,p)<2.57f){
                     dir=default;a.helpTime+=dt;
-                    if(a.helpTime>(a.role==1?.819f:1.591f)){aidActs++;Revive(aid,a);a.helpTime=0;}
+                    if(a.helpTime>(a.role==1?.819f:1.591f)){aidActs++;Revive(aid,a,a.role==1?50:79);a.helpTime=0;}
                 }else a.helpTime=0;
             }else a.helpTime=0;
         }

@@ -97,7 +97,8 @@ public partial class Frontline {
                 // Only the owner gets the personalised mount. Crowd meshes stay shared.
                 var gun=ArmLibrary67.Node(name,parent);
                 try{
-                    new ArmView67(armLib,t.key,ArmLibrary67.Node(t.key,gun),true,CurrentSight(k));
+                    var view=new ArmView67(armLib,t.key,ArmLibrary67.Node(t.key,gun),true,CurrentSight(k));
+                    if(k==11&&view.PlaceMuzzleMarker())view.root.Find("DisplayMuzzle67").SetParent(gun,true);
                     return gun;
                 }catch(System.Exception e){
                     Destroy(gun.gameObject);Debug.LogWarning("Sight display "+t.key+": "+e.Message);
@@ -107,7 +108,8 @@ public partial class Frontline {
                 var source=ArmLibrary67.Node(t.key,null);
                 source.gameObject.SetActive(false);
                 try{
-                    new ArmView67(armLib,t.key,source,true,null);
+                    var view=new ArmView67(armLib,t.key,source,true,null);
+                    bool trackedTip=k==11&&view.PlaceMuzzleMarker();
                     var surfaces=new Dictionary<Material,List<CombineInstance>>();
                     source.gameObject.SetActive(true);
                     foreach(var m in source.GetComponentsInChildren<MeshFilter>()){
@@ -116,6 +118,10 @@ public partial class Frontline {
                         list.Add(new CombineInstance{mesh=m.sharedMesh,transform=m.transform.localToWorldMatrix});
                     }
                     template=new GameObject("Display "+t.key);template.SetActive(false);
+                    if(trackedTip){
+                        var tip=ArmLibrary67.Node("DisplayMuzzle67",template.transform);
+                        tip.localPosition=source.transform.Find("DisplayMuzzle67").position;
+                    }
                     foreach(var pair in surfaces){
                         var merged=armLib.Own(new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32});
                         merged.CombineMeshes(pair.Value.ToArray(),true,true);

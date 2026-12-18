@@ -51,6 +51,9 @@ public partial class Frontline
         var u=player;
         SelectKit(u,3);u.hp=30;u.lastHurt=Time.time;u.gadgetAt=0;Talent(u);
         float hp=u.hp;Talent(u);Check(hp>71&&hp==u.hp&&u.stimEnd>Time.time,"stim health and cooldown");
+        Check(CurrentViewItem==Stim&&throwEnd<=Time.time,"stim uses its own camera animation, not the throw");
+        PoseWorldStim(u);
+        Check(u.stimGear&&u.stimGear.gameObject.activeSelf&&!u.mainGear.gameObject.activeSelf,"third person draws a visible stim prop");
         testMove=XZ(1,0);yield return new WaitForSeconds(.82f);
         Check(u.speed>6.64f,"running speed bonus "+u.speed);testMove=default;u.stimEnd=0;
         SelectKit(u,2);yield return new WaitForSeconds(.46f);
@@ -58,12 +61,31 @@ public partial class Frontline
         Check(u.tools==2&&u.toolAt>Time.time,"assault equipment fired with recovery timer");
         yield return new WaitForSeconds(3.69f);Check(orbHits>n,"assault projectile resolved");
         yield return Dress(1,origin,mark);
-        Spawn(ally,TestRoad(3));ally.invulnerable=0;ally.tosses=0;ally.rounds[0]=1;Hurt(ally,enemy,412,enemy.Pos);
-        SelectKit(u,2);Face(ally.Aim);
-        yield return new WaitForSeconds(.32f);testFire=true;yield return new WaitForSeconds(.34f);
-        Check(HelpFraction>0&&ally.down,"defibrillator in progress");
-        yield return Snap("Rescue");yield return new WaitForSeconds(.48f);testFire=false;
-        Check(ally.Live&&u.revives>0&&ally.rounds[0]==1&&ally.tosses==0,"revival keeps inventory");
+        void DownAlly(){
+            Spawn(ally,TestRoad(3));ally.invulnerable=0;ally.tosses=0;ally.rounds[0]=1;Hurt(ally,enemy,412,enemy.Pos);
+            Physics.SyncTransforms();
+        }
+        DownAlly();SelectKit(u,2);Face(ally.Aim);
+        yield return new WaitForSeconds(.32f);
+        testSupportClick=true;HumanControl(1f/32);testSupportClick=false;
+        Check(ally.Live&&ally.hp==50&&u.revives>0&&ally.rounds[0]==1&&ally.tosses==0,"quick rescue is 50 and preserves inventory");
+        int firstRescue=u.revives;
+        DownAlly();Face(u.Eye+Vector3.back*10);
+        yield return new WaitForSeconds(.55f);testFire=true;
+        yield return new WaitForSeconds(PadCharge67.FullAfter+.16f);
+        Check(pads.Full&&ally.down&&aiding==null,"can precharge without a patient");
+        testFire=false;HumanControl(1f/32);
+        Check(pads.Full&&ally.down,"full charge stored if released without a target");
+        Face(ally.Aim);yield return Snap("Rescue");
+        testSupportClick=true;HumanControl(1f/32);testSupportClick=false;
+        Check(ally.Live&&ally.hp==100&&u.revives==firstRescue+1&&!pads.Full,"one full discharge revives at 100");
+        testFire=false;
+        Spawn(enemy,TestRoad(3.45f));enemy.invulnerable=0;Teleport(ally,TestRoad(-4));
+        Physics.SyncTransforms();Face(enemy.Aim);
+        yield return new WaitForSeconds(.52f);
+        testSupportClick=true;HumanControl(1f/32);testSupportClick=false;
+        Check(Abs(enemy.hp-(100-SupportRules67.PadsQuickHit))<.1f,"defibrillator hurts only the opposing infantry in contact");
+        Retire(enemy);
         u.hp=29;u.lastHurt=Time.time;u.reserve[0]=0;u.reserve[1]=0;
         ally.hp=41;ally.lastHurt=Time.time;
         Face(origin+XZ(1.8f,0));u.gadgetAt=0;Talent(u);
@@ -85,6 +107,12 @@ public partial class Frontline
             Check(!Occluded(p-XZ(7,0),p+XZ(7,0)),"smoke dispersal");
         }
         yield return Dress(2,origin,mark+Up(2));
+        SelectKit(u,5);yield return new WaitForSeconds(.29f);
+        Spawn(enemy,TestRoad(3.35f));enemy.invulnerable=0;
+        Physics.SyncTransforms();Face(enemy.Aim);
+        testFire=true;HumanControl(1f/32);testFire=false;
+        Check(Abs(enemy.hp-(100-SupportRules67.WeldPulse))<.1f,"welding tool routes enemy infantry damage once");
+        Retire(enemy);SelectKit(u,0);
         SelectKit(u,2);yield return new WaitForSeconds(.38f);
         testFire=true;yield return new WaitForSeconds(.143f);testFire=false;
         Check(u.tools==2&&u.toolAt>Time.time,"engineer slot 3 uses its own stock");

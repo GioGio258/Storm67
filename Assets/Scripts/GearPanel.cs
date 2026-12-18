@@ -21,16 +21,20 @@ public partial class Frontline
             "Ctrl 潜水    空格 上浮 / 上岸    仅副武器 / 刀";
         if(v.glide)return "WASD 滑翔    空格 降落";
         if(Reviewing)return "I 收起";
-        if(k==Pads&&aiding!=null)return "左键 救援 "+aiding.call;
+        if(k==Pads){
+            if(pads.Full)return aiding!=null?"满电  ·  左键救起 "+aiding.call+"（100）":"满电  ·  左键放电";
+            if(HelpFraction>0)return "充电中  ·  松开左键放电";
+            return aiding!=null?"点按左键救起 "+aiding.call+"（50）  /  长按充电":"点按左键放电  /  长按预充";
+        }
         if(k==Torch){var r=RepairTarget(player);if(r!=null)return r.team==side?"左键 修理":"左键 破坏";}
         if(k==Torch&&ForRepair(player)!=null)return "左键 修复桥面";
         if(nearby!=null)return "E "+vehicles[nearby.type]+(nearby.Wing?"":"    F 换座");
         if(k==Charge)return "右键 丢出    左键 引爆    "+Placed(v);
-        if(k==Pads)return "左键 救起";
         if(k==Relay)return "左键 放置信标   /   小队可部署";
         if(k==SmokeRound)return "左键 发射烟幕   /   剩余 "+v.fourStock+"/3";
         if(k==Rover||k==ScoutToy)return "左键 部署 / 接管"+(k==Rover?"无人车":"无人机");
-        if(k==Stim||k==Torch||k==Probe)return "左键 使用";
+        if(k==Torch)return "左键 修理友方载具 / 伤害敌人";
+        if(k==Stim||k==Probe)return "左键 使用";
         if(k==Knife)return "左键 挥刀    I 检视";
         if(Launcher(k))return v.recharge>0?"":v.tools==0?"弹药耗尽":aiming?"":"右键 开镜";
         if(!walking&&v.lives==1&&elapsed<18&&(vr||!GlassView))return "3/4 装备    长按 X 特殊配备    G 投掷";

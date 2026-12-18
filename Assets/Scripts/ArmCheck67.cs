@@ -21,6 +21,16 @@ public partial class Frontline {
             yield return Snap(tag+"Hip",true,800,450);
             Check(packed?ActiveArmView&&shownArm.key==tag:hand.gameObject.activeSelf,"hip "+tag);
             if(packed)Check(shotSounds[k]=="localFire"+k&&reloadClips[k]=="localMag"+k,"sound "+tag);
+            if(k==11&&packed&&ActiveArmView){
+                var held=shownArm;
+                var tipA=held.Muzzle(Vector3.zero);
+                held.Frame("射击",0,0,Vector3.zero,Quaternion.identity,1);
+                var tipB=held.Muzzle(Vector3.zero);
+                held.Frame("射击",0,0,Vector3.zero,Quaternion.identity,1);
+                Check((held.Muzzle(Vector3.zero)-tipB).sqrMagnitude<.000001f,
+                    "M87A1 decorative muzzle correction does not accumulate between render frames");
+                Debug.Log($"S67_CEDAR localPack=1 correction={held.CedarCorrected} tip={tipA}");
+            }
             testAim=true;zoom=1;
             yield return Snap(tag+"ADS",true,800,450);
             Check(GlassView&&(!packed||ActiveArmView),"ads "+tag);

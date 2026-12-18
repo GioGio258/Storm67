@@ -81,6 +81,17 @@ public partial class Frontline
             for(int i=0;i<17;i++)StepToy(rover,new Vector2(0,1),0,1/32f);
             Check(KitPoint(rover).y>startY+.57f,"rover climbs three risers using game collision");
             Destroy(stairRoot);rover.go.transform.position=before;
+            yield return new WaitForSeconds(.27f);
+            var lead=Y(rover.heading)*Vector3.forward;
+            var contact=before+lead*2.15f;
+            Spawn(foe,AtGround(contact.x,contact.z,.035f));foe.invulnerable=0;
+            var eye=before+Up(.49f)+lead*.388f;
+            var delta=foe.Aim-eye;
+            rover.look=-Asin(Clamp(delta.normalized.y,-1,1))*Rad2Deg;
+            Physics.SyncTransforms();
+            testFire=true;HumanControl(1f/32);testFire=false;
+            Check(Abs(foe.hp-(100-SupportRules67.WeldPulse))<.1f,"the rover left button shares the enemy weld damage");
+            Retire(foe);
             LayGameMine(rover);
             Check(rover.stock==2&&FindOwnDevice(a,KitMine)!=null,"right action spends one mine");
             testKitExit=true;yield return null;yield return null;

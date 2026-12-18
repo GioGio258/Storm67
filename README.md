@@ -238,7 +238,7 @@ Windows 版仅保留当前一份 `%USERPROFILE%\AppData\LocalLow\Block World\67�
 - **锁定载具**默认关闭。开启时，小队不会随你自动登车，你所在的载具拒绝新乘员，当前乘员保留。下车后解除这辆车的限制，偏好随设置保存。
 - **车辆碰撞**会传递推力。重车和空车反应不同，斜撞还会使车身偏转。前进或倒车达到一定速度可以碾压敌军，队友与处在出生保护期的角色不会因此受伤。
 
-MRAD 7.5 倍、M250 3.6 倍，其余枪 2 至 3 倍。榴弹炮腰射显示落点，和火箭筒一样逐发装填。手雷有延时，可弹跳。医疗补给包也能补兵种装备和投掷物。
+MRAD 7.5 倍、M250 3.6 倍，其余枪 2 至 3 倍。榴弹炮腰射显示落点，和火箭筒一样逐发装填。手雷有延时，可弹跳。医疗补给包也能补兵种装备和投掷物。 医疗兵 3 号位起搏器用左键点按救起 **50** 生命，长按约一秒可在找队友前先充满，满充后对准队友放电救起 **100** 生命。起搏器和手持／无人车焊枪可近距离伤害敌兵；焊枪仍能维修友方载具。
 
 [珊瑚砂与海岸](实机预览/index.html#WakeEarthSand) · [雨前雨后](实机预览/index.html#WakeEarthRoad) · [瞄具](实机预览/index.html#WakeSight3) · [轨迹](实机预览/index.html#WakeArc) · [固定翼](实机预览/index.html#WakeBank) · [固定翼挂载](实机预览/index.html#WakePayload) · [敌情报告](实机预览/index.html#WakeIntel) · [固定翼锁定](实机预览/index.html#WakeLock) · [武直指引](实机预览/index.html#StripCursor) · [双车碰撞](实机预览/index.html#WakeImpact) · [TV 弹视角](实机预览/index.html#WakeTele)
 

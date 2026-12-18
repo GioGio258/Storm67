@@ -181,3 +181,16 @@ Windows 在 Unity 重新构建后，从工程根目录运行：
 - 桌面重新构建后，用 `& '.\Windows\67风云.exe' -s67-routes -logFile WakeFlags.log` 检查征服的七个占领区。用 `& '.\Windows\67风云.exe' -s67-cables -carrier -breach -logFile WakeOuterShore.log` 检查双方两条外岸落点的胶囊净空、边界、双向搭乘和机器人接驳。
 - 从威克岛主界面打开设置、自定义对局、指南和履历，再分别打开对局中的设置及开发者模式；`-s67-polish` 覆盖实际菜单路由。普通菜单雨床、雨天风声增量与雷声使用轻量增益，配乐素材、两声道淡入淡出及局内天气不改。
 - 离线可以从项目根运行 `dotnet run -c Release --project Production/SprintSlideChecks`，也可在 `--` 后指定原始 Wake.v67 路径。地形与载具甲板数据真实，但这项检查不代替 Unity 碰撞、人物走位与实际试听。
+
+
+## 医疗预充、焊枪与 M87A1 外观
+
+```powershell
+& '.\Windows\67风云.exe' -s67-arena -logFile SupportTools.log
+& '.\Windows\67风云.exe' -s67-kits -logFile RoverTools.log
+& '.\Windows\67风云.exe' -s67-arms -logFile CedarView.log
+```
+
+验证医疗兵装备 3：救援前面向空处长按左键至满，松开应保留满电。对准倒地队友点按应只救一次、满电回 100；重新装备后直接点按回 50。对准敌兵时才可放电伤害。工程分别从手持焊枪、无人车左键攻击近处敌兵，并通过既有车辆用例复核友方维修。查看突击长按 X 时的一人称和三人称姿势，确认已替换投掷轨迹。
+
+如 Windows 安装了可选本地人物/枪械包，在菜单选 M87A1 检查较长的前段模型不再悬在下方；同样检查局内第一人称和第三人称。校正只在测到两件显示几何错列时启用，可查看 `S67_CEDAR` 的诊断。不修改命中或原素材。

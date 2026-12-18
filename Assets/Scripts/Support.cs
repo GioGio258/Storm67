@@ -160,11 +160,15 @@ public partial class Frontline
     }
     void WeldFrom(Unit a,Vector3 baseAt,Vector3 eye,Vector3 forward,float dt,bool toy){
         bool local=a==player;
+        if(local&&WeldInfantry(a,eye,forward)){
+            if(!toy)a.weldPoseUntil=Time.time+.21f;
+            return;
+        }
         var r=RepairTargetFrom(a,baseAt,toy?eye:a.Aim,eye,forward,local);
         if(r==null){
             var damaged=ForRepairAt(a,baseAt,Flat(forward).normalized,local);
             if(damaged!=null&&Time.time>=a.gadgetAt)RepairWay(a,damaged);
-            else if(local)Advice(damaged!=null?"修桥装置冷却中":"靠近载具并对准车身");
+            else if(local)Advice(damaged!=null?"修桥装置冷却中":"靠近并对准车身或敌人");
             return;
         }
         bool repair=r.team==a.team;
@@ -181,6 +185,7 @@ public partial class Frontline
         Burst(q,C(0xFFC161),8,2.4f,.02f,.054f);At("snap",q,.32f);
         if(local){
             torchSound=Time.time+.151f;useEnd=Time.time+.21f;
+            if(!toy)a.weldPoseUntil=Time.time+.21f;
             contact=(repair?"修理中   ":"破坏中   ")+CeilToInt(r.hp*100/r.max)+"%";contactUntil=Time.time+.33f;
             if(repair&&r.hp==r.max)Merit(37,"载具修复");
         }
@@ -216,7 +221,8 @@ public partial class Frontline
         if(u.role==0){
             u.hp=Min(100,u.hp+47);u.healing=Time.time+1.28f;u.stimEnd=Time.time+8;u.gadgetAt=Time.time+22;
             Burst(u.Pos+Up(.783f),C(0xA3FFD6),13,2.53f,.016f,.054f);
-            if(local){throwItem=Stim;throwEnd=Time.time+.44f;SetGloves();Notify("生命恢复    /    加速 8 秒",1.45f);}
+            u.stimPoseUntil=Time.time+SupportRules67.StimSpan;
+            if(local){SetGloves();examineEnd=0;Notify("生命恢复    /    加速 8 秒",1.45f);}
         }else if(u.role==1&&local){
             Toss(u,Satchel,LookDirection);throwItem=Satchel;throwEnd=Time.time+.44f;SetGloves();
             u.gadgetAt=Time.time+19;
@@ -225,7 +231,7 @@ public partial class Frontline
             u.gadgetAt=Time.time+(u.role==1?19:31);
         }
         At("help",u.Pos,.735f);
-        if(local){useEnd=Time.time+.57f;u.fireAt=Time.time+.46f;}
+        if(local){if(u.role!=0)useEnd=Time.time+.57f;u.fireAt=Time.time+.46f;}
         else u.gadgetAt+=Random.Range(3f,9f);
         return true;
     }
