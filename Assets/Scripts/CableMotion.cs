@@ -52,7 +52,7 @@ public partial class Frontline
         u.v=u.dash=default;u.slideUntil=0;u.speed=u.low=u.vy=0;u.recharge=0;
         u.go.transform.rotation=Quaternion.LookRotation(ride.facing);
         if(u==player){
-            if(quickSlot>=0)u.kit=quickSlot;
+            ClearFootSprint();if(quickSlot>=0)u.kit=quickSlot;
             if(c.crossing&&u.kit>1){u.kit=0;u.fireAt=Max(u.fireAt,Time.time+.213f);}
             examineEnd=throwEnd=knifeEnd=0;quickSlot=-1;knifeSince=-1;
             aiming=toggleDuck=false;nearby=null;nearbyCable=null;aiding=null;HelpFraction=zoom=0;

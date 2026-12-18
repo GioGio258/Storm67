@@ -152,3 +152,15 @@ Windows 在 Unity 重新构建后，从工程根目录运行：
 先在雨中低头、抬头及切换第三人称，检查枪、袖口、身体和显隐；再以 MRAD 按住右键射击，确认拉栓不改变开镜 FOV、镜框右下提示能看到、未拉完不能再射，末发也是先拉栓再换弹；最后使用左轮检查初装六发、备弹 24 发与换弹后回到准星位，确认手臂未挡住中心视野。
 
 用 `& '.\Windows\67风云.exe' -s67-report -logFile Recognition.log` 验证头顶红点：标记敌兵后移入、移开准心并开镜。相机转动或变焦会正常改变投影，只有描边样式、大小随准心识别变动；同一投影视角下红点中心不应跳动，蹲下时应随头部降低。
+
+
+## 桌面滑铲、侧键奔跑与局内雨声
+
+纯规则检查：`dotnet run -c Release --project Production/SprintSlideChecks`。
+
+```powershell
+& '.\Windows\67风云.exe' -s67-sprint -logFile Sprint.log
+& '.\Windows\67风云.exe' -s67-polish -logFile RainMix.log
+```
+
+正常局里分别用 C、左 Ctrl 在走路及奔跑中试；滑铲遇墙、跳起或离开地面应停止。在按住 W 时轻点鼠标侧键 4，应与按住 Shift 一样奔跑；松开 W 再按不应自动恢复奔跑。暂停、上车或阵亡应清掉锁存。雨声回归按同一雨强对照主界面与局内音量，不更动配乐文件或音量。

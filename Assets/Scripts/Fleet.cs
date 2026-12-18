@@ -172,7 +172,7 @@ public partial class Frontline
         if(a==player){
             examineEnd=throwEnd=knifeEnd=0;knifeSince=-1;quickSlot=-1;
             received.Clear();reportedHull=null;
-            remote=null;yaw=r.yaw;pitch=r.Wing?4:r.Rotor?13:5.7f;aiming=false;zoom=0;cockpit=false;
+            ClearFootSprint();remote=null;yaw=r.yaw;pitch=r.Wing?4:r.Rotor?13:5.7f;aiming=false;zoom=0;cockpit=false;
             if(n==0)r.bay.driverKit=0;if(n==1)r.bay.secondKit=0;
             HideGloves();inputBrake=Time.time+.186f;
             Sound("board",.71f);Notify(vehicles[r.type]+"  /  "+SeatTitle(r,n),2.37f);

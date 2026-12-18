@@ -143,7 +143,7 @@ public partial class Frontline
     bool kitZoom;
     void EnterKitView(FieldItem g){
         if(g==null||g.gone||!g.go)return;
-        kitView=g;kitZoom=false;autoView=false;aiming=false;examineEnd=0;player.recharge=0;
+        ClearFootSprint();kitView=g;kitZoom=false;autoView=false;aiming=false;examineEnd=0;player.recharge=0;
         player.speed=0;player.sprinting=false;player.v=Vector3.zero;HideGloves();
         inputBrake=Time.time+.22f;Sound("board",.42f);
     }

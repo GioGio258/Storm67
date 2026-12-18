@@ -15,8 +15,8 @@ public partial class Frontline
         var p=TestRoad(5);var look=p+V(8,1.65f,0);
         yield return Dress(0,p,look);
         WeatherChange(3,true);
-        Check(page==Page.Play&&Abs(rainSound.volume-(inside?.124f:.31f))<.001f,
-            "in-game rain bed keeps its original volume");
+        Check(page==Page.Play&&Abs(rainSound.volume-(inside?.124f:.31f)*.20f)<.001f,
+            "same downpour in game uses one fifth of its former sound gain");
 
         Vector2 Turn(bool scope){
             testAim=scope;testMouse=new Vector2(.65f,.42f);

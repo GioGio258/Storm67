@@ -30,7 +30,8 @@ public partial class Frontline
         public GameObject go,wing;
         public Transform rig,head,armL,armR,handL,handR,thighL,thighR,shinL,shinR;
         public Vector3 v,anchor,previous,path,avoid,lastPos,home,dash,touchdown;
-        public float exitTime,reportAt,outTime,evacUntil;
+        public float exitTime,reportAt,outTime,evacUntil,slideAgain;
+        public Vector3 slideHeading;
         public float breath=1;
         public bool surfaceGasp;
         public bool Submerged=>swimming&&Eye.y<WaterY-.06f;
@@ -91,7 +92,7 @@ public partial class Frontline
         }
     }
     void Spawn(Unit u,Vector3 p,bool reissue=true){
-        if(u==player){ResetReport();confirmed.Clear();}
+        if(u==player){ClearFootSprint();ResetReport();confirmed.Clear();}
         if(u.ride!=null)Leave(u,true);
         u.go.SetActive(true);u.cc.enabled=false;
         StopCable(u);ForgetCableApproach(u);u.cableAfter=u.cableRetry=u.reboardAt=0;u.lastCable=null;
@@ -104,6 +105,7 @@ public partial class Frontline
         u.route.obstacle=-1;u.route.retry=0;u.route.held=u.route.goal=-1;u.route.stop=u.route.at=-1;
         u.hasExit=false;u.exitTime=u.sectorSteerUntil=0;u.touchdown=default;u.frontProgress=default;
         u.visualBoltAt=u.visualBoltSpan=u.boltReadyAt=0;u.reloadWasEmpty=u.queuedBoltReload=false;
+        u.slideAgain=0;u.slideHeading=default;
         u.lastHurt=-100;u.recoverAfter=0;u.loadAt=u.recharge=u.charge=u.low=u.zoom=u.stuck=u.panic=u.stagger=u.jolt=0;
         u.evacUntil=u.outTime=u.reportAt=u.slideUntil=u.respawnAt=u.spotted=u.detour=u.boost=u.thinkAt=u.planAt=u.brake=u.progressAt=0;
         u.gadgetAt=u.orbAt=Time.time+(u==player?.12f:Random.Range(2f,9f));
@@ -144,6 +146,14 @@ public partial class Frontline
         u.thighR.localRotation=Quaternion.Euler(u.glide?-31:-limb-10*run-low*64,0,6*low);
         u.shinL.localRotation=Quaternion.Euler(u.glide?41:Max(0,second)*knee+low*79,0,0);
         u.shinR.localRotation=Quaternion.Euler(u.glide?31:Max(0,-second)*knee+low*79,0,0);
+        if(u==player&&!vr&&Time.time<u.slideUntil){
+            float sit=Sin(PI*Clamp01((u.slideUntil-Time.time)/SprintSlide67.Duration));
+            u.rig.localRotation*=Quaternion.Euler(-14*sit,0,0);
+            u.thighL.localRotation*=Quaternion.Euler(-16*sit,0,-5*sit);
+            u.thighR.localRotation*=Quaternion.Euler(-21*sit,0,5*sit);
+            u.shinL.localRotation*=Quaternion.Euler(-52*sit,0,0);
+            u.shinR.localRotation*=Quaternion.Euler(-46*sit,0,0);
+        }
         if(lowerOnly)return;
         u.armL.localRotation=Quaternion.Euler(u.glide?-133:u.swimming?-96+second*77:firing?-47+u.pitch*.46f:5-limb,0,u.glide?-29:firing?9:-6);
         u.armR.localRotation=Quaternion.Euler(u.glide?-133:u.swimming?-96-second*77:firing?-83+u.pitch:-1+limb,0,u.glide?29:firing?-7:6);
@@ -180,6 +190,7 @@ public partial class Frontline
             }
             u.wing=b.Place("滑翔翼",default,true,u.go.transform);
         }
+        if(u==player)ClearFootSprint();
         u.wing.SetActive(true);u.glide=true;
     }
     int floorCorrections;
@@ -210,12 +221,19 @@ public partial class Frontline
             u.glide=false;u.prone=u.duck=u.sprinting=false;u.dash=default;u.slideUntil=0;
             if(u.wing)u.wing.SetActive(false);
             if(u==player){
-                aiming=false;toggleDuck=false;quickSlot=-1;knifeSince=-1;
+                ClearFootSprint();aiming=false;toggleDuck=false;quickSlot=-1;knifeSince=-1;
                 examineEnd=throwEnd=0;
                 if(!WaterKit(u.kit))SelectKit(u,1);
             }
         }
         u.swimming=water;
+        bool sliding=u==player&&!vr&&Time.time<u.slideUntil;
+        float slope=0;
+        if(sliding){
+            if(jump||u.prone||u.glide||water||!SlideGround(u,out var ground)){
+                StopFootSlide(u,true);sliding=false;
+            }else slope=Vector3.Dot(ground.normal,u.slideHeading);
+        }
         float desiredHeight=water||u.glide?1.872f:u.prone?.837f:u.duck?1.267f:1.872f;
         if(Abs(desiredHeight-u.cc.height)>.01f){
             if(desiredHeight<u.cc.height||!Physics.CheckCapsule(p+Up(.421f),p+Up(desiredHeight-.339f),.307f,Scenery|AllRigs)){
@@ -254,15 +272,18 @@ public partial class Frontline
         if(Time.time<u.stimEnd&&!water&&!u.glide)velocity*=1.33f;
         if(Time.time<u.stagger)velocity*=.77f;
         if(u.prone&&!water&&Time.time>=u.slideUntil)u.dash=Vector3.zero;
-        u.v=Vector3.MoveTowards(u.v,dir*velocity,dt*(u.glide?18:water?22:onGround?43:16));
+        u.v=sliding?u.slideHeading*SprintSlide67.Speed(SprintSlide67.Duration+Time.time-u.slideUntil,slope):
+            Vector3.MoveTowards(u.v,dir*velocity,dt*(u.glide?18:water?22:onGround?43:16));
         u.dash=Vector3.MoveTowards(u.dash,Vector3.zero,dt*45);
         var move=(u.v+u.dash+Up(u.vy))*dt;
         // Leaving the field starts the same timed warning as driving past its perimeter.
         var flags=u.cc.Move(move);
         ResolveFloor(u,p);
+        if(sliding&&SprintSlide67.HitWall((flags&CollisionFlags.Sides)!=0,
+            Vector3.Dot(Flat(u.Pos-p),u.slideHeading),u.v.magnitude*dt))StopFootSlide(u,true);
         if((flags&CollisionFlags.Above)!=0&&u.vy>0)u.vy=0;
         u.speed=Vector3.Magnitude(Flat(u.Pos-p))/Max(.0001f,dt);
-        if(u.speed>2.65f&&Time.time>u.lastStep&&(water||onGround)){
+        if(!sliding&&u.speed>2.65f&&Time.time>u.lastStep&&(water||onGround)){
             u.lastStep=Time.time+Clamp(1.684f/u.speed,.229f,.465f);
             string step=water?"water":OnDeck(p.x,p.z,out _)?"footboard":arena==0&&!RoadAt(p.x,p.z)?"grit":"step";
             if(u==player)Sound(step,water?.363f:.254f);
@@ -270,6 +291,22 @@ public partial class Frontline
             if(water&&!u.Submerged)Ripple(p,2);
         }
         if(u.Pos.y<(arena==0&&!Land(u.Pos)?WaterY-12:-6.03f))Teleport(u,Landing(HQ(u.team),u.team));
+    }
+    const int MouseBack=3; // First side button; Windows frequently labels it button 4.
+    SprintLatch67 footSprint;
+    bool testForward,testBackMouse,testCrouch,testCrouchHold;
+    static bool SlideGround(Unit u,out RaycastHit hit){
+        hit=default;
+        return u.vy<=.04f&&TraceGround(u.Pos,out hit,.24f,.16f)&&hit.normal.y>=.57f;
+    }
+    static void StopFootSlide(Unit u,bool stopVelocity){
+        if(u==null||u.slideHeading==Vector3.zero)return;
+        if(stopVelocity&&Time.time<u.slideUntil)u.v=Vector3.zero;
+        u.slideHeading=Vector3.zero;u.slideUntil=0;
+    }
+    void ClearFootSprint(){
+        footSprint.Clear();
+        if(player!=null&&!vr){StopFootSlide(player,true);player.sprinting=false;}
     }
     Vector3 testMove;
     Vector2 testMouse;
@@ -283,6 +320,7 @@ public partial class Frontline
     void HumanControl(float dt){
         if(!active)return;
         var a=player;
+        if(a.ride!=null||a.cable!=null||a.swimming||a.glide||InKitView)ClearFootSprint();
         if(InKitView){PlayKit(a,dt);return;}
         UnitSpecial(a,Held(KeyCode.X),dt);
         if(InLink){
@@ -347,21 +385,38 @@ public partial class Frontline
         if(nearby!=null&&!a.Submerged&&InputReady&&Key(KeyCode.E)){Board(a,nearby);return;}
         if(a.swimming){a.prone=a.duck=toggleDuck=false;}
         else if(Key(KeyCode.Z)){a.prone=!a.prone;toggleDuck=false;}
-        if(!a.swimming&&Key(KeyCode.C)){toggleDuck=!toggleDuck;a.prone=false;}
+        bool toggle=Key(KeyCode.C)||exam&&testCrouch;
+        bool held=Held(KeyCode.LeftControl)||exam&&testCrouchHold;
+        bool crouchPress=Key(KeyCode.LeftControl)||exam&&testCrouchHold;
+        if(!a.swimming&&toggle){toggleDuck=!toggleDuck;a.prone=false;}
         bool was=a.duck;
-        a.duck=!a.swimming&&!a.prone&&(toggleDuck||Held(KeyCode.LeftControl));
-        if(!was&&a.duck&&a.speed>6.1f&&Time.time>=a.slideUntil+1.6f){
+        bool jump=testJump||Key(KeyCode.Space)||a.swimming&&Held(KeyCode.Space);
+        bool sliding=!vr&&Time.time<a.slideUntil;
+        if(a.prone||jump||a.swimming||a.glide){StopFootSlide(a,true);sliding=false;}
+        a.duck=!a.swimming&&!a.prone&&(toggleDuck||held||sliding);
+        if(!vr&&!sliding&&!was&&a.duck&&SprintSlide67.CanStart(a.sprinting,a.speed,toggle||crouchPress,
+            SlideGround(a,out _),jump||a.glide||a.swimming||aiming||Firing,Time.time,a.slideAgain)){
+            a.slideHeading=Flat(a.v).normalized;
+            if(a.slideHeading!=Vector3.zero){
+                a.slideUntil=Time.time+SprintSlide67.Duration;a.slideAgain=Time.time+SprintSlide67.Recovery;
+                Sound("slide",.563f);sliding=true;
+            }
+        }else if(vr&&!was&&a.duck&&a.speed>6.1f&&Time.time>=a.slideUntil+1.6f){
             a.dash=a.v.normalized*10.47f;a.slideUntil=Time.time+.472f;Sound("slide",.563f);
         }
+        if(!sliding&&!vr)StopFootSlide(a,false);
+        bool sideSprint=!vr&&footSprint.Update(exam?testForward:Held(KeyCode.W),
+            InputReady&&(exam?testBackMouse:Click(MouseBack)),!a.swimming&&!a.glide);
         var dir=vr?Y(yaw)*XZ(tracking.walk.x,tracking.walk.y):exam?testMove:Y(yaw)*XZ((Held(KeyCode.D)?1:0)-(Held(KeyCode.A)?1:0),(Held(KeyCode.W)?1:0)-(Held(KeyCode.S)?1:0));
-        a.sprinting=!a.swimming&&(testRun||Held(KeyCode.LeftShift))&&!aiming&&!Firing&&!a.prone&&!a.duck;
+        a.sprinting=!a.swimming&&(testRun||Held(KeyCode.LeftShift)||sideSprint)&&!aiming&&!Firing&&!a.prone&&!a.duck&&
+            (vr||!a.glide&&dir.sqrMagnitude>.0001f);
         a.go.transform.rotation=Y(yaw);
         float pace=a.sprinting?8.41f:aiming?3.81f:5.683f;
         if(InfantryTuning67.Get(a.Spell,out var weapon)){
             if(a.sprinting&&dir.sqrMagnitude>0){a.runReady=Time.time+weapon.sprintDelay;if(a.Spell==1)pace*=.8f;}
             if(aiming)pace=5.683f*weapon.adsMove;
         }
-        MoveMan(a,dir,pace,testJump||Key(KeyCode.Space)||a.swimming&&Held(KeyCode.Space),dt);
+        MoveMan(a,dir,pace,jump,dt);
         if(a.swimming)aiming=false;
         bool body=third&&!GlassView;
         if(a.rig.gameObject.activeSelf!=body)a.rig.gameObject.SetActive(body);
@@ -422,7 +477,11 @@ public partial class Frontline
                 lean+=Sin(phase*6)*1.76f*shakeScale;
                 fov+=Sin(phase)*5.55f;
             }
-            if(Time.time<a.slideUntil)lean+=6*Sin(PI*(a.slideUntil-Time.time)/.472f);
+            if(Time.time<a.slideUntil){
+                float arc=Sin(PI*Clamp01((a.slideUntil-Time.time)/(vr?.472f:SprintSlide67.Duration)));
+                lean+=6*arc;
+                if(!vr)p-=Up(.075f*arc);
+            }
             fov=Lerp(fov+(a.sprinting?5.34f*amount:0),LensFov(fieldOfView,a.Spell),SmoothStep(0,1,zoom));
         }
         float rapid=Time.time*66;

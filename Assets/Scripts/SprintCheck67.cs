@@ -1,0 +1,47 @@
+using System.Collections;
+using UnityEngine;
+using static Clay;
+
+public partial class Frontline
+{
+    IEnumerator SprintTrial(){
+        QuietTest();
+        var site=TestRoad(5)+Up(4);
+        var floor=Node("Sprint test floor",site-Up(.18f),null,RoadLayer);
+        Solid(floor,default,V(84,.36f,10));
+        Physics.SyncTransforms();
+        yield return Dress(0,site+Up(.035f),site+V(18,1.65f,0));
+        var a=player;
+        const float dt=1f/32f;
+        testCrouch=true;HumanControl(dt);testCrouch=false;
+        Check(a.duck&&a.slideUntil<=Time.time,"crouch while idle does not slide");
+        testCrouch=true;HumanControl(dt);testCrouch=false;
+        testForward=true;testMove=XZ(1,0);
+        testBackMouse=true;HumanControl(dt);testBackMouse=false;
+        yield return new WaitForSeconds(.38f);
+        Check(a.sprinting&&footSprint.On&&a.speed>SprintSlide67.MinimumSpeed,"one side button press persists while W remains down");
+        float x=a.Pos.x;
+        testCrouch=true;HumanControl(dt);testCrouch=false;
+        Check(a.duck&&a.slideUntil>Time.time&&!a.sprinting,"running crouch enters a finite slide");
+        yield return new WaitForSeconds(.15f);
+        Check(a.Pos.x-x>1&&a.slideUntil>Time.time,"slide uses the grounded movement controller");
+        var wall=Node("Slide test obstacle",V(a.Pos.x+1,site.y+1,a.Pos.z));
+        Solid(wall,default,V(.24f,3,8));
+        Physics.SyncTransforms();
+        yield return new WaitForSeconds(.17f);
+        Check(a.slideUntil<=Time.time&&a.Pos.x<wall.transform.position.x,"wall cancels slide without crossing it");
+        Destroy(wall);
+        testForward=false;testMove=default;HumanControl(dt);
+        Check(!footSprint.On&&!a.sprinting,"releasing W clears the sprint latch");
+        testCrouch=true;HumanControl(dt);testCrouch=false;
+        testForward=true;testMove=XZ(1,0);HumanControl(dt);
+        Check(!a.sprinting,"pressing W again does not re-arm the latch");
+        testBackMouse=true;HumanControl(dt);testBackMouse=false;
+        Check(a.sprinting,"side button can arm a new run");
+        Pause();
+        Check(!footSprint.On&&!a.sprinting,"pause clears the foot sprint");
+        Resume();
+        testForward=false;testMove=default;
+        Destroy(floor);
+    }
+}
