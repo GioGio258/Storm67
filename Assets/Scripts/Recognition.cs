@@ -146,6 +146,11 @@ public partial class Frontline
         // apply to reported enemies whether aimed at, off aim, or in a scope.
         return ScreenOf(EnemyHeadTop(u),out point)&&point.y>=107;
     }
+    static Vector3 EnemyHullTop(Rig r)=>r.pos+Up(r.height+1.21f);
+    bool EnemyHullBadge(Rig r,out Vector2 point,out bool focus){
+        focus=r==hullSight;
+        return ScreenOf(EnemyHullTop(r),out point)&&point.y>=109;
+    }
     // The directly targeted friendly is the last world marker drawn. Effects,
     // nearby supply labels and other soldiers cannot cover the call sign.
     void FocusFriend(){
@@ -196,12 +201,14 @@ public partial class Frontline
             bool ally=r.team==side,focus=hullSight==r;
             bool reported=!ally&&!r.Empty&&Time.time<r.spotted;
             if(!ally&&!reported||ally&&focus||!focus&&!reported&&Distance(Focus,r.pos)>(r.Empty?24:126))continue;
-            var at=r.pos+Up(r.height+1.21f);
-            if(!ScreenOf(at,out var q)&&!focus)continue;
-            if(focus)q=OverHead(at,8);
-            else if(!reported&&CoversVehicleSight(q,18,20)||q.y<109)continue;
-            if(ally)FriendlyBadge(q,r.driver!=null?r.driver.call+" · "+vehicles[r.type]:vehicles[r.type],focus);
-            else EnemyBadge(q,focus);
+            Vector2 q;
+            if(ally){
+                if(!ScreenOf(EnemyHullTop(r),out q)||q.y<109||CoversVehicleSight(q,18,20))continue;
+                FriendlyBadge(q,r.driver!=null?r.driver.call+" · "+vehicles[r.type]:vehicles[r.type],false);
+            }else{
+                if(!EnemyHullBadge(r,out q,out bool highlighted))continue;
+                EnemyBadge(q,highlighted);
+            }
             Box(q.x-13,q.y+9,26,6,ink,.89f);Box(q.x-11,q.y+10,22*r.hp/r.max,4,TintOf(r.team));
         }
     }

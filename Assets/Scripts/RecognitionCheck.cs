@@ -18,6 +18,18 @@ public partial class Frontline
             (pinned-expected).sqrMagnitude<.000001f,label+" preserves the red marker centre");
         underSight=selected;
     }
+    void CompareEnemyHullBadge(Rig rig,string label){
+        var selected=hullSight;
+        hullSight=rig;
+        bool on=EnemyHullBadge(rig,out var pinned,out bool pinnedStyle);
+        hullSight=null;
+        bool off=EnemyHullBadge(rig,out var normal,out bool normalStyle);
+        var projected=cam.WorldToViewportPoint(EnemyHullTop(rig));
+        var expected=new Vector2(projected.x*W,(1-projected.y)*H);
+        Check(on==off&&pinnedStyle&&!normalStyle&&(pinned-normal).sqrMagnitude<.000001f&&
+            (!on||(pinned-expected).sqrMagnitude<.000001f),label+" preserves vehicle marker centre and clipping");
+        hullSight=selected;
+    }
     IEnumerator StableEnemyReport(Unit enemy){
         // Exercise the normal recognition path entering and leaving the reticle.
         CompareEnemyBadge(enemy,"centered hip aim");
@@ -90,6 +102,16 @@ public partial class Frontline
         Check(Board(enemy,rig),"opponent occupies hull");
         Face(enemy.Aim);yield return new WaitForSeconds(.21f);
         Check(MarkContact()&&hullSight==rig&&HullOnMap(rig),"Q on occupied enemy hull");
+        CompareEnemyHullBadge(rig,"reported hull hip aim");
+        Face(EnemyHullTop(rig));testAim=true;
+        yield return new WaitForSeconds(.46f);
+        Check(GlassView,"scope is open for the hull marker check");
+        CompareEnemyHullBadge(rig,"reported hull ADS");
+        testAim=false;Face(enemy.Aim);yield return new WaitForSeconds(.27f);
+        var oldHullTop=EnemyHullTop(rig);
+        LocateTestRig(rig,TestRoad(26),-90);
+        Check((EnemyHullTop(rig)-oldHullTop).sqrMagnitude>1,"vehicle marker follows the moved hull");
+        CompareEnemyHullBadge(rig,"reported hull after movement");
         yield return Snap(SectorKey+"EnemyHull");
         rig.spotted=0;Check(!HullOnMap(rig),"unreported enemy hidden again");
         Retire(enemy);noticeEnd=0;
