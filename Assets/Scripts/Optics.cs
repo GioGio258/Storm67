@@ -32,32 +32,10 @@ public partial class Frontline
     };
     static bool Launcher(int k)=>k==Lob||k==Rocket;
     static bool HasLens(int k)=>k>=0&&(k<FirearmCount||Launcher(k));
-    static float LensPower(int k)=>k==Lob?2:k==Rocket?2.45f:k>=0&&k<FirearmCount?lenses[k].power:1;
+    static float LensPower(int k)=>k==Lob?2:k==Rocket?2.45f:k>=0&&k<FirearmCount?(sightPowers[k]>0?sightPowers[k]:lenses[k].power):1;
     static string LensLabel(int k)=>LensPower(k).ToString("0.##")+"×";
     static float LensFov(float standard,int k)=>2*Rad2Deg*Atan(Tan(standard*Deg2Rad*.5f)/LensPower(k));
     bool GlassView=>Seat==null&&player!=null&&HasLens(player.Spell)&&zoom>.405f&&!Reviewing&&Time.time>=throwEnd;
-    float SpreadOf(Unit a,float ads){
-        if(a.kit>1)return 0;
-        var s=lenses[a.Spell];
-        float bloom=Max(0,a.bloom-s.settle*Max(0,Time.time-a.settleAt));
-        float posture=a.prone?.63f:a.duck?.81f:1;
-        float motion=a.sprinting?1.69f:Clamp01(a.speed/5.38f);
-        float free=s.hip+bloom+s.walk*motion;
-        float steady=s.ads+bloom*.268f+s.walk*motion*.29f;
-        return Lerp(free,steady,ads)*posture;
-    }
-    Vector3 Deviate(Unit a,Quaternion q,Vector3 direction,bool local){
-        var s=lenses[a.Spell];
-        float spread=SpreadOf(a,local?SmoothStep(0,1,zoom):.52f);
-        float remaining=Max(0,a.bloom-s.settle*Max(0,Time.time-a.settleAt));
-        float rise=s.rise;
-        if(InfantryTuning67.Get(a.Spell,out var tune)&&tune.hipBloom>0)
-            rise*=Lerp(1,tune.bloom/tune.hipBloom,local?SmoothStep(0,1,zoom):.52f);
-        a.bloom=Min(s.cap,remaining+rise);
-        a.settleAt=Time.time+(InfantryTuning67.Get(a.Spell,out _)?0:Min(.26f,delay[a.Spell]+.074f));
-        Vector2 v=Random.insideUnitCircle*spread;
-        return (direction+q*V(v.x,v.y,0)).normalized;
-    }
     void DrawGlass(int k){
         if(!GlassView)return;
         float t=SmoothStep(0,1,InverseLerp(.405f,.93f,zoom));

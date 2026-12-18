@@ -212,6 +212,7 @@ public partial class Frontline : MonoBehaviour
         if(!focus&&!exam&&ready&&(page==Page.Play||page==Page.Down||page==Page.Deploy))Pause();
     }
     void OnDestroy(){
+        CloseArmPack();
         ClearFocusPass();if(vr)EndPico();
         if(lens)lens.overlay=null;
         ui?.Release();ui=null;

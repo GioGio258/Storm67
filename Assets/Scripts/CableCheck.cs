@@ -85,7 +85,7 @@ public partial class Frontline
         Time.captureDeltaTime=1/32f;
         Check(Naval&&launches.Length==4&&transfers.Length==4,"carrier fleet ready");
         Check(recordedCues==110,"only deployed weapon and vehicle cues");
-        for(int slot=0;slot<FirearmCount;slot++)Check(shotSounds[slot]=="fire"+slot&&reloadClips[slot]!=null&&boltClips[slot]!=null,"recorded firearm and reload "+slot);
+        for(int slot=0;slot<FirearmCount;slot++)Check(fx.ContainsKey(shotSounds[slot])&&reloadClips[slot]!=null&&boltClips[slot]!=null,"recorded firearm and reload "+slot);
         foreach(var key in new[]{"tracks","engine","marine","rotor","turbine","towLaunch","wingFire","tankShot","mortarFire","podLaunch","boatGun","supply","hullHit"})
             Check(fx.ContainsKey(key)&&fx[key].samples>100,"available audio "+key);
         for(int t=0;t<2;t++){

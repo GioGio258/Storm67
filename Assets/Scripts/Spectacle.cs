@@ -159,8 +159,11 @@ public partial class Frontline
         wrist.SetFloat("_Hand",1);
         for(int k=0;k<equipment.Length;k++)cuffs[k]=Sleeve(equipment[k]);
         glove=Sleeve("LeadHand");hold=Sleeve("HoldHand");if(!vr)BuildReloadGloves();
+        var renderers=new List<Renderer>(glove.GetComponentsInChildren<Renderer>(true));
+        renderers.AddRange(hold.GetComponentsInChildren<Renderer>(true));stockHands=renderers.ToArray();
     }
     void HideGloves(){
+        HideArmView();ShowToolSkin(false);
         HideFirstBody();ResetViewReload();
         foreach(var o in cuffs)o.SetActive(false);
         glove.SetActive(false);hold.SetActive(false);
@@ -173,7 +176,7 @@ public partial class Frontline
         }
         cuff=CurrentViewItem;hand=cuffs[cuff].transform;
         energyBar=hand.Find("glint");pack=hand.Find("power");spark=hand.Find("spark");
-        feedMesh=hand.Find("reload67");feedMoving=feedMesh!=null;heardReloadSeat=false;
+        feedMesh=cuff<FirearmCount?hand.Find("reload67"):null;feedMoving=feedMesh!=null;heardReloadSeat=false;
         newFeed=cuff<FirearmCount?reserveFeeds[cuff]:null;
         boltView=hand.Find("bolt67");boltHome=JointOrigin(equipment[cuff],"bolt67");
         barOrigin=JointOrigin(equipment[cuff],"glint");packOrigin=JointOrigin(equipment[cuff],"power");
@@ -187,12 +190,13 @@ public partial class Frontline
     void PoseGloves(float dt,float amount){
         if(cuff<0)return;
         if(active&&cuff!=CurrentViewItem)SetGloves();
-        if(player.cable!=null&&!FirearmReady(player)){ClimbingHands();return;}
+        if(player.cable!=null&&!FirearmReady(player)){HideArmView();ClimbingHands();PoseToolSkin();return;}
+        if(ArmFrame(dt,amount))return;
         float bolt=BoltAnimation;
         BoltFilmSound(bolt);
         bool on=active&&!third&&Seat==null&&(!player.swimming||WaterKit(player.kit))&&!player.glide&&!GlassView;
         if(hand.gameObject.activeSelf!=on){hand.gameObject.SetActive(on);glove.SetActive(on);hold.SetActive(on);}
-        if(!on){if(bolt<=0)ResetViewReload();return;}
+        if(!on){ShowToolSkin(false);if(bolt<=0)ResetViewReload();return;}
         float start=throwEnd>Time.time?0:Clamp01(1-(Time.time-equipTime)*4.57f);
         float cycling=player.recharge<=0?0:Sin(PI*Clamp01((player.recharge-Time.time)/ReloadPeriod(player,cuff)));
         bool feeding=cuff<FirearmCount&&player.recharge>Time.time;
@@ -257,6 +261,7 @@ public partial class Frontline
         if(vr)PicoHand(cycling,start,kick);
         Grasp(cuff,cycling,feeding,film,boltLift,boltPull,progress,boltBrace);
         if(player.cable!=null&&player.recharge<=0)ClimbingHands(true);
+        PoseToolSkin();
     }
     static void FindGrip(Transform arm,Transform fore,Vector3 target,int side){
         // Two-bone pose in the body frame. Keep the elbow on the character's own side.
@@ -294,7 +299,7 @@ public partial class Frontline
         avatar=Make(bodies[selected],default,0,exhibition.transform,Coat(side));
         var t=avatar.transform;helm=t.Find("head");lArm=t.Find("armL");rArm=t.Find("armR");lh=t.Find("foreL");rh=t.Find("foreR");
         lh.SetParent(lArm,true);rh.SetParent(rArm,true);
-        showcaseKit=Make(equipment[showPrimary],default,0,t,Coat(side)).transform;
+        showcaseKit=WeaponDisplay(showPrimary,t,Coat(side),true);
         var lighting=new MaterialPropertyBlock();lighting.SetFloat("_Portrait",1f);
         foreach(var g in t.GetComponentsInChildren<Renderer>()){
             g.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;

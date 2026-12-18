@@ -2,6 +2,27 @@
 
 [工作日志](工作日志.md) · [参与修改](CONTRIBUTING.md) · [下载成品和完整工程](https://github.com/GioGio258/Storm67/releases/latest) · [反馈问题](https://github.com/GioGio258/Storm67/issues)
 
+## Windows 步兵枪械和第一人称角色
+
+12 个常规枪位保留原配装存档和兵种。射速、弹速、弹道下坠、分段伤害、头部与四肢倍率、弹匣和膛内弹、瞄准时间、后坐与姿态散布集中在 `Assets/Resources/Tide/Firearms67.json`。M87A1 按实际装入的弹数结算，装入第一颗后可以开火中断。MRAD 和 M87A1 在退壳动作结束后开始排队的换弹。开发者模式的自定义倍率依然生效。
+
+### 可选的本地素材包
+
+公开工程可以直接用自带的方块模型、换弹动作和声音运行。要在个人电脑上使用兼容的《未命名行动》Windows 数据，请在项目根目录用 Python 3.10 以上版本运行下列命令。最后一行使用示例目录，请换成本机路径。
+
+```powershell
+python -m pip install UnityPy==1.25.4 fmod-toolkit==0.1.3
+python Art/import_arms.py "D:\Games\未命名行动"
+```
+
+工具仅读取原游戏的 `未命名行动_Data`，也可以直接传入该数据目录。生成并校验 `Assets/StreamingAssets/LocalArms67.pack` 后，打开 Unity 2022.3.62f3c1，选择「67风云 → 构建 Windows x64」。也可将生成的包复制到本版 `Windows/67风云_Data/StreamingAssets/` 下。用 `-stockarms` 启动可临时停用本地素材。
+
+启用本地包后，每局随机选择一套第一人称角色外观，五套外观共用现有兵种规则。按 **[** 和 **]** 切换当前枪的瞄具，默认项会恢复该枪的原配瞄具。手持枪械仅含 11 把主武器和 Raging Hunter 左轮。第三人称保留《67风云》的士兵和动作系统，配用本地枪械模型。PC VR 和一体机继续使用原有视图。
+
+本地包及含有它的构建仅供有相应使用权的用户在本地使用。发布公开构建前请移出本地包并重新构建。仓库不含外部模型、骨骼、贴图和声音包。
+
+运行 `67风云.exe -s67-arms -expectpack -skipshots` 可检查本地包，换成 `-s67-arms -stockarms -skipshots` 可检查公开回退。测试会自动退出，日志中的 `S67_DONE` 记录检查总数与失败数。
+
 ## 威克岛航母与战斗音效
 
 **本次更新在 main 分支的 Windows 工程中。** 旧版 Releases 和 PC VR 包不含本轮改动。先执行 `git lfs pull`，确保两张地图都已下载，再从 Unity 的「67风云」菜单构建 Windows x64。

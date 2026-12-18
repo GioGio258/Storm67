@@ -271,7 +271,8 @@ public partial class Frontline
                     bool gained=a.hp<99.99f;
                     if(gained){a.hp=Min(100,a.hp+21);a.healing=Time.time+.64f;}
                     for(int j=0;j<2;j++){
-                        int k=j==0?a.primary:4;int total=capacity[k]*(j==1?4:k==1?2:4);
+                        int k=j==0?a.primary:4;
+                        int total=capacity[k]*5;
                         if(a.reserve[j]>=total)continue;
                         a.reserve[j]=Min(total,a.reserve[j]+Max(2,CeilToInt(capacity[k]*.56f)));gained=true;
                     }

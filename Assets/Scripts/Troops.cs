@@ -19,6 +19,8 @@ public partial class Frontline
         public Transform mainGear,backupGear,poseGear,bodyFeed;
         public bool bodyFeedMotion,reloadWasEmpty,queuedBoltReload;
         public Vector3 bodyFeedHome;
+        public int shellCount,shellSeated,shotKey;
+        public float lastShot,aimBloom,runReady,bufferUntil;
         public float visualBoltAt,visualBoltSpan,boltReadyAt;
         public FrontProgress67 frontProgress;
         public float sectorSteerUntil;
@@ -71,8 +73,8 @@ public partial class Frontline
         u.head=t.Find("head");u.headSource=u.head.GetComponent<MeshFilter>();u.armL=t.Find("armL");u.armR=t.Find("armR");
         u.handL=t.Find("foreL");u.handR=t.Find("foreR");u.thighL=t.Find("legL");u.thighR=t.Find("legR");u.shinL=t.Find("shinL");u.shinR=t.Find("shinR");
         u.handL.SetParent(u.armL,true);u.handR.SetParent(u.armR,true);
-        u.mainGear=Make(CrowdModel(u.primary),default,0,t,Coat(u.team)).transform;
-        u.backupGear=Make(CrowdModel(4),default,0,t,Coat(u.team)).transform;
+        u.mainGear=WeaponDisplay(u.primary,t,Coat(u.team));
+        u.backupGear=WeaponDisplay(4,t,Coat(u.team));
         u.backupGear.gameObject.SetActive(false);
         u.shinL.SetParent(u.thighL,true);u.shinR.SetParent(u.thighR,true);
     }
@@ -320,6 +322,7 @@ public partial class Frontline
             return;
         }
         aiming=aimNow;
+        RecoverRecoil(dt);
         a.yaw=yaw;a.pitch=pitch;
         if(Seat!=null){
             if(Key(KeyCode.E)&&InputReady){Leave(a);return;}
@@ -353,7 +356,12 @@ public partial class Frontline
         var dir=vr?Y(yaw)*XZ(tracking.walk.x,tracking.walk.y):exam?testMove:Y(yaw)*XZ((Held(KeyCode.D)?1:0)-(Held(KeyCode.A)?1:0),(Held(KeyCode.W)?1:0)-(Held(KeyCode.S)?1:0));
         a.sprinting=!a.swimming&&(testRun||Held(KeyCode.LeftShift))&&!aiming&&!Firing&&!a.prone&&!a.duck;
         a.go.transform.rotation=Y(yaw);
-        MoveMan(a,dir,a.sprinting?8.41f:aiming?3.81f:5.683f,testJump||Key(KeyCode.Space)||a.swimming&&Held(KeyCode.Space),dt);
+        float pace=a.sprinting?8.41f:aiming?3.81f:5.683f;
+        if(InfantryTuning67.Get(a.Spell,out var weapon)){
+            if(a.sprinting&&dir.sqrMagnitude>0){a.runReady=Time.time+weapon.sprintDelay;if(a.Spell==1)pace*=.8f;}
+            if(aiming)pace=5.683f*weapon.adsMove;
+        }
+        MoveMan(a,dir,pace,testJump||Key(KeyCode.Space)||a.swimming&&Held(KeyCode.Space),dt);
         if(a.swimming)aiming=false;
         bool body=third&&!GlassView;
         if(a.rig.gameObject.activeSelf!=body)a.rig.gameObject.SetActive(body);
@@ -380,7 +388,8 @@ public partial class Frontline
         shake=MoveTowards(shake,0,dt*1.873f);hurt=MoveTowards(hurt,0,dt*.875f);
         blow=MoveTowards(blow,0,dt*9.826f);
         float bump=shake*shakeScale;
-        zoom=MoveTowards(zoom,aiming?1:0,dt*6.764f);
+        float aimSpan=Seat==null&&InfantryTuning67.Get(a.Spell,out var stats)?Max(.05f,stats.adsTime):.148f;
+        zoom=MoveTowards(zoom,aiming?1:0,dt/aimSpan);
         moveBob+=dt*Min(10,a.speed)*1.84f;
         Vector3 p=a.Eye;
         float amount=Clamp01(a.speed/7.3f)*(1-zoom*.7f);

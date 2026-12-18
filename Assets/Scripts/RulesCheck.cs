@@ -27,14 +27,18 @@ public partial class Frontline
             Physics.SyncTransforms();Face(enemy.Aim);
             yield return new WaitForSeconds(.3f);
             yield return Snap("Cuff"+i);
-            testAim=true;testFire=true;yield return new WaitForSeconds(i==3?2.54f:1.75f);
+            testAim=true;
+            InfantryTuning67.Get(i,out var profile);
+            yield return new WaitForSeconds(profile.adsTime+.14f);
+            Face(enemy.Aim);
+            testFire=true;yield return new WaitForSeconds(i==3?2.54f:1.75f);
             testFire=testAim=false;Check(enemy.down,"suit "+i+" scripted contact");
             Check(player.Remaining<capacity[i],"primary ammunition used "+i);
             Retire(enemy);
             int balance=a.Remaining+a.reserve[0];
             SelectKit(a,1);Check(a.Spell==4&&cuff==4&&a.Remaining==capacity[4],"secondary "+i);
             SelectKit(a,0);Recharge(a);
-            yield return new WaitForSeconds(cycleTime[i]+.063f);
+            yield return new WaitForSeconds(Max(0,a.boltReadyAt-Time.time)+cycleTime[i]+.12f);
             Check(a.Remaining==capacity[i]&&a.Remaining+a.reserve[0]==balance,"reload conserves supply "+i);
             Face(mark+Up(1.39f));
             for(int j=2;j<4;j++){

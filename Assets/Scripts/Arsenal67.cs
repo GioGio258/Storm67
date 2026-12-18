@@ -33,6 +33,7 @@ public partial class Frontline
                     if(fx.ContainsKey("mag"+k))reloadClips[k]="mag"+k;
                     if(fx.ContainsKey("bolt"+k))boltClips[k]="bolt"+k;
                 }
+                InstallArmAudio();
                 if(exam)Debug.Log($"S67_ARSENAL cues={total} bytes={input.BaseStream.Length}");
             }
         }finally{Resources.UnloadAsset(asset);}

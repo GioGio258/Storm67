@@ -190,8 +190,8 @@ public partial class Frontline
         Check(models["Brook"].joints.Length>=3&&models["BrookLOD"].joints.Length>=3,
             "SVCh sight is attached to first person and LOD art");
         int old=picks[0];
-        Check(capacity[ReloadMotion67.RevolverItem]==6&&player.rounds[1]==6&&player.reserve[1]==24,
-            "revolver stocks six rounds and four spare fills");
+        Check(capacity[ReloadMotion67.RevolverItem]==6&&player.rounds[1]==6&&player.reserve[1]==30,
+            "revolver stocks six rounds and five spare fills");
         pitch=47;WeatherChange(3,true);
         yield return null;yield return null;
         Check(firstBody&&firstBody.activeSelf&&!player.rig.gameObject.activeSelf&&
@@ -207,12 +207,16 @@ public partial class Frontline
             SetGloves();Recharge(player);
             Check(feedMesh&&player.recharge>Time.time,"joint and reload started "+k);
             if(!feedMesh)continue;
-            float duration=cycleTime[k];
+            float duration=ReloadPeriod(player,k);
             var start=reloadArt[k].pivot;
-            yield return new WaitForSeconds(duration*(k==11?.79f:.36f));
+            yield return new WaitForSeconds(duration*.36f);
             bool moved=(feedMesh.localPosition-start).sqrMagnitude>.0002f||
                 Quaternion.Angle(feedMesh.localRotation,Quaternion.identity)>5;
-            Check(player.rounds[player.kit]==capacity[k]-1&&moved,"pose before ammo is issued "+k);
+            if(k==11){
+                Check(player.Remaining==capacity[k]-1&&tubeRound&&tubeRound.gameObject.activeSelf,"shell visible before insertion");
+                yield return new WaitForSeconds(duration*.415f);
+                Check(player.Remaining==capacity[k]&&(feedMesh.localPosition-start).sqrMagnitude>.0002f,"pump after insertion");
+            }else Check(player.rounds[player.kit]==capacity[k]-1&&moved,"pose before ammo is issued "+k);
             if(k==ReloadMotion67.RevolverItem){
                 var gripScreen=cam.WorldToViewportPoint(glove.transform.position);
                 var holdScreen=cam.WorldToViewportPoint(hold.transform.position);
@@ -253,7 +257,7 @@ public partial class Frontline
         yield return new WaitForSeconds(delay[VisualBolt]+.09f);
         Check((boltView.localPosition-boltHome).sqrMagnitude<.00001f,"shot action returns to rest");
         testAim=true;
-        yield return new WaitForSeconds(.34f);
+        yield return new WaitForSeconds(.64f);
         float scopedFov=cam.fieldOfView;
         player.rounds[0]=1;player.fireAt=0;
         CastPulse(player,LookDirection);
@@ -273,11 +277,11 @@ public partial class Frontline
             "switching equipment removes the loose replacement without issuing ammo");
         SelectKit(player,0);
         Recharge(player);
-        yield return new WaitForSeconds(ReloadPeriod(player,VisualBolt)*.915f);
+        yield return new WaitForSeconds(ReloadPeriod(player,VisualBolt)*.86f);
         Check(boltView.localPosition.z<boltHome.z-.017f&&player.rounds[0]==0,
             "empty sniper reload visibly cycles after seating and before ammo is issued");
         yield return new WaitForSeconds(Max(.045f,player.recharge-Time.time+.085f));
-        Check(player.rounds[0]==capacity[VisualBolt]&&(boltView.localPosition-boltHome).sqrMagnitude<.00001f,
+        Check(player.rounds[0]==capacity[VisualBolt]-1&&(boltView.localPosition-boltHome).sqrMagnitude<.00001f,
             "empty rifle reload returns to rest and only commits ammo on time");
         SelectKit(player,4);
         InspectGear(player);

@@ -65,6 +65,8 @@ public partial class Frontline
         At("help",b.Pos,.76f);
     }
     void PersonalControls(Unit a,float dt){
+        if(!vr&&!exam&&InputReady&&(Key(KeyCode.LeftBracket)||Key(KeyCode.RightBracket)))
+            CycleSight(a,Key(KeyCode.RightBracket)?1:-1);
         if(a.glide){
             examineEnd=0;aiding=null;HelpFraction=0;knifeSince=-1;
             return;
@@ -98,7 +100,10 @@ public partial class Frontline
         bool shoot=Firing&&Time.time>=a.fireAt;
         if(a.Spell==Pads){RescueAction(a,dt,shoot);return;}
         if(a.kit<2){
-            if(shoot&&(!InfantryTuning67.Get(a.Spell,out var tune)||!tune.tap||exam||vr||Click(0)))
+            if(Click(0))a.bufferUntil=Time.time+Max(.1f,a.runReady-Time.time+.05f);
+            bool buffered=a.bufferUntil>Time.time;
+            if((shoot||buffered)&&Time.time>=a.runReady&&
+               (!InfantryTuning67.Get(a.Spell,out var tune)||!tune.tap||exam||vr||buffered))
                 CastPulse(a,LookDirection);
             return;
         }

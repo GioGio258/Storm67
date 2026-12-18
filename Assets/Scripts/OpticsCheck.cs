@@ -25,7 +25,7 @@ public partial class Frontline
             Face(target);
             fieldOfView=Command("-fasttick")?94:Command("-coarsetick")?55:f0;
             yield return new WaitForSeconds(.51f);
-            Check(player.Spell==k&&hand.gameObject.activeSelf&&Abs(cam.fieldOfView-fieldOfView)<.15f,"idle "+k);
+            Check(player.Spell==k&&(ActiveArmView||hand.gameObject.activeSelf)&&Abs(cam.fieldOfView-fieldOfView)<.15f,"idle "+k);
             if(k==Lob){
                 pitch=1.75f;
                 yield return new WaitForSeconds(.238f);
@@ -51,7 +51,7 @@ public partial class Frontline
             testAim=false;third=false;
             yield return new WaitForSeconds(.241f);
         }
-        Check(hip.Count>=6&&ads.Count>=4&&peaks.Count>=6,"distinct hip, settled and burst groups");
+        Check(hip.Count==FirearmCount&&ads.Contains(0)&&ads.Count==2&&peaks.Count>=6,"distinct hip, settled and burst groups");
         fieldOfView=f0;
     }
     IEnumerator ToolTrial(){

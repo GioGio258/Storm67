@@ -1,0 +1,236 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object=UnityEngine.Object;
+
+// Optional, local-only mesh and motion library. Never looks outside StreamingAssets.
+internal sealed class ArmLibrary67 : IDisposable {
+    [Serializable] internal sealed class Rail {
+        public string key,mount,defaultSight;
+        public Vector3 position,aim,front,railForward,railUp,lowSightRail;
+        public float scale,lowSightPitch;
+        public bool ironSights,autoSeat;
+    }
+    [Serializable] internal sealed class Sight {
+        public bool tube;
+        public string id,title;
+        public float zoom,diameter,eyeRelief,riserHeight;
+        public Vector3 aim;
+    }
+    [Serializable] sealed class Rails { public Rail[] items; }
+    [Serializable] sealed class Sights { public Sight[] items; }
+    internal readonly Sight[] sights;
+    internal readonly Rail[] rails;
+    readonly ZipArchive file;
+    readonly Shader shader;
+    readonly Dictionary<int,Texture2D> textures=new Dictionary<int,Texture2D>();
+    readonly Dictionary<(int,int,float,bool),Material> materials=new Dictionary<(int,int,float,bool),Material>();
+    readonly Dictionary<string,Surface[]> geometry=new Dictionary<string,Surface[]>();
+    readonly List<Object> owned=new List<Object>();
+    internal T Own<T>(T asset) where T:Object {owned.Add(asset);return asset;}
+    internal ArmLibrary67(string path){
+        shader=Resources.Load<Shader>("ImportedArms67");
+        if(!shader||!shader.isSupported)throw new InvalidDataException("Shader unsupported");
+        file=new ZipArchive(File.OpenRead(path),ZipArchiveMode.Read);
+        try{
+            if(!Has("storm67-armory-v1"))throw new InvalidDataException("Weapon pack version");
+            players=Encoding.UTF8.GetString(Bytes("players")).Split('\n');
+            if(players.Length!=5||!Has("Travel.anim"))throw new InvalidDataException("First-person rigs");
+            foreach(var hero in players)if(!Has("Arms"+hero+".mesh")||!Has("Legs"+hero+".mesh"))
+                throw new InvalidDataException("Player "+hero);
+            actor=players[0];
+            rails=JsonUtility.FromJson<Rails>(Encoding.UTF8.GetString(Bytes("Optics.json"))).items;
+            sights=JsonUtility.FromJson<Sights>(Encoding.UTF8.GetString(Bytes("SightCatalog.json"))).items;
+            var keys=Encoding.UTF8.GetString(Bytes("storm67-armory-v1")).Split('\n');
+            if(keys.Length!=12)throw new InvalidDataException("Incorrect weapon count");
+            for(int index=0;index<keys.Length;index++){
+                string k=keys[index];
+                if(!InfantryTuning67.Get(index,out var profile)||profile.key!=k)throw new InvalidDataException("Slot "+index);
+                if(!Has(k+".mesh")||!Has(k+".anim")||!Has(k+"Fire.pcm"))throw new InvalidDataException(k);
+            }
+        }catch{file.Dispose();throw;}
+    }
+    public void Dispose(){
+        file.Dispose();
+        foreach(var asset in owned)if(asset)Object.Destroy(asset);
+        owned.Clear();
+    }
+    internal bool Has(string key)=>file.GetEntry(key)!=null;
+    byte[] Bytes(string key){
+        var e=file.GetEntry(key);
+        if(e==null||e.Length<1||e.Length>128*1024*1024)throw new InvalidDataException(key);
+        var data=new byte[(int)e.Length];
+        using(var stream=e.Open()){
+            int at=0;
+            while(at<data.Length){
+                int n=stream.Read(data,at,data.Length-at);
+                if(n<=0)throw new EndOfStreamException(key);
+                at+=n;
+            }
+        }
+        return data;
+    }
+    internal BinaryReader Reader(string name)=>new BinaryReader(new MemoryStream(Bytes(name),false));
+    internal static string Name(BinaryReader r)=>Encoding.UTF8.GetString(r.ReadBytes(Count(r,4096)));
+    internal static int Count(BinaryReader r,int max){
+        int n=r.ReadInt32();
+        if(n<0||n>max)throw new InvalidDataException("Array length "+n);
+        return n;
+    }
+    internal static Vector3 Vec(BinaryReader r)=>new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+    internal static Quaternion Rot(BinaryReader r)=>new Quaternion(r.ReadSingle(),r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+    internal AudioClip Clip(string key){
+        byte[] data=Bytes(key+".pcm");
+        int channels=BitConverter.ToInt32(data,0),rate=BitConverter.ToInt32(data,4);
+        if(channels<1||channels>8||rate<8000||rate>192000)throw new InvalidDataException(key);
+        var pcm=new float[(data.Length-8)/2];
+        for(int i=0;i<pcm.Length;i++)pcm[i]=BitConverter.ToInt16(data,8+2*i)/32768f;
+        var clip=AudioClip.Create(key,pcm.Length/channels,channels,rate,false);
+        clip.SetData(pcm,0);return clip;
+    }
+    Texture2D Image(int id,bool normal){
+        if(textures.TryGetValue(id,out var t))return t;
+        using(var r=Reader(id+".tex")){
+            int w=Count(r,8192),h=Count(r,8192);
+            var format=(TextureFormat)r.ReadInt32();int mips=Count(r,16);
+            t=Own(new Texture2D(w,h,format,mips,normal));
+            t.name="Local texture "+id;
+            t.LoadRawTextureData(r.ReadBytes((int)r.BaseStream.Length-16));
+            t.filterMode=FilterMode.Trilinear;t.anisoLevel=4;t.Apply(false,true);
+            textures.Add(id,t);return t;
+        }
+    }
+    internal Material MaterialFor(int main,int normal,float cut,bool view){
+        var key=(main,normal,cut,view);
+        if(materials.TryGetValue(key,out var m))return m;
+        m=Own(new Material(shader){enableInstancing=true});
+        m.SetFloat("_Cut",cut);m.SetFloat("_View",view?1:0);
+        if(main!=0)m.mainTexture=Image(main,false);
+        if(normal!=0){m.SetTexture("_NormalTex",Image(normal,true));m.SetFloat("_Detail",1);}
+        materials.Add(key,m);return m;
+    }
+    internal sealed class Surface {
+        internal string group,name;
+        internal Vector3 pos,scale;
+        internal Quaternion rot;
+        internal int main,normal;
+        internal float cut;
+        internal Mesh mesh;
+        internal string[] bones;
+    }
+    static T[] ArrayData<T>(BinaryReader r,int n,int stride) where T:struct {
+        var buffer=r.ReadBytes(n*stride);
+        if(buffer.Length!=n*stride)throw new EndOfStreamException();
+        var result=new T[n];
+        var pin=System.Runtime.InteropServices.GCHandle.Alloc(result,System.Runtime.InteropServices.GCHandleType.Pinned);
+        try{System.Runtime.InteropServices.Marshal.Copy(buffer,0,pin.AddrOfPinnedObject(),buffer.Length);}
+        finally{pin.Free();}
+        return result;
+    }
+    Surface[] ReadSurfaces(string key){
+        if(geometry.TryGetValue(key,out var saved))return saved;
+        using(var r=Reader(key+".mesh")){
+            var result=new Surface[Count(r,2048)];
+            for(int index=0;index<result.Length;index++){
+                ref var s=ref result[index];
+                s=new Surface{group=Name(r),name=Name(r),pos=Vec(r),rot=Rot(r),scale=Vec(r),
+                    main=r.ReadInt32(),normal=r.ReadInt32()};
+                int n=Count(r,1000000);
+                s.cut=r.ReadSingle();int count=Count(r,6000000);
+                var mesh=s.mesh=Own(new Mesh{name=s.name});
+                if(n>65535)mesh.indexFormat=IndexFormat.UInt32;
+                mesh.vertices=ArrayData<Vector3>(r,n,12);
+                mesh.normals=ArrayData<Vector3>(r,n,12);
+                mesh.uv=ArrayData<Vector2>(r,n,8);
+                mesh.triangles=ArrayData<int>(r,count,4);
+                if(s.normal!=0)mesh.RecalculateTangents();
+                if(key.StartsWith("Arms",StringComparison.Ordinal)||key.StartsWith("Legs",StringComparison.Ordinal)){
+                    s.bones=new string[Count(r,2048)];
+                    var bind=new Matrix4x4[s.bones.Length];
+                    for(int j=0;j<bind.Length;j++){
+                        s.bones[j]=Name(r);
+                        for(int x=0;x<4;x++)for(int y=0;y<4;y++)bind[j][x,y]=r.ReadSingle();
+                    }
+                    int head=Array.IndexOf(s.bones,"頭");
+                    if(head>=0)heights[key.Substring(4)]=-bind[head].m13+.065f;
+                    mesh.bindposes=bind;
+                    var weights=new BoneWeight[n];
+                    for(int j=0;j<n;j++){
+                        weights[j].boneIndex0=r.ReadInt32();weights[j].boneIndex1=r.ReadInt32();
+                        weights[j].boneIndex2=r.ReadInt32();weights[j].boneIndex3=r.ReadInt32();
+                    }
+                    for(int j=0;j<n;j++){
+                        weights[j].weight0=r.ReadSingle();weights[j].weight1=r.ReadSingle();
+                        weights[j].weight2=r.ReadSingle();weights[j].weight3=r.ReadSingle();
+                    }
+                    mesh.boneWeights=weights;
+                }
+            }
+            if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException(key);
+            geometry[key]=result;return result;
+        }
+    }
+    internal static Transform Node(string name,Transform parent){
+        var t=new GameObject(name).transform;
+        t.SetParent(parent,false);
+        if(parent)t.gameObject.layer=parent.gameObject.layer;
+        return t;
+    }
+    internal static Transform Joint(Dictionary<string,Transform> joints,string name,Transform root){
+        if(!joints.TryGetValue(name,out var t))joints.Add(name,t=Node(name,root));
+        return t;
+    }
+    internal string actor;
+    internal readonly string[] players;
+    readonly Dictionary<string,float> heights=new Dictionary<string,float>();
+    internal float Height(string character)=>heights.TryGetValue(character,out var h)?h:1.47f;
+    readonly Dictionary<Mesh,Mesh> shortSleeves=new Dictionary<Mesh,Mesh>();
+    Mesh ToolMesh(Surface s){
+        if(shortSleeves.TryGetValue(s.mesh,out var cached))return cached;
+        var original=s.mesh;
+        var skin=original.boneWeights;
+        var triangles=original.triangles;
+        var trimmed=new List<int>(triangles.Length);
+        var keep=Array.ConvertAll(s.bones,b=>b.Contains("手")||b.Contains("ひじ")||b.Contains("指"));
+        bool Forearm(int i){
+            var w=skin[i];
+            float amount=(keep[w.boneIndex0]?w.weight0:0)+(keep[w.boneIndex1]?w.weight1:0)+
+                (keep[w.boneIndex2]?w.weight2:0)+(keep[w.boneIndex3]?w.weight3:0);
+            return amount>.91f;
+        }
+        for(int j=0;j<triangles.Length;j+=3){
+            int a=triangles[j],b=triangles[j+1],c=triangles[j+2];
+            if(Forearm(a)&&Forearm(b)&&Forearm(c)){trimmed.Add(a);trimmed.Add(b);trimmed.Add(c);}
+        }
+        Mesh copy=null;
+        if(trimmed.Count>0){
+            copy=Own(Object.Instantiate(original));copy.SetTriangles(trimmed,0);
+        }
+        shortSleeves[original]=copy;return copy;
+    }
+    internal void Model(string key,Transform root,Dictionary<string,Transform> joints,bool view,bool tool=false){
+        foreach(var s in ReadSurfaces(key)){
+            var mesh=tool?ToolMesh(s):s.mesh;
+            if(!mesh)continue;
+            var group=Joint(joints,s.group,root);
+            var t=Node(s.name,group);
+            t.localPosition=s.pos;t.localRotation=s.rot;t.localScale=s.scale;
+            Renderer renderer;
+            if(s.bones!=null){
+                var skin=t.gameObject.AddComponent<SkinnedMeshRenderer>();
+                skin.bones=Array.ConvertAll(s.bones,k=>joints.TryGetValue(k,out var b)?b:root);
+                skin.rootBone=root;skin.sharedMesh=mesh;skin.updateWhenOffscreen=true;
+                renderer=skin;
+            }else{
+                t.gameObject.AddComponent<MeshFilter>().sharedMesh=s.mesh;
+                renderer=t.gameObject.AddComponent<MeshRenderer>();
+            }
+            renderer.sharedMaterial=MaterialFor(s.main,s.normal,s.cut,view);
+            renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
+        }
+    }
+}

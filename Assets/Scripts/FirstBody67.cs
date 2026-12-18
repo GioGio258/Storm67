@@ -9,12 +9,13 @@ public partial class Frontline
     Transform bodySource;
     readonly Transform[] lowerParts=new Transform[5], lowerSource=new Transform[5];
     Material firstBodyMaterial;
-    void HideFirstBody(){if(firstBody&&firstBody.activeSelf)firstBody.SetActive(false);}
+    void HideFirstBody(){if(travelBody&&travelBody.gameObject.activeSelf)travelBody.gameObject.SetActive(false);if(firstBody&&firstBody.activeSelf)firstBody.SetActive(false);}
     void UpdateFirstBody(Unit a,float dt){
         if(vr||!active||a==null||!a.Live||third||Seat!=null||GlassView||a.cable!=null||
             a.swimming||a.glide||a.prone||pitch<13||autoView){
             HideFirstBody();return;
         }
+        if(TravelView(a,dt))return;
         if(!firstBody||bodySource!=a.rig){
             if(firstBody)Destroy(firstBody);
             if(!firstBodyMaterial){

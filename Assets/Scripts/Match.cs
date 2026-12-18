@@ -106,7 +106,9 @@ public partial class Frontline
     }
     void EnterRound(bool immediate=false){
         if(playing)return;
+        projectiles67.Clear();
         if(!exam)Random.InitState(unchecked(System.Environment.TickCount*67+arena));
+        if(armLib!=null)ChooseLocalPlayer(exam?0:Random.Range(0,armLib.players.Length));
         playing=true;ConfigureSites();
         exhibition.SetActive(false);
         teamSize=new[]{12,20,32}[scale];

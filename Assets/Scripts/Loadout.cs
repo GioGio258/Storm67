@@ -71,6 +71,7 @@ public partial class Frontline
     [System.Serializable] class ItemTable {public ItemSpec[] slots;}
     string[] shotSounds=new string[FirearmCount];
     void InitLoadouts(){
+        InfantryTuning67.Load();
         PrepareHandArt();
         var values=JsonUtility.FromJson<ItemTable>(Resources.Load<TextAsset>("Tide/Speeds").text);
         for(int i=0;i<equipment.Length;i++){
@@ -88,6 +89,7 @@ public partial class Frontline
             capacity[i]=spec.clip;impact[i]=spec.power;delay[i]=spec.delay;cycleTime[i]=spec.refresh;
             shotSounds[i]="shot"+spec.voice;
         }
+        OpenArmPack();
         cycleTime[Lob]=1.85f;cycleTime[Rocket]=2.41f;
         for(int i=0;i<4;i++){
             var choice=exam?i:PlayerPrefs.GetInt("main67."+i,i);
@@ -99,7 +101,10 @@ public partial class Frontline
         a.primary=a==player?picks[a.role]:pool[a.role,(a.id/4+a.lives)%4];
         a.kit=0;a.chain=0;a.bloom=a.settleAt=a.nextGear=0;a.chamber=true;
         a.rounds[0]=capacity[a.primary];a.rounds[1]=capacity[4];
-        a.reserve[0]=a.rounds[0]*(a.primary==1?2:4);a.reserve[1]=a.rounds[1]*4;
+        a.reserve[0]=a.rounds[0]*5;a.reserve[1]=a.rounds[1]*5;
+        a.lastShot=-100;a.shotKey=-1;a.shellCount=a.shellSeated=0;
+        a.aimBloom=a.runReady=a.bufferUntil=0;
+        if(a==player)ResetRecoil();
         a.tools=allocations[a.role];a.tosses=throws[a.role];
         a.fourStock=KitRules67.FourthBudget(a.role);a.fourAt=0;
         a.stimEnd=a.toolAt=0;a.showItem=-1;
@@ -112,14 +117,17 @@ public partial class Frontline
     void FinishCycle(Unit a){
         if(Launcher(a.Spell)&&a.tools>0){a.chamber=true;a.toolAt=0;}
         else if(a.kit<2){
-            int add=Min(capacity[a.Spell]-a.Remaining,a.reserve[a.kit]);
+            InfantryTuning67.Get(a.Spell,out var t);
+            int chamber=a.reloadWasEmpty&&!t.pump?t.chamber:0;
+            int add=t.pump?0:Max(0,Min(capacity[a.Spell]-chamber-a.Remaining,a.reserve[a.kit]));
             a.Remaining+=add;a.reserve[a.kit]-=add;
         }
-        a.recharge=0;a.reloadWasEmpty=false;
+        a.recharge=0;a.shellCount=0;a.reloadWasEmpty=false;
     }
     void SelectKit(Unit a,int target){
         if(a.kit==target||target<0||target>5||target==5&&a.role!=2)return;
         a.reloadWasEmpty=a.queuedBoltReload=false;
+        a.bufferUntil=a.aimBloom=0;a.shellCount=0;
         a.kit=target;a.fireAt=Max(a.fireAt,Time.time+.204f);a.recharge=0;a.chain=0;a.bloom=a.settleAt=0;
         if(a==player){
             examineEnd=0;zoom=0;HelpFraction=0;aiding=null;
@@ -129,7 +137,9 @@ public partial class Frontline
     }
     static float ReloadPeriod(Unit a,int k){
         float span=cycleTime[k];
-        return a.reloadWasEmpty&&InfantryTuning67.Get(k,out var tune)?span*tune.empty/tune.tactical:span;
+        if(!InfantryTuning67.Get(k,out var tune))return span;
+        if(a.reloadWasEmpty)span*=tune.empty/tune.tactical;
+        return tune.pump&&a.shellCount>0?span*ShellScale(a):span;
     }
     void Recharge(Unit a){
         if(Launcher(a.Spell)){ReloadTube(a);return;}
@@ -139,11 +149,13 @@ public partial class Frontline
             else if(a==player&&Time.time>dryNotice){dryNotice=Time.time+2.69f;Notify("弹药耗尽",1.3f);}
             return;
         }
-        if(a.Spell==VisualBolt&&ReloadMotion67.BoltWaiting(Time.time,a.boltReadyAt)){
+        if((a.Spell==VisualBolt||a.Spell==11)&&ReloadMotion67.BoltWaiting(Time.time,a.boltReadyAt)){
             a.queuedBoltReload=true;return;
         }
         a.queuedBoltReload=false;
         a.reloadWasEmpty=a.Remaining==0;
+        a.shellCount=a.Spell==11?Min(capacity[11]-a.Remaining,a.reserve[a.kit]):0;
+        a.shellSeated=0;
         a.recharge=Time.time+ReloadPeriod(a,a.Spell);a.chain=0;
         string cue=reloadClips[a.Spell]??"flux";
         if(a==player){Sound(cue,.43f);examineEnd=0;}
@@ -162,7 +174,7 @@ public partial class Frontline
             string next=CrowdModel(k);
             if(a.mainGear.name!=next){
                 a.mainGear.gameObject.SetActive(false);Destroy(a.mainGear.gameObject);
-                a.mainGear=Make(next,default,0,a.rig,Coat(a.team)).transform;
+                a.mainGear=WeaponDisplay(k,a.rig,Coat(a.team));
             }
         }
         return k==4?a.backupGear:a.mainGear;

@@ -38,3 +38,8 @@ tmp/
 *.user
 Thumbs.db
 desktop.ini
+
+# Private, locally imported first-person assets and Unity sidecars
+/Assets/StreamingAssets/LocalArms67.pack
+/Assets/StreamingAssets/LocalArms67.pack.meta
+/Assets/StreamingAssets/LocalArms67-*.partial.meta
