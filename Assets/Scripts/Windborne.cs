@@ -12,6 +12,7 @@ public partial class Frontline
         public Vector3 pos,velocity;
         public float age,life,size,drag,lift,floor,swirl,stretch;
         public Color tint;
+        public Rig damagedRig;
     }
     readonly Puff[] ash=new Puff[MaxAsh];
     readonly int[] ashOrder=new int[MaxAsh];
@@ -46,7 +47,7 @@ public partial class Frontline
         return dustGain>.001f&&ashMesh&&(p-cam.transform.position).sqrMagnitude<range*range;
     }
     void PuffAt(Vector3 p,Vector3 velocity,Color tint,float size,float life,float lift,
-                float drag=2.4f,float stretch=1,float delay=0){
+                float drag=2.4f,float stretch=1,float delay=0,Rig damagedRig=null){
         int n=ashCursor;
         ashCursor=(ashCursor+1)%(detail==0?320:MaxAsh);
         float variance=.85f+.26f*Grain();
@@ -54,7 +55,7 @@ public partial class Frontline
         tint.r*=shade;tint.g*=shade;tint.b*=shade;
         tint.a=Min(.9f,tint.a*dustGain);
         float floor=arena==0?Max(Height(p),WaterY):Height(p);
-        ash[n]=new Puff{pos=p,velocity=velocity,tint=tint,size=size*variance,age=-delay,
+        ash[n]=new Puff{pos=p,velocity=velocity,tint=tint,damagedRig=damagedRig,size=size*variance,age=-delay,
             life=life*(1.17f-.32f*Grain()),drag=drag,lift=lift,swirl=Grain()*6.28f,stretch=stretch,
             floor=Min(p.y,floor+.09f)};
     }
@@ -96,6 +97,17 @@ public partial class Frontline
         if(wet)at.y=WaterY;
         else at.y=Min(at.y,Height(at)+.33f);
         GroundWave(at,radius,big?15:5,radius*4.26f,wet);
+    }
+    bool DamagedRigVisible(Rig r)=>PresentationTuning67.DamageSmoke(r.hp,r.max,!r.blocked)&&r.go&&r.go.activeInHierarchy;
+    void RigDamagePlume(Rig r){
+        if(!DamagedRigVisible(r)||Time.time<r.nextDamageSmokeAt||!DustNear(r.pos,238))return;
+        float health=r.hp/r.max;
+        r.nextDamageSmokeAt=Time.time+PresentationTuning67.SmokeInterval(health);
+        float severity=1-Clamp01(health/PresentationTuning67.SmokeThreshold);
+        var source=r.go.transform.TransformPoint(V(r.width*.16f,r.height*.74f,-r.length*.32f));
+        var tint=Color.Lerp(C(0x62666C,.76f),C(0x38373A,.86f),severity);
+        PuffAt(source,Up(1.4f+severity)+r.v*.24f,tint,r.Air?.91f:.69f,2.05f+severity*.52f,
+            1.81f+severity*.74f,1.29f,1.19f,damagedRig:r);
     }
     void GunSmoke(Rig r,Vector3 from,Vector3 dir,bool large){
         if(!DustNear(from,large?216:126))return;
@@ -174,6 +186,9 @@ public partial class Frontline
         for(int i=0;i<n;i++){
             ref var a=ref ash[i];
             if(a.age>=a.life)continue;
+            if(a.damagedRig!=null&&!DamagedRigVisible(a.damagedRig)){
+                a=default;continue;
+            }
             a.age+=dt;
             if(a.age<0||a.age>=a.life)continue;
             ashLive++;

@@ -21,7 +21,7 @@ public partial class Frontline
         r.bay.scan=new Vector2(Clamp(a.x+sign*input.x,-ScanPan,ScanPan),Clamp(a.y-input.y,0,ScanDip));
     }
     bool ScanView(Rig r)=>r!=null&&r.Wing&&r.driver==player&&r.bay.driverKit==1&&aiming;
-    void FlightInput(Rig r,bool scope,float dx,float dy){
+    void FlightInput(Rig r,bool scope,float dx,float dy,bool scaled=false){
         var b=r.bay;
         if(scope&&b.driverKit==1){
             if(!b.scanning){
@@ -30,7 +30,7 @@ public partial class Frontline
                 // Discard residual steering demand, keep flight inputs out of the camera.
                 yaw=r.yaw;r.turnSpeed=0;
             }
-            MoveBelly(r,new Vector2(dx,dy)*.64f);
+            MoveBelly(r,new Vector2(dx,dy)*(scaled?1:.64f));
             return;
         }
         if(b.scanning){b.scanning=false;ClearLock(r);}

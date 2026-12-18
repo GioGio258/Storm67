@@ -161,8 +161,10 @@ public partial class Frontline
             testKitExit=false;LeaveKitView(true);return;
         }
         if(!InputReady||Time.time<inputBrake)return;
-        g.heading+=PointerDX*sensitivity*1.79f;
-        g.look=Clamp(g.look-PointerDY*sensitivity*1.54f,-68,74);
+        bool scoped=g.kind==ScoutToy&&HeldClick(1);
+        float factor=PresentationTuning67.AimTurn(scoped,1);
+        g.heading+=PointerDX*sensitivity*1.79f*factor;
+        g.look=Clamp(g.look-PointerDY*sensitivity*1.54f*factor,-68,74);
         var movement=new Vector2((Held(KeyCode.D)?1:0)-(Held(KeyCode.A)?1:0),(Held(KeyCode.W)?1:0)-(Held(KeyCode.S)?1:0));
         float rise=(Held(KeyCode.Space)?1:0)-(Held(KeyCode.LeftControl)?1:0);
         StepToy(g,movement,rise,dt);
@@ -172,7 +174,7 @@ public partial class Frontline
             if(Click(1))LayGameMine(g);
             if(Firing)WeldFrom(u,KitPoint(g),p,f,dt,true);
         }else{
-            kitZoom=HeldClick(1);
+            kitZoom=scoped;
             if(Click(0))ScoutToyClick(g,p,f);
         }
     }

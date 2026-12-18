@@ -30,8 +30,8 @@ public partial class Frontline
         public bool serviced;
         public bool reserved,blocked,automatic;
         public float hp,max,height,length,width,respawn,yaw,homeYaw,roll,bank,motor,sway,sensor,up,phase,shunt,aim,tilt;
-        public float nextSmokeAt,freeLift,catapult;
-        public float speed,yVel,shotAt,load,gas,wheel,trim,cooldown,heat,reverse,ram,fx,lastHit=-20,repairAt,turnSpeed,unmanned;
+        public float nextSmokeAt,nextDamageSmokeAt,freeLift,catapult;
+        public float speed,yVel,shotAt,load,gas,wheel,trim,cooldown,heat,reverse,ram,lastHit=-20,repairAt,turnSpeed,unmanned;
         public Vector3 pos,v,pad,actual,forward,swept;
         public float crackle,probeAt;
         public GameObject go;
@@ -291,6 +291,7 @@ public partial class Frontline
         }
         r.crewReady=Time.time+CrewDelay;ResetBays(r);r.spotted=0;r.shotAt=r.load=r.deepUntil=r.wadeUntil=r.supply=0;
         r.blocked=false;r.hp=r.max;r.pos=r.pad;r.yaw=r.homeYaw;
+        r.nextDamageSmokeAt=0;
         r.reloadNoise=r.catapult=r.freeLift=r.speed=r.yVel=r.bank=r.roll=r.heat=r.cooldown=r.motor=r.shunt=r.reverse=r.unmanned=0;r.v=Vector3.zero;r.slip=r.steerAngle=r.currentTilt=r.turnSpeed=0;r.route=0;
         ResetImpact(r);
         r.go.transform.SetPositionAndRotation(r.pos,Y(r.yaw));r.go.SetActive(!r.Wing);RestorePanels(r);
@@ -370,9 +371,9 @@ public partial class Frontline
         }
         ResolveFleet(dt);
         foreach(var r in fleet){
-            if(r.blocked||r.Parked)continue;
-            if(r.hp<r.max*.43f&&Time.time>=r.fx){r.fx=Time.time+.281f;Cloud(r.pos+Up(1.47f),1.033f,1);}
-            GarageTick(r,dt);Vent(r,dt);
+            if(r.blocked)continue;
+            if(r.Parked){RigDamagePlume(r);continue;}
+            GarageTick(r,dt);RigDamagePlume(r);Vent(r,dt);
             if(r.driver!=null)VehiclePulse(r,r.driver,dt);
             if(r.gunner&&ArmedSecond(r)){
                 var op=r.passenger;

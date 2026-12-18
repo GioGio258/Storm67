@@ -131,3 +131,12 @@ Windows 在 Unity 重新构建后，从工程根目录运行：
 ### 第一人称换弹与拉栓
 
 重新构建后，用 `& '.\Windows\67风云.exe' -s67-reloads -logFile ReloadsAndBolt.log`。检查十种换件式模型先退出旧件、有短暂空位、左手带着新件入位；另看左轮转鼓和管式霰弹枪弹块。MRAD 要验证一次开火后及一次空仓换弹收尾，并试切枪取消、第一/第三人称切回。预置场景调用实际游戏开火、换弹和进度控制。离线以四种帧频采样相位，只验证绘制逻辑和状态，不替代实机动作观感。
+
+## 瞄准灵敏度、主界面雨声、载具残血冒烟
+
+```powershell
+& '.\Windows\67风云.exe' -s67-polish -logFile Presentation-Wake.log
+& '.\Windows\67风云.exe' -s67-polish -strip -logFile Presentation-Strip.log
+```
+
+从主界面启动检查，然后进入对局，验证同一雨强下的独立音量、开镜首帧和松开首帧的镜头速度、载具雨中受损冒烟、维修停止和爆炸后不留伤害烟。正常试玩时可额外检查固定翼观察镜和侦察无人机右键放大。

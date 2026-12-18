@@ -269,6 +269,7 @@ public partial class Frontline
         if(u.Pos.y<(arena==0&&!Land(u.Pos)?WaterY-12:-6.03f))Teleport(u,Landing(HQ(u.team),u.team));
     }
     Vector3 testMove;
+    Vector2 testMouse;
     bool testRun,testJump,testFire,testAim,testBrake,testDown;
     float testTurn,testGas;
     bool InputReady=>exam||Time.unscaledTime-lastChange>.163f;
@@ -291,12 +292,19 @@ public partial class Frontline
             LinkInput();aiming=false;return;
         }
         bool wantScope=!vr&&exam?testAim:InputReady&&HeldClick(1);
-        float rate=sensitivity*2.116f/(aiming&&Seat==null?Pow(LensPower(a.Spell),.816f):1);
-        float dx=(vr&&!VrShift||!vr&&!exam)&&InputReady?PointerDX*rate:0;
-        float dy=(vr&&!VrShift||!vr&&!exam)&&InputReady?PointerDY*rate:0;
+        bool aimNow=wantScope&&Time.time>a.slideUntil&&a.cable==null&&
+            (Seat!=null?Mounted(Seat,a.seat)!=MountMode.Transport:HasLens(a.Spell)&&a.recharge<=0&&throwEnd<=Time.time&&!a.glide&&!a.swimming);
+        // Use this frame's request, not the partially animated zoom or last frame's stance.
+        float factor=vr?(aiming&&Seat==null?1/Pow(LensPower(a.Spell),.816f):1):
+            PresentationTuning67.AimTurn(aimNow,Seat==null?LensPower(a.Spell):1);
+        float rate=sensitivity*2.116f*factor;
+        bool scripted=!vr&&exam&&testMouse!=Vector2.zero;
+        bool turnReady=InputReady&&(vr&&!VrShift||!vr&&(!exam||scripted));
+        float dx=turnReady?(scripted?testMouse.x:PointerDX)*rate:0;
+        float dy=turnReady?(scripted?testMouse.y:PointerDY)*rate:0;
         if(VrFoot)PicoFacing();
-        else if(Seat!=null&&Seat.Wing)FlightInput(Seat,wantScope,dx,dy);
-        else if((vr||!exam)&&InputReady){yaw+=dx;pitch=Clamp(pitch-dy,-84,84);}
+        else if(Seat!=null&&Seat.Wing)FlightInput(Seat,vr?wantScope:aimNow,dx,dy,!vr);
+        else if((vr||!exam||scripted)&&InputReady){yaw+=dx;pitch=Clamp(pitch-dy,-84,84);}
         if(Key(KeyCode.V)&&Seat==null)third=!third;
         if(!walking&&Key(KeyCode.Q)&&!MarkContact())CallOrder();
         if(a.cable!=null){
@@ -310,8 +318,7 @@ public partial class Frontline
             }
             return;
         }
-        aiming=wantScope&&Time.time>a.slideUntil&&
-            (Seat!=null?Mounted(Seat,a.seat)!=MountMode.Transport:HasLens(a.Spell)&&a.recharge<=0&&throwEnd<=Time.time&&!a.glide&&!a.swimming);
+        aiming=aimNow;
         a.yaw=yaw;a.pitch=pitch;
         if(Seat!=null){
             if(Key(KeyCode.E)&&InputReady){Leave(a);return;}

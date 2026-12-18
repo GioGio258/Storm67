@@ -26,5 +26,6 @@
     <Compile Include="../../Assets/Scripts/Confirmations67.cs" />
     <Compile Include="../../Assets/Scripts/ReloadMotion67.cs" />
     <Compile Include="../../Assets/Scripts/InfantryTuning67.cs" />
+    <Compile Include="../../Assets/Scripts/PresentationTuning67.cs" />
   </ItemGroup>
 </Project>
