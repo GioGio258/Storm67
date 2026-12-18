@@ -132,120 +132,77 @@ public partial class Frontline
             int t=j/2;
             var ship=fleetDecks[t];var platform=fleetDecks[j+2];
             string name=(t==0?"北线":"西线")+(j%2+1);
-            Vector3 shore=t==0?XZ(-64.52f,199.34f):XZ(-229.8f,-4.72f);
-            var forward=Flat(shore-platform.origin).normalized;
-            var enter=platform.origin-forward*1.63f+Up(.06f);
-            var exit=platform.origin+forward*1.63f+Up(.06f);
-            Vector3 start=ship.At(j%2==0?-5:4,58,.056f);
-            var first=NewSpan(name+" · 航母至平台",-1,start,enter);
-            if(!ClearNavalStraight(first)){
-                Cable found=null;
-                for(int i=1;i<=24&&found==null;i++){
-                    var deckProbe=start+ship.rotation*Y(i*137.5f)*XZ(Sqrt(i)*.87f,0);
-                    if(AtSea(deckProbe.x,deckProbe.z)!=t||!CableFooting(deckProbe,out var deckAt))continue;
-                    var candidate=NewSpan(first.label,-1,deckAt,enter);
-                    if(ClearNavalStraight(candidate))found=candidate;
-                }
-                if(found!=null)first=found;
-                else if(!ClearNavalFallback(first)){first.clearance=15;Debug.LogWarning("S67_NAVAL_BLOCKED "+first.label);}
+            var anchor=FrontRecovery67.CornerAnchor(j);
+            Vector3 seed=XZ(anchor.x,anchor.z);
+            var forward=Flat(seed-platform.origin).normalized;
+            var enter=platform.origin-forward*1.33f+Up(.10f);
+            var exit=platform.origin+forward*1.97f+Up(.10f);
+            Vector3 start=ship.At(j%2==0?-5:4,58,.10f);
+            string inbound=name+" · 航母至平台",outbound=name+" · 平台至外岸";
+            var first=FitStraightNaval(inbound,start,enter);
+            for(int i=1;i<=32&&first==null;i++){
+                var candidate=start+ship.rotation*Y(i*137.5f)*XZ(Sqrt(i)*1.34f,0);
+                if(AtSea(candidate.x,candidate.z)==t&&CableFooting(candidate,out var deckAt))
+                    first=FitStraightNaval(inbound,deckAt,enter);
             }
-            Cable second=CornerShoreRoute(name,j,exit);
-            if(second==null&&t==1)second=WestShoreRoute(name,j,exit);
-            var corner=FrontRecovery67.CornerAnchor(j);
-            var seed=XZ(corner.x,corner.z);
-            for(int n=0;n<675&&second==null;n++){
-                var goal=seed+Y(n*137.5f)*XZ(Sqrt(n)*1.65f,0);
-                goal.y=Height(goal);
-                if(!InTheatre(goal,false)||goal.y<WaterY+.17f||!SafeSpot(goal,out var safe,.5f,false))continue;
-                if(n<200&&Physics.CheckCapsule(safe+Up(.78f),safe+Up(1.38f),.72f,Scenery|AllRigs))continue;
-                if(j%2==1&&Distance(safe,transfers[j-1].b)<7)continue;
-                var pick=NewSpan(name+" · 平台至岸边",-1,exit,safe);
-                if(ClearNavalStraight(pick))second=pick;
-            }
-            if(second==null){
-                // A custom terrain brush can seal the default approach. Keep the map playable.
-                var fallback=Landing(ShoreHQ(t),t,4,24,false);
-                second=NewSpan(name+" · 平台至岸边",-1,exit,fallback);
-                if(!ClearNavalStraight(second)&&!ClearNavalFallback(second)){
-                    second.clearance=31;Debug.LogWarning("S67_NAVAL_BLOCKED "+second.label);
-                }
-                Debug.LogWarning("S67_ALTERNATE_SHORE "+name+" "+fallback);
+            var second=PickStraightShore(outbound,j,seed,exit,false)??PickStraightShore(outbound,j,seed,exit,true);
+            if(first==null||second==null){
+                // Never substitute a curved, obstructed line. A custom structure
+                // can intentionally close a launch point; leave that route absent.
+                Debug.LogWarning("S67_STRAIGHT_ROUTE_BLOCKED "+name);
+                continue;
             }
             BuildSpan(launches[j]=first,true);BuildSpan(transfers[j]=second,true);
-            if(exam)Debug.Log($"S67_TRANSFER {j} {start} via {enter} to {second.b} rise={first.clearance},{second.clearance}");
+            if(exam)Debug.Log($"S67_TRANSFER {j} {first.Landing(false)} to {second.Landing(true)} via {platform.origin}; clear straight sections");
         }
     }
-    Cable CornerShoreRoute(string name,int lane,Vector3 exit){
-        // Pick the outer playable tip on each coast, not the inland HQ yard.
-        var anchor=FrontRecovery67.CornerAnchor(lane);
-        var seed=XZ(anchor.x,anchor.z);
-        Cable best=null;float rank=float.PositiveInfinity;
-        for(int z=-12;z<=12;z+=2)for(int x=-12;x<=12;x+=2){
-            var at=seed+XZ(x,z);at.y=Height(at);
-            if(!SafeSpot(at,out var stand,.52f,false))continue;
-            var outward=Flat(exit-stand).normalized;
-            // At the NW cape the water is west of the landings, while both
-            // platforms are to the north-east beyond the playable shoreline.
-            float wet=lane<2?Soil(stand.x-21,stand.z)-WaterY:float.PositiveInfinity;
-            for(int d=-1;d<=1;d++){
-                var off=stand+Y(d*42)*outward*21;
-                wet=Min(wet,Soil(off.x,off.z)-WaterY);
+    static readonly float[] navalMast={0,2.8f,5.6f,8.4f,12.6f,17,22,28,34,41};
+    static bool ClearCableLift(Vector3 p,float dy){
+        if(dy==0)return true;
+        return !Physics.CapsuleCast(p+Up(.405f),p+Up(1.55f),.387f,Vector3.up,out _,dy,Scenery,QueryTriggerInteraction.Ignore);
+    }
+    Cable FitStraightNaval(string label,Vector3 a,Vector3 b){
+        // Search lower supports before tall masts. Platforms raise the actual
+        // rider vertically before joining the single straight run.
+        for(int i=0;i<navalMast.Length*2-1;i++)
+            for(int x=Max(0,i-navalMast.Length+1);x<=Min(i,navalMast.Length-1);x++){
+                float up=navalMast[x],down=navalMast[i-x];
+                if(!ClearCableLift(a,up)||!ClearCableLift(b,down))continue;
+                var span=NewSpan(label,-1,a+Up(up),b+Up(down));
+                span.linear=true;span.dockA=a;span.dockB=b;
+                if(CableCorridorClear(span))return span;
             }
-            float spacing=(lane&1)!=0&&transfers[lane-1]!=null?
-                Distance(stand,transfers[lane-1].b):float.PositiveInfinity;
-            if(!FrontRecovery67.CornerLanding(lane,stand.x,stand.z,stand.y-WaterY,wet,spacing))continue;
-            // A dry, unobstructed dismount towards the map is required, not a rock
-            // isolated in surf. A sideways route is valid on a tapered headland.
+        return null;
+    }
+    Cable PickStraightShore(string label,int lane,Vector3 seed,Vector3 exit,bool wider){
+        float reach=FrontRecovery67.DockRadius(lane)+(wider?17:0);
+        // Order a finite set by distance to the requested position; descend
+        // only on dry, navigable ground with a clean dismount, far from its twin.
+        for(int i=0;i<(wider?320:92);i++){
+            float a=i*137.50776f,r=reach*Sqrt(i/(wider?319f:91f));
+            var at=seed+Y(a)*XZ(r,0);at.y=Height(at);
+            if(at.y<WaterY+.20f||!SafeSpot(at,out var stand,.52f,false))continue;
+            var outward=Flat(exit-stand).normalized;
+            float water=lane<2?Soil(stand.x-17,stand.z)-WaterY:float.PositiveInfinity;
+            for(int d=-1;d<=1;d++){
+                var off=stand+Y(d*47)*outward*20;
+                water=Min(water,Soil(off.x,off.z)-WaterY);
+            }
+            var prior=lane%2==1?transfers[lane-1]:null;
+            float spacing=prior!=null?Distance(stand,prior.Landing(true)):float.PositiveInfinity;
+            if(!FrontRecovery67.CornerLanding(lane,stand.x,stand.z,stand.y-WaterY,water,spacing)&&
+                (!wider||water>.07f||spacing<6.5f))continue;
             bool escape=false;
-            for(int d=-1;d<=1&&!escape;d++){
-                var tip=stand-Y(d*37)*outward*4.7f;tip.y=Height(tip);
-                if(tip.y<WaterY+.27f||!InTheatre(tip,false)||!SafeSpot(tip,out var foot,.39f,false))continue;
-                escape=Abs(foot.y-stand.y)<1.28f&&FreeLine(stand+Up(.76f),foot+Up(.76f));
+            for(int d=-2;d<=2&&!escape;d++){
+                var tip=stand-Y(d*39)*outward*4.3f;tip.y=Height(tip);
+                if(tip.y<WaterY+.23f||!SafeSpot(tip,out var foot,.38f,false))continue;
+                escape=Abs(foot.y-stand.y)<1.31f&&FreeLine(stand+Up(.78f),foot+Up(.78f));
             }
             if(!escape)continue;
-            float score=Flat(stand-seed).sqrMagnitude+.34f*Flat(stand-exit).magnitude;
-            if(score>=rank)continue;
-            var pick=NewSpan(name+" · 平台至外岸角",-1,exit,stand);
-            if(!ClearNavalStraight(pick))continue;
-            rank=score;best=pick;
+            var span=FitStraightNaval(label,exit,stand);
+            if(span!=null)return span;
         }
-        return best;
-    }
-    Cable WestShoreRoute(string name,int lane,Vector3 exit){
-        // Rejoin the coastal strip itself, before the old road/yard anchors.
-        // A bound on distance to the water rejects the inland side of the hill.
-        var anchor=FrontRecovery67.WestAnchor(lane);Vector3 seed=XZ(anchor.x,anchor.z);
-        Cable best=null;float top=float.PositiveInfinity;
-        Vector3 ocean=Flat(exit-seed).normalized;
-        for(int z=-11;z<=11;z+=2)
-        for(int x=-12;x<=12;x+=2){
-            var at=seed+XZ(x,z);at.y=Height(at);
-            if(at.x< -limitX+1||at.x> -273||at.y<WaterY+.29f||!SafeSpot(at,out var stand,.52f,false))continue;
-            var offshore=stand+ocean*13;
-            float spacing=lane==3&&transfers[2]!=null?Distance(stand,transfers[2].b):float.PositiveInfinity;
-            if(!InTheatre(stand,false)||!FrontRecovery67.WestLanding(stand.x,stand.y-WaterY,Soil(offshore.x,offshore.z)-WaterY,spacing))continue;
-            float score=Flat(stand-seed).sqrMagnitude+.48f*Flat(stand-exit).magnitude;
-            if(score>=top)continue;
-            var pick=NewSpan(name+" · 平台至外岸",-1,exit,stand);
-            if(!ClearNavalStraight(pick))continue;
-            top=score;best=pick;
-        }
-        return best;
-    }
-    bool ClearNavalStraight(Cable span){
-        span.linear=true;
-        return CableCorridorClear(span);
-    }
-    bool ClearNavalFallback(Cable span){
-        span.linear=false;
-        for(int l=span.run<170?3:11;l<=31;l+=2){
-            span.clearance=l;
-            if(CableCorridorClear(span)){
-                Debug.LogWarning("S67_CABLE_OBSTRUCTED_STRAIGHT "+span.label+"; fallback keeps a traversable route");
-                return true;
-            }
-        }
-        return false;
+        return null;
     }
     bool BotEmbark(Unit u,float dt){
         if(!Naval||!Offshore(u.Pos)||u.swimming||u.glide)return false;
@@ -254,8 +211,8 @@ public partial class Frontline
         int j=k<2?2*k+(u.id&1):k-2;
         var c=k<2?launches[j]:transfers[j];
         if(c==null)return false;
-        if(k<2&&launches[j^1].riders.Count<c.riders.Count)c=launches[j^1];
-        var delta=Flat(c.a-u.Pos);
+        if(k<2&&launches[j^1]!=null&&launches[j^1].riders.Count<c.riders.Count)c=launches[j^1];
+        var delta=Flat(c.Landing(false)-u.Pos);
         if(delta.sqrMagnitude<3.75f&&StartCable(u,c,false))return true;
         var dir=delta.sqrMagnitude<.5f?Vector3.zero:delta.normalized;
         if(dir!=Vector3.zero)u.yaw=Heading(dir);

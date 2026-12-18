@@ -12,11 +12,16 @@ internal sealed class ArmFilm67 {
     }
     readonly Dictionary<string,Key[]> films=new Dictionary<string,Key[]>();
     readonly Dictionary<string,Vector3> anchors=new Dictionary<string,Vector3>();
+    readonly Dictionary<string,Quaternion> anchorRot=new Dictionary<string,Quaternion>();
     readonly Transform[] nodes;
     readonly Key[] bind;
     readonly bool[] rigid;
     readonly bool parts;
     internal Vector3 Anchor(string name)=>anchors.TryGetValue(name,out var p)?p:default;
+    internal bool AnchorPose(string name,out Vector3 p,out Quaternion q){
+        q=Quaternion.identity;
+        return anchors.TryGetValue(name,out p)&&anchorRot.TryGetValue(name,out q);
+    }
     internal ArmFilm67(ArmLibrary67 lib,string model,Transform root,Dictionary<string,Transform> joints,bool extras){
         parts=extras;
         using(var r=lib.Reader(model+".anim")){
@@ -28,7 +33,7 @@ internal sealed class ArmFilm67 {
                 if(extras)continue;
                 rigid[i]=name.StartsWith("Wep_")&&name!="Wep_Muzzle_FX";
                 bind[i]=new Key{p=Vec(r),q=Quaternion.Inverse(Rot(r))};
-                anchors[name]=bind[i].p;
+                anchors[name]=bind[i].p;anchorRot[name]=Quaternion.Inverse(bind[i].q);
             }
             for(int k=0;k<c;k++){
                 string name=Name(r);int frames=Count(r,4096);

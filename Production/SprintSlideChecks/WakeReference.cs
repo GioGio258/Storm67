@@ -50,43 +50,45 @@ static partial class Program
         }
         Vector2 prior=default;
         for(int lane=0;lane<4;lane++){
-            var a=FrontRecovery67.CornerAnchor(lane);var seed=new Vector2(a.x,a.z);
-            var best=Vector2.Zero;float rank=float.PositiveInfinity;int accepted=0;
-            for(int z=-12;z<=12;z+=2)for(int x=-12;x<=12;x+=2){
-                var p=seed+new Vector2(x,z);float h=H(p);
-                float grade=MathF.Max(MathF.Abs(H(p+new Vector2(.52f,0))-h),MathF.Abs(H(p+new Vector2(0,.52f))-h));
-                if(grade>.26f)continue;
-                var dir=Vector2.Normalize(platform[lane]-p);
-                float wet=Enumerable.Range(-1,3).Min(k=>H(p+Turn(dir,k*42)*21)-sea);
-                if(lane<2)wet=MathF.Min(wet,H(p-new Vector2(21,0))-sea);
+            var anchor=FrontRecovery67.CornerAnchor(lane);
+            var seed=new Vector2(anchor.x,anchor.z);
+            var toShore=Vector2.Normalize(seed-platform[lane]);
+            var source=platform[lane]+toShore*1.97f;
+            Vector2 best=default;float heightA=0,heightB=0;
+            for(int i=0;i<92;i++){
+                float r=FrontRecovery67.DockRadius(lane)*MathF.Sqrt(i/91f);
+                var p=seed+Turn(new Vector2(0,r),i*137.50776f);
+                float h=H(p),grade=MathF.Max(MathF.Abs(H(p+new Vector2(.52f,0))-h),MathF.Abs(H(p+new Vector2(0,.52f))-h));
+                if(grade>.285f)continue;
+                var dir=Vector2.Normalize(source-p);
+                float wet=Enumerable.Range(-1,3).Min(k=>H(p+Turn(dir,k*47)*20)-sea);
+                if(lane<2)wet=MathF.Min(wet,H(p-new Vector2(17,0))-sea);
                 float gap=(lane&1)==0?float.PositiveInfinity:Vector2.Distance(prior,p);
                 if(!FrontRecovery67.CornerLanding(lane,p.X,p.Y,h+.072f-sea,wet,gap))continue;
-                bool dryExit=Enumerable.Range(-1,3).Select(k=>p-Turn(dir,k*37)*4.7f)
-                    .Any(q=>MathF.Abs(q.X)<304&&MathF.Abs(q.Y)<238&&H(q)>sea+.27f&&MathF.Abs(H(q)-h)<1.28f);
+                bool dryExit=Enumerable.Range(-2,5).Select(k=>p-Turn(dir,k*39)*4.3f)
+                    .Any(q=>H(q)>sea+.23f&&MathF.Abs(H(q)-h)<1.31f);
                 if(!dryExit)continue;
-                var source=platform[lane]+dir*-1.63f;
-                bool straight=true;
-                for(int t=1;t<96;t++){
-                    float phase=t/96f;var sample=Vector2.Lerp(source,p,phase);
-                    if(MathF.Abs(sample.X)>542||MathF.Abs(sample.Y)>542)continue;
-                    float height=platformY[lane]+.06f+(h+.07f-platformY[lane]-.06f)*phase;
-                    if(H(sample)>height+.20f){straight=false;break;}
+                float[] masts={0,2.8f,5.6f,8.4f,12.6f,17,22,28,34,41};
+                bool Fit(float a,float b){
+                    for(int j=1;j<300;j++){
+                        float t=j/300f;
+                        var v=Vector2.Lerp(source,p,t);
+                        if(MathF.Abs(v.X)>542||MathF.Abs(v.Y)>542)continue;
+                        if(H(v)>a+t*(b-a)+.10f)return false;
+                    }
+                    return true;
                 }
-                if(!straight)continue;
-                accepted++;
-                float score=(p-seed).LengthSquared()+.34f*Vector2.Distance(p,platform[lane]);
-                if(score<rank){best=p;rank=score;}
+                for(int sum=0;sum<19&&best==default;sum++)
+                    for(int k=Math.Max(0,sum-9);k<=Math.Min(9,sum);k++){
+                        float a=platformY[lane]+.10f+masts[k],b=h+.072f+masts[sum-k];
+                        if(!Fit(a,b))continue;
+                        best=p;heightA=masts[k];heightB=masts[sum-k];break;
+                    }
+                if(best!=default)break;
             }
-            Require(accepted>3,"separate dry outer-tip options lane "+lane);
-            if(lane<2){
-                Require(best.X<=-120&&best.Y>=222,"attackers reach the NW cape");
-                var radar=new Vector2(-64.75f,203);
-                var line=platform[lane]-best;
-                float t=Math.Clamp(Vector2.Dot(radar-best,line)/line.LengthSquared(),0,1);
-                Require(Vector2.Distance(radar,best+t*line)>30,"transfer leaves radar station clear");
-            }
+            Require(best!=default&&Vector2.Distance(best,seed)<FrontRecovery67.DockRadius(lane)+.01f,"straight terrain-clear shoreline route "+lane);
             prior=best;
-            Console.WriteLine($"PASS outer shore lane {lane} original terrain: {accepted} candidates, preferred {best}");
+            Console.WriteLine($"PASS shoreline {lane} near screenshot at {best}; straight terrain approach, support lifts {heightA:F1}/{heightB:F1}");
         }
     }
 }

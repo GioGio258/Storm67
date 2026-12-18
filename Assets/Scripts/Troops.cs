@@ -307,6 +307,7 @@ public partial class Frontline
         float fall=u.vy;
         var flags=u.cc.Move(move);
         int previousCorrections=floorCorrections;ResolveFloor(u,p);
+        if(!water&&u==player&&UnembedImportedPawn(u,p))floorCorrections++;
         if(sliding&&SprintSlide67.HitWall((flags&CollisionFlags.Sides)!=0,
             Vector3.Dot(Flat(u.Pos-p),u.slideHeading),u.v.magnitude*dt))StopFootSlide(u,true);
         if((flags&CollisionFlags.Above)!=0&&u.vy>0)u.vy=0;

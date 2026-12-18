@@ -82,7 +82,7 @@ public partial class Frontline
         for(int v=0;v<row;v++)for(int u=0;u<row;u++){
             int x=a+u*d,z=b+v*d;
             int k=Corner(x,z),j=v*row+u;
-            float y=.01f*elevations[k];
+            float y=RenderGroundRim(x,z,.01f*elevations[k]);
             g.verts[j]=V(x,y,z);
             int i=k*3;
             int wear=Max(0,undisturbed[k]-elevations[k]);
@@ -104,6 +104,31 @@ public partial class Frontline
         groundPaint=new Material(Mat("Shore"));
         groundPaint.SetTexture("_Sectors",wearAtlas);
         groundPaint.SetFloat("_Island",arena==0?1:0);
+    }
+    static bool GroundRim(int x,int z)=>(Abs(x)==320&&Abs(z)<=256)||(Abs(z)==256&&Abs(x)<=320);
+    void JoinGroundRim(short[] samples){
+        // The detailed tiles meet a four-metre grid at the outside shoreline.
+        // A shared position on the coarse edge prevents visible water slivers
+        // and a capsule passing between two differently triangulated colliders.
+        void Join(int x,int z,int dx,int dz){
+            float lo=samples[Corner(x,z)],hi=samples[Corner(x+4*dx,z+4*dz)];
+            for(int i=1;i<4;i++)samples[Corner(x+i*dx,z+i*dz)]=(short)RoundToInt(Lerp(lo,hi,i*.25f));
+        }
+        for(int z=-256;z<256;z+=4){Join(-320,z,0,1);Join(320,z,0,1);}
+        for(int x=-320;x<320;x+=4){Join(x,-256,1,0);Join(x,256,1,0);}
+    }
+    float RenderGroundRim(int x,int z,float identity){
+        // Use exact interpolation in the mesh; centimetre-quantized lookup
+        // above is only for gameplay ground queries.
+        if(Abs(x)==320&&Abs(z)<256){
+            int a=z&~3;
+            return GroundSpikeFix67.RimHeight(elevations[Corner(x,a)],elevations[Corner(x,a+4)],z-a);
+        }
+        if(Abs(z)==256&&Abs(x)<320){
+            int a=x&~3;
+            return GroundSpikeFix67.RimHeight(elevations[Corner(a,z)],elevations[Corner(a+4,z)],x-a);
+        }
+        return identity;
     }
     void TerrainMesh(){
         const int edge=32;
@@ -127,7 +152,7 @@ public partial class Frontline
         for(int x=FloorToInt(p.x-r);x<=p.x+r;x++)for(int z=FloorToInt(p.z-r);z<=p.z+r;z++){
             float u=(x-p.x)/r,v=(z-p.z)/r;
             float f=1-u*u-v*v;
-            if(f<=0||BridgeFoot(x,z)||Foundation(XZ(x,z),.89f))continue;
+            if(f<=0||GroundRim(x,z)||BridgeFoot(x,z)||Foundation(XZ(x,z),.89f))continue;
             int k=Corner(x,z);
             float raw=undisturbed[k];
             float depth=(paving?.31f:.53f)*Clamp01((force-2.32f)*.38f)*f*Min(1,r*.48f);
@@ -207,6 +232,7 @@ public partial class Frontline
         sectorProps.Clear();
         sectorProps.SetInt("_First",first);sectorProps.SetInt("_Count",n);
         sectorProps.SetFloat("_CellSize",t.scale);
+        sectorProps.SetFloat("_Scenic",t.type==2?1:0);
         sectorProps.SetBuffer("_Faces",t.replacement??facePools[t.pool]);
         t.renderer.SetPropertyBlock(sectorProps);
     }
@@ -317,6 +343,15 @@ public partial class Frontline
             const int count=TerrainSize*TerrainSize;
             elevations=new short[count];
             rd.Heights(elevations);
+            var terrainOverride=Applied&&arena==1?profile.strip:System.Array.Empty<int>();
+            System.Func<int,bool> customized=null;
+            if(terrainOverride.Length!=0){
+                var keep=new HashSet<int>();
+                for(int i=0;i<terrainOverride.Length;i+=2)keep.Add(terrainOverride[i]);
+                customized=keep.Contains;
+            }
+            var spikeFix=GroundSpikeFix67.Apply(arena,elevations,TerrainSize,customized);
+            if(exam)Debug.Log($"S67_TERRAIN_SPIKES {Location} patches={spikeFix.patches} vertices={spikeFix.vertices}");
             undisturbed=(short[])elevations.Clone();
             ReadStudioGround();
             albedo=rd.Block(count*3);routes=rd.Block(count);onChart=rd.Block(CW*CH);
@@ -325,6 +360,7 @@ public partial class Frontline
             protectedPads=objectives;
             ReadPlacements();
             if(HotelBreach)SetLobbyGround();
+            JoinGroundRim(elevations);JoinGroundRim(undisturbed);
             ProtectDistricts();PlaceServicesRoadside();SurveyWakeRooms();
             wearAtlas=new Texture2D(2,2,TextureFormat.RGBA32,true,true){wrapMode=TextureWrapMode.Clamp,anisoLevel=4,filterMode=FilterMode.Trilinear};
             if(!wearAtlas.LoadImage(rd.Atlas(),true))throw new InvalidDataException("Sector atlas");

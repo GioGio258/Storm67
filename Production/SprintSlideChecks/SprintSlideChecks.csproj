@@ -11,6 +11,7 @@
     <Compile Include="../../Assets/Scripts/LegMotion67.cs" />
     <Compile Include="../../Assets/Scripts/MapFleetRules67.cs" />
     <Compile Include="../../Assets/Scripts/BuildingGeometry67.cs" />
+    <Compile Include="../../Assets/Scripts/GroundSpikeFix67.cs" />
     <Compile Include="../../Assets/Scripts/KitRules67.cs" />
     <Compile Include="../../Assets/Scripts/SupportRules67.cs" />
     <Compile Include="../../Assets/Scripts/CedarDisplay67.cs" />

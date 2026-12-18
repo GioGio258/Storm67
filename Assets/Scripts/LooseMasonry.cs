@@ -102,11 +102,11 @@ public partial class Frontline
         looseGroups++;
         if(group.Count>8)FlagNavigation(center,.51f*bounds.size.magnitude);
     }
-    int DetachUnsupported(Vector3 impact){
+    int DetachUnsupported(Vector3 impact,bool targeted=false){
         if(supportSeeds.Count==0)return 0;
         supportVoxels.Clear();
         looseImpact=impact;looseRemoved=looseFx=0;
-        support.Scan(supportSeeds,SupportKind,SupportBond,DropLooseMasonry);
+        support.Scan(supportSeeds,SupportKind,SupportBond,DropLooseMasonry,targeted?1700:13500,targeted?490:3500);
         supportSeeds.Clear();supportVoxels.Clear();
         return looseRemoved;
     }

@@ -7,7 +7,7 @@ Shader "Storm67/Sector"
     #include "UnityCG.cginc"
     StructuredBuffer<uint> _Faces;
     uint _First, _Count;
-    float _CellSize;
+    float _CellSize, _Scenic;
     // The same analytic quad expansion drives the visible and shadow passes.
     void expand67(uint id,out float4 pos,out float3 normal,out float4 paint,out float4 coord){
         uint face=id >> 2;
@@ -35,13 +35,27 @@ Shader "Storm67/Sector"
       CGPROGRAM
       #pragma target 4.5
       #pragma vertex vsMain
-      #pragma fragment frag
+      #pragma fragment SectorFrag67
  #pragma multi_compile_instancing
  #pragma multi_compile __ STORM_XR
       #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
       #define VOXEL_TILE 1
       #include "Surface67.cginc"
       struct SectorVertex {uint id:SV_VertexID; UNITY_VERTEX_INPUT_INSTANCE_ID };
+      float4 SectorFrag67(Out i):SV_Target {
+          UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+          if(_Scenic>.5){
+              // The outer 1m decoration tiles overlap the 25cm physical.
+              // Never show decoration on top of the collision-backed detail;
+              // away from that border it remains background rather than a
+              // solid object the trial camera can walk through.
+              float2 xy=abs(i.w.xz);
+              if(xy.x<320.0001 && xy.y<256.0001)clip(-1);
+              float d=distance(i.w,_WorldSpaceCameraPos);
+              clip(saturate((d-12)/10)-hash(i.w.xz+17.3*i.w.y));
+          }
+          return frag(i);
+      }
       Out vsMain(SectorVertex input){
           UNITY_SETUP_INSTANCE_ID(input);
           uint id=input.id;

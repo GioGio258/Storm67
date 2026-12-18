@@ -11,7 +11,7 @@ public partial class Frontline
         public Transform root,needle,power,stick;
         public Rig host;
         public Renderer[] hull;
-        public int style=-1,value=-1;
+        public int style=-1,seat=-1,value=-1;
         public Mesh speed;
     }
     readonly Cabin cabin=new Cabin();
@@ -20,14 +20,17 @@ public partial class Frontline
         if(cabin.host!=null&&cabin.hull!=null)foreach(var x in cabin.hull)if(x)x.forceRenderingOff=false;
         cabin.host=null;cabin.hull=null;
     }
-    void BuildCabin(Rig r){
+    static CabinRules67.Kind CabinType(Rig r)=>r.Bike?CabinRules67.Kind.Bike:r.Heavy?CabinRules67.Kind.Tank:
+        r.Wing?CabinRules67.Kind.Plane:r.Rotor?CabinRules67.Kind.Helicopter:r.Boat?CabinRules67.Kind.Boat:CabinRules67.Kind.Armored;
+    void BuildCabin(Rig r,int seat){
         if(cabin.root){
             foreach(var filter in cabin.root.GetComponentsInChildren<MeshFilter>(true))Destroy(filter.sharedMesh);
             Destroy(cabin.root.gameObject);
         }
         cabin.value=-1;cabin.speed=null;
         cabin.root=Node("驾驶舱",default,cam.transform).transform;
-        cabin.style=r.type;
+        cabin.style=r.type;cabin.seat=seat;
+        cabin.needle=cabin.power=cabin.stick=null;
         int pad=r.Heavy?0x3B4D50:r.Wing?0x263746:r.Rotor?0x404C5C:r.Boat?0xB6BAA8:0x554937;
         int edge=r.Heavy?0xC09046:r.Wing?0x64E7D7:r.Rotor?0x5FA9B9:r.Boat?0xDE612E:0xF5A039;
         const int carbon=0x101D23,steel=0x627279;
@@ -36,6 +39,51 @@ public partial class Frontline
             var rot=Quaternion.FromToRotation(Vector3.up,v-u);
             b.Box((u+v)*.5f,V(w,(v-u).magnitude,dep),C(col,alpha),rot);
         }
+        if(!vr&&(r.Bike||seat!=0)){
+            if(r.Bike){
+                b.B(0,-1.073f,.95f,.59f,.34f,.53f,0xA52E44);
+                b.B(0,-.907f,1.03f,.285f,.14f,.13f,carbon);
+                if(seat==0){
+                    b.B(0,-.842f,1.07f,.217f,.106f,.045f,0x496C68);
+                    b.Place("摩托仪表与油箱",default,false,cabin.root,wrist);b.Reset();
+                    b.B(0,-.007f,0,1.12f,.061f,.072f,steel);
+                    for(int s=-1;s<=1;s+=2){
+                        b.B(s*.47f,0,0,.20f,.091f,.096f,carbon);
+                        b.B(s*.44f,-.032f,-.038f,.119f,.123f,.096f,0x505944);
+                        b.B(s*.35f,-.034f,.034f,.143f,.031f,.06f,pad);
+                    }
+                    cabin.stick=b.Place("摩托车把",V(0,-.909f,.881f),false,cabin.root,wrist).transform;
+                }else{
+                    b.B(0,-.852f,.85f,.535f,.126f,.364f,carbon);
+                    for(int s=-1;s<=1;s+=2)b.B(s*.44f,-.93f,.84f,.13f,.091f,.413f,steel);
+                    b.Place("摩托后座与扶手",default,false,cabin.root,wrist);
+                }
+                return;
+            }
+            bool tool=seat==1;
+            float low=tool?-.945f:-.922f;
+            float shelf=r.Heavy?3.2f:r.Boat?1.45f:r.Rotor?2.24f:2.88f;
+            b.B(0,low,1.15f,shelf,.26f,.31f,pad);
+            if(tool){
+                b.B(.42f,low+.132f,1.062f,.53f,.189f,.062f,carbon);
+                b.B(.42f,low+.136f,1.024f,.418f,.122f,.026f,edge);
+                b.B(-.45f,low+.08f,1.04f,.37f,.142f,.12f,steel);
+                b.B(-.45f,low+.121f,.971f,.158f,.102f,.067f,carbon);
+            }else{
+                for(int j=-1;j<=1;j+=2)b.B(j*(shelf*.5f-.23f),low+.058f,1.039f,.29f,.116f,.29f,carbon);
+                b.B(.51f,low-.031f,1.011f,.27f,.144f,.201f,steel);
+            }
+            if(!r.Boat){
+                float guide=r.Rotor?.94f:r.Heavy?.83f:1.35f;
+                float sign=seat==1?-1:1;
+                Tube(V(sign*1.72f,low,1.19f),V(sign*guide,1.31f,1.38f),r.Heavy?.18f:.105f,.135f,pad);
+                if(!r.Heavy)b.B(sign*.73f,1.074f,1.3f,1.5f,.093f,.153f,steel);
+                else if(!tool)b.B(.74f,-.51f,1.21f,.091f,.44f,.116f,steel);
+            }else b.B(.63f,low+.12f,1.218f,.102f,.259f,.091f,steel);
+            b.Place(tool?"设备席·底座与面板":"乘员席·扶手与舱框",default,false,cabin.root,wrist);
+            return;
+        }
+
         b.B(0,-1.03f,1.291f,4.994f,.442f,.377f,pad);
         b.B(0,-.872f,1.389f,4.889f,.092f,.192f,steel);
         b.B(0,-.87f,1.359f,3.862f,.083f,.147f,carbon);
@@ -84,6 +132,43 @@ public partial class Frontline
             b.B(0,1.007f,1.228f,1.918f,.069f,.087f,carbon);
             if(r.Heavy)b.B(0,.957f,1.173f,1.71f,.032f,.086f,edge);
         }
+        if(!vr){
+            // Matched to the game's block silhouettes rather than one common
+            // windscreen: distinct lower/side profiles leave the reticle clear.
+            switch(CabinType(r)){
+                case CabinRules67.Kind.Armored:
+                    b.B(0,-.953f,1.51f,3.05f,.16f,.21f,0x667267);
+                    b.B(-.49f,-.697f,1.043f,.74f,.083f,.136f,carbon);
+                    b.B(.653f,-.725f,1.012f,.22f,.154f,.209f,0x4D5950);
+                    break;
+                case CabinRules67.Kind.Tank:
+                    for(int s=-1;s<=1;s+=2){
+                        b.B(s*.986f,.892f,1.15f,.29f,.19f,.24f,0x585C43);
+                        b.B(s*.627f,-.55f,1.119f,.252f,.175f,.31f,steel);
+                        b.B(s*.627f,-.512f,1.092f,.187f,.087f,.263f,0x6CAFBC,.28f);
+                    }
+                    b.B(0,.925f,1.16f,1.29f,.078f,.112f,edge);
+                    break;
+                case CabinRules67.Kind.Helicopter:
+                    Tube(V(-1.213f,.724f,1.42f),V(-1.77f,-.625f,1.32f),.071f,.109f,edge);
+                    Tube(V(1.213f,.724f,1.42f),V(1.77f,-.625f,1.32f),.071f,.109f,edge);
+                    for(int s=-1;s<=1;s+=2)b.B(s*.899f,-.666f,1.08f,.43f,.122f,.223f,0x26373C);
+                    break;
+                case CabinRules67.Kind.Boat:
+                    b.B(0,-.67f,1.184f,1.36f,.138f,.136f,0xD0C4A7);
+                    b.B(.78f,-.66f,1.05f,.185f,.141f,.174f,0xEA8462);
+                    b.B(-.78f,-.66f,1.05f,.185f,.141f,.174f,0x8ECCC6);
+                    break;
+                case CabinRules67.Kind.Plane:
+                    for(int s=-1;s<=1;s+=2){
+                        Tube(V(s*.523f,.98f,1.39f),V(s*1.12f,.77f,1.405f),.06f,.081f,steel);
+                        b.B(s*.826f,-.737f,1.24f,.30f,.205f,.281f,0x263949);
+                        b.B(s*.833f,-.713f,1.095f,.244f,.144f,.033f,0x498D92,.21f);
+                    }
+                    b.B(0,-.695f,1.399f,.48f,.041f,.164f,edge);
+                    break;
+            }
+        }
         Windshield(r,b,pad,edge);
         b.Place("仪表台",Up(.074f),false,cabin.root,wrist);b.Reset();
         b.B(0,.066f,0,.013f,.119f,.012f,0xFFD05A,.125f);
@@ -98,21 +183,25 @@ public partial class Frontline
             return;
         }
         var r=Seat;
-        if(cabin.host!=r){
+        int seat=vr?0:player.seat;
+        if(cabin.host!=r||cabin.seat!=seat){
             ClearCabin();
-            if(cabin.style!=r.type)BuildCabin(r);
-            cabin.host=r;cabin.hull=r.go.GetComponentsInChildren<Renderer>(true);
-            foreach(var x in cabin.hull)x.forceRenderingOff=true;
+            if(cabin.style!=r.type||cabin.seat!=seat)BuildCabin(r,seat);
+            cabin.host=r;
+            cabin.hull=r.go.GetComponentsInChildren<Renderer>(true);
+            foreach(var x in cabin.hull)if(x)x.forceRenderingOff=true;
             cabin.root.gameObject.SetActive(true);
         }
         if(cabin.root.gameObject.activeSelf==MountZoom)cabin.root.gameObject.SetActive(!MountZoom);
         if(MountZoom)return;
         float travel=Clamp01(r.Speed/(throttle[r.type]*1.3f));
         float angle=Clamp(r.turnSpeed/95,-1,1);
-        cabin.needle.localRotation=Quaternion.Euler(0,0,Lerp(62,-62,travel));
-        cabin.power.localRotation=Quaternion.Euler(0,0,Lerp(62,-62,Clamp01(.72f*r.heat+.28f*Abs(r.gas))));
-        Speedometer(r);
-        cabin.stick.localRotation=Quaternion.Euler(3-r.bank*.16f,0,-angle*(r.Air?21:r.Heavy?17:48));
+        if(cabin.needle){
+            cabin.needle.localRotation=Quaternion.Euler(0,0,Lerp(62,-62,travel));
+            cabin.power.localRotation=Quaternion.Euler(0,0,Lerp(62,-62,Clamp01(.72f*r.heat+.28f*Abs(r.gas))));
+            Speedometer(r);
+        }
+        if(cabin.stick)cabin.stick.localRotation=Quaternion.Euler(3-r.bank*.16f,r.Bike?angle*24:0,-angle*(r.Bike?8:r.Air?21:r.Heavy?17:48));
         float ratio=Tan(cam.fieldOfView*.5f*Deg2Rad)/.824f;
         cabin.root.localScale=V(.448f*ratio*cam.aspect/(16f/9),.448f*ratio,.448f);
         cabin.root.localPosition=V(0,.0027f*Sin(Time.time*11)*travel+.023f*ratio-.022f*zoom,0);

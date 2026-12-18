@@ -7,6 +7,8 @@ public partial class Frontline {
     Transform travelBody,toolBody;
     ArmFilm67 travelFilm,toolFilm;
     readonly Dictionary<string,Transform> travelBones=new Dictionary<string,Transform>();
+    readonly Dictionary<string,(Vector3 p,Quaternion q)> travelRest=new Dictionary<string,(Vector3 p,Quaternion q)>();
+    readonly Dictionary<string,(Vector3 p,Quaternion q)> travelRaw=new Dictionary<string,(Vector3 p,Quaternion q)>();
     readonly Dictionary<string,Transform> toolBones=new Dictionary<string,Transform>();
     int heroIndex=-1;
     float travelSettle,travelSlide;
@@ -27,7 +29,7 @@ public partial class Frontline {
         travelBody=toolBody=null;
         travelCalibrated=travelMoving=travelRunning=travelAir=travelSliding=travelCrouch=false;
         travelHeading=0;travelSettle=travelSlide=0;
-        travelBones.Clear();toolBones.Clear();
+        travelBones.Clear();travelRest.Clear();travelRaw.Clear();toolBones.Clear();
         heroIndex=-1;
     }
     void ChooseLocalPlayer(int index){
@@ -42,7 +44,7 @@ public partial class Frontline {
             travelBody=ArmLibrary67.Node("First-person legs",null);
             travelBody.gameObject.layer=PersonalLayer;
             travelFilm=new ArmFilm67(armLib,"Travel",travelBody,travelBones,false);
-            armLib.Model("Legs"+armLib.actor,travelBody,travelBones,false);
+            armLib.Model("Legs"+armLib.actor,travelBody,travelBones,false,skinRest:travelRest);
         }
         if(!travelBody.gameObject.activeSelf)travelBody.gameObject.SetActive(true);
         var blend=a.legBlend;
@@ -63,10 +65,14 @@ public partial class Frontline {
         float phase=travelAir?Clamp01(.48f-a.vy*.037f):travelSliding?.27f:loop?a.legCycle:.25f;
         travelFilm.Travel(travelSliding?"slide":pelvicCrouch?"ground-crouch":clip??"idle",clip,phase,dt,loop);
         float crouch=LegMotion67.Soft(blend.Crouch)*(1-LegMotion67.Soft(blend.Slide))*(1-LegMotion67.Soft(blend.Air));
+        RetargetTravel();
         if(crouch>.001f)CrouchImportedLegs(a,dir,crouch);
-        float bottom=Min(travelBones["左足首"].localPosition.y,travelBones["右足首"].localPosition.y);
-        float restBottom=Min(travelFilm.Anchor("左足首").y,travelFilm.Anchor("右足首").y);
-        var centre=travelBones["下半身"].localPosition;
+        var left=TravelJoint("左","足首");var right=TravelJoint("右","足首");
+        var pelvis=TravelJoint("","下半身");
+        if(!left||!right||!pelvis){travelBody.gameObject.SetActive(false);return false;}
+        float bottom=Min(left.localPosition.y,right.localPosition.y);
+        float restBottom=Min(HomeTravel(left).y,HomeTravel(right).y);
+        var centre=pelvis.localPosition;
         var rotation=Y(yaw);
         float height=Clamp(armLib.Height(armLib.actor),1.36f,1.72f),scale=1.65f/height;
         if(!travelCalibrated){
@@ -78,47 +84,80 @@ public partial class Frontline {
         float contactCorrection=(1-blend.Air)*Clamp(restBottom-bottom,-.065f,.065f);
         travelSettle=LegMotion67.Damp(travelSettle,contactCorrection,dt,13);
         travelSlide=LegMotion67.Soft(blend.Slide);
-        foreach(var joint in travelBones.Values){
-            var p=joint.localPosition;
-            float along=InverseLerp(bottom,Max(bottom+.34f,centre.y),p.y);
-            p.z-=Lerp(.018f,.16f,along*along);
-            p.z+=.154f*travelSlide*(1-along);
-            p.y-=.052f*travelSlide*along;
-            joint.localPosition=p;
-        }
+        // Translate the whole body for framing: do not distort adjacent skin
+        // influences independently, which exposed triangular thigh interiors.
+        float back=LegMotion67.LocalCrouchBack(pitch,crouch);
         travelBody.localScale=Vector3.one*scale;
         travelBody.SetPositionAndRotation(a.Pos+rotation*V(-travelCentre.x*scale,
-            .105f+(travelSettle-restBottom)*scale,.035f-travelCentre.z*scale),rotation);
+            .094f+(travelSettle-restBottom)*scale,-back-travelCentre.z*scale+.076f*travelSlide),rotation);
         return true;
     }
+    Vector3 HomeTravel(Transform node)=>travelRest.TryGetValue(node.name,out var home)?home.p:travelFilm.Anchor(node.name);
+    Transform TravelJoint(string side,string name){
+        string key=side+name;
+        if(travelRest.ContainsKey(key+"D")&&travelBones.TryGetValue(key+"D",out var alias))return alias;
+        return travelBones.TryGetValue(key,out var joint)?joint:null;
+    }
+    void RetargetTravel(){
+        travelRaw.Clear();
+        foreach(var pair in travelBones)
+            if(travelFilm.AnchorPose(pair.Key,out _,out _))travelRaw[pair.Key]=(pair.Value.localPosition,pair.Value.localRotation);
+        foreach(var pair in travelRest){
+            string src=pair.Key;
+            if(!travelRaw.ContainsKey(src)&&src.EndsWith("D",System.StringComparison.Ordinal))src=src.Substring(0,src.Length-1);
+            if(!travelRaw.ContainsKey(src)&&pair.Key.Length>1){
+                string side=pair.Key.StartsWith("左")?"左":pair.Key.StartsWith("右")?"右":"";
+                if(side.Length>0)src=pair.Key.Contains("足首")||pair.Key.Contains("足先")||pair.Key.Contains("つま先")?side+"足首":
+                    pair.Key.Contains("ひざ")?side+"ひざ":pair.Key.StartsWith(side+"足",System.StringComparison.Ordinal)?side+"足":src;
+                else if(pair.Key.Contains("腰")||pair.Key.Contains("スカート"))src="下半身";
+            }
+            var home=pair.Value;
+            if(travelRaw.TryGetValue(src,out var pose)&&travelFilm.AnchorPose(src,out var origin,out var q)){
+                var delta=pose.q*Quaternion.Inverse(q);
+                travelBones[pair.Key].SetLocalPositionAndRotation(pose.p+delta*(home.p-origin),delta*home.q);
+            }else travelBones[pair.Key].SetLocalPositionAndRotation(home.p,home.q);
+        }
+    }
     void CrouchImportedLegs(Unit a,Vector3 direction,float blend){
-        bool Read(string side,out Transform hip,out Transform knee,out Transform ankle){
-            hip=knee=ankle=null;
-            return travelBones.TryGetValue(side+"足",out hip)&&travelBones.TryGetValue(side+"ひざ",out knee)&&
-                travelBones.TryGetValue(side+"足首",out ankle);
-        }
-        if(!Read("左",out var lh,out var lk,out var lf)||!Read("右",out var rh,out var rk,out var rf))return;
-        const float drop=.19f;
-        void Place(Transform h,Transform k,Transform f,float phase){
-            var home=travelFilm.Anchor(f.name);
-            var hip=h.localPosition-Up(drop*blend);
-            var upper=k.localPosition-h.localPosition;var lower=f.localPosition-k.localPosition;
+        float drop=LegMotion67.LocalCrouchDrop(blend);
+        void Place(string side,int sign,float phase){
+            var h=TravelJoint(side,"足");var k=TravelJoint(side,"ひざ");var f=TravelJoint(side,"足首");
+            if(!h||!k||!f)return;
+            Vector3 hip=h.localPosition,knee=k.localPosition,ankle=f.localPosition;
+            var upper=knee-hip;var lower=ankle-knee;
             if(upper.sqrMagnitude<.015f||lower.sqrMagnitude<.015f)return;
-            LegMotion67.Foot(phase,.11f,.66f,.021f,out float step,out float lift);
+            LegMotion67.Foot(phase,.116f,.70f,.024f,out float step,out float lift);
+            var newHip=hip+V(0,-drop,-.066f*blend);
             float move=a.legBlend.Travel;
-            var target=Vector3.Lerp(f.localPosition,home+direction*(step*move)+Up(lift*move),blend);
-            var d=target-hip;var u=d.normalized;
+            var home=HomeTravel(f)+V(sign*.042f,0,.082f)+direction*(step*move)+Up(lift*move);
+            var target=Vector3.Lerp(ankle,home,blend);
+            var d=target-newHip;var u=d.normalized;
             LegMotion67.Joint(upper.magnitude,lower.magnitude,d.magnitude,out float reach,out float along,out float away);
-            var newUpper=u*along+Vector3.ProjectOnPlane(Vector3.forward,u).normalized*away;
-            var newLower=u*reach-newUpper;
-            h.SetLocalPositionAndRotation(hip,Quaternion.FromToRotation(upper,newUpper)*h.localRotation);
-            k.SetLocalPositionAndRotation(hip+newUpper,Quaternion.FromToRotation(lower,newLower)*k.localRotation);
-            f.localPosition=hip+u*reach;
+            Vector3 forward=Vector3.ProjectOnPlane(V(.12f*sign,0,1),u).normalized;
+            var upperNew=u*along+forward*away;
+            var lowerNew=u*reach-upperNew;
+            var bendA=Quaternion.FromToRotation(upper,upperNew);
+            var bendB=Quaternion.FromToRotation(lower,lowerNew);
+            foreach(var pair in travelBones){
+                string joint=pair.Key;
+                bool thisLeg=joint.StartsWith(side,System.StringComparison.Ordinal)||
+                    joint.StartsWith("_",System.StringComparison.Ordinal)&&joint.Contains(side);
+                if(!thisLeg)continue;
+                var node=pair.Value;
+                if(joint.Contains("足首")||joint.Contains("足先")||joint.Contains("つま先"))
+                    node.localPosition+=newHip+u*reach-ankle;
+                else if(joint.Contains("ひざ")||joint.Contains("膝"))
+                    node.SetLocalPositionAndRotation(newHip+upperNew+bendB*(node.localPosition-knee),bendB*node.localRotation);
+                else if(joint.Contains("足")&&!joint.Contains("IK"))
+                    node.SetLocalPositionAndRotation(newHip+bendA*(node.localPosition-hip),bendA*node.localRotation);
+            }
         }
-        Place(lh,lk,lf,a.legCycle);
-        Place(rh,rk,rf,a.legCycle+.5f);
-        var waist=travelBones["下半身"];
-        waist.localPosition-=Up(drop*blend);
+        Place("左",-1,a.legCycle);Place("右",1,a.legCycle+.5f);
+        foreach(var pair in travelBones){
+            string n=pair.Key;
+            if(n=="下半身"||n=="センター"||n.Contains("腰")||n.Contains("スカート"))
+                pair.Value.localPosition+=V(0,-drop,-.066f*blend);
+        }
     }
     void ShowToolSkin(bool on){
         if(usingToolSkin==on)return;

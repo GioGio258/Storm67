@@ -44,7 +44,7 @@ public partial class Frontline
         public Quaternion motionRotation;
         public float kick,impactAt;
         public AudioSource sound,driveSound;
-        public float reloadNoise;
+        public float reloadNoise,nextBikeBump;
         public float spotted,crewReady;
         public int homeTeam;
         public Transform crown,lattice,tail,gunner;
@@ -313,7 +313,7 @@ public partial class Frontline
         }
         r.crewReady=Time.time+CrewDelay;ResetBays(r);r.spotted=0;r.shotAt=r.load=r.deepUntil=r.wadeUntil=r.supply=0;
         r.blocked=false;r.hp=r.max;r.pos=r.pad;r.yaw=r.homeYaw;
-        r.nextDamageSmokeAt=0;
+        r.nextDamageSmokeAt=r.nextBikeBump=0;
         r.reloadNoise=r.catapult=r.freeLift=r.speed=r.yVel=r.bank=r.roll=r.heat=r.cooldown=r.motor=r.shunt=r.reverse=r.unmanned=0;r.v=Vector3.zero;r.slip=r.steerAngle=r.currentTilt=r.turnSpeed=0;r.route=0;
         r.groundRoll=false;ResetImpact(r);
         r.go.transform.SetPositionAndRotation(r.pos,Y(r.yaw));r.go.SetActive(!r.Parked);RestorePanels(r);
@@ -480,6 +480,17 @@ public partial class Frontline
         if(blocked){
             float magnitude=travel.magnitude;
             Vector3 point=obstruction.point==default?r.pos+motion*r.length*.5f:obstruction.point;
+            if(r.Bike&&r.driver!=null&&Time.time>=r.nextBikeBump){
+                int layer=obstruction.collider.gameObject.layer;
+                bool structure=layer!=15&&obstruction.normal.y<.56f&&
+                    (!scenery.TryGetValue(obstruction.collider,out var small)||!BuildingGeometry67.IsCrushableRoadside(small.id));
+                float force=CabinRules67.BikeImpact(magnitude,-Vector3.Dot(motion,obstruction.normal),structure);
+                if(force>0){
+                    r.nextBikeBump=Time.time+.58f;
+                    Dent(r,null,force,point,false,new Strike(null,"碰撞"),true);
+                    if(r.blocked)return;
+                }
+            }
             if(magnitude>3.1f&&Time.time>r.ram){
                 r.ram=Time.time+.381f;
                 if(r==Seat){Jolt(point,.21f);Sound("land",.46f);}
@@ -571,7 +582,15 @@ public partial class Frontline
         var center=r.pos+Up(r.Bike?1.53f:r.Air?1.77f:r.Heavy?2.696f:r.Boat?1.83f:2.486f);
         var forward=Y(r.yaw)*Vector3.forward;
         if(cockpit){
-            if(r.Bike){p=Chase(center,center+forward*(player.Driver?.54f:-.41f));fov=71;return;}
+            if(!vr){
+                var mount=CabinRules67.Mount(CabinType(r),player.seat);
+                var t=r.go.transform;
+                var eye=t.TransformPoint(V(mount.x,mount.y,mount.z));
+                var basePoint=t.TransformPoint(V(mount.x,mount.y,0));
+                p=Chase(basePoint,eye);
+                rot*=Quaternion.Euler(Clamp(r.bank,-20,20)*(r.Air?.27f:.13f),0,Clamp(r.roll,-25,25)*(r.Bike?.62f:r.Air?.40f:.19f));
+                fov=Lerp(mount.fov,48,zoom);return;
+            }
             p=center+forward*(r.Air?1.943f:r.Heavy?.541f:r.Boat?.882f:.693f)+Up(r.Air?.273f:.109f);
             if(!r.Air)p=Chase(center,p);
             fov=Lerp(79,48,zoom);return;

@@ -269,7 +269,7 @@ internal sealed class ArmLibrary67 : IDisposable {
         }
         shortSleeves[original]=copy;return copy;
     }
-    internal void Model(string key,Transform root,Dictionary<string,Transform> joints,bool view,bool tool=false){
+    internal void Model(string key,Transform root,Dictionary<string,Transform> joints,bool view,bool tool=false,Dictionary<string,(Vector3 p,Quaternion q)> skinRest=null){
         foreach(var s in ReadSurfaces(key)){
             var mesh=tool?ToolMesh(s):s.mesh;
             if(!mesh)continue;
@@ -279,6 +279,22 @@ internal sealed class ArmLibrary67 : IDisposable {
             Renderer renderer;
             if(s.bones!=null){
                 var skin=t.gameObject.AddComponent<SkinnedMeshRenderer>();
+                if(skinRest!=null){
+                    // Resolve each skinned alias, including MMD *_D, helper
+                    // and twist bones omitted from the shared travel film.
+                    var bind=mesh.bindposes;
+                    for(int i=0;i<s.bones.Length;i++){
+                        string name=s.bones[i];
+                        var node=Joint(joints,name,root);
+                        if(skinRest.ContainsKey(name))continue;
+                        var rest=bind[i].inverse;
+                        Vector3 point=rest.GetColumn(3);
+                        var position=s.pos+s.rot*Vector3.Scale(s.scale,point);
+                        var rotation=s.rot*rest.rotation;
+                        skinRest.Add(name,(position,rotation));
+                        node.SetLocalPositionAndRotation(position,rotation);
+                    }
+                }
                 skin.bones=Array.ConvertAll(s.bones,k=>joints.TryGetValue(k,out var b)?b:root);
                 skin.rootBone=root;skin.sharedMesh=mesh;skin.updateWhenOffscreen=true;
                 renderer=skin;

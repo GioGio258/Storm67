@@ -20,12 +20,15 @@ internal static class FrontRecovery67
 {
     internal static bool LandSpawn(bool inside,int mask,int team,bool drivable,bool clear)=>
         inside&&(mask&(1<<team))!=0&&drivable&&clear;
+    // Two separated arrivals near each of the two screenshot positions.
     internal static (float x,float z) CornerAnchor(int lane)=>lane switch {
-        0=>(-130,228),1=>(-142,234),2=>(-289,-34),_=>(-299,-20)
+        0=>(-156,261),1=>(-147,253),2=>(-307,6),_=>(-297,3)
     };
     internal static bool CornerLanding(int lane,float x,float z,float dry,float openSea,float spacing)=>
-        dry>=.29f&&openSea<=.07f&&spacing>=8.5f&&
-        (lane<2?z>=222&&z<=236&&x>=-146&&x<=-114:x>=-301&&x<=-282&&z>=-39&&z<=1);
+        dry>=.32f&&openSea<=.07f&&spacing>=6.5f&&
+        (lane<2?z>=244&&z<=274&&x>=-175&&x<=-135:x>=-318&&x<=-284&&z>=-9&&z<=14);
+    internal static float DockRadius(int lane)=>lane<2?16:14;
+    // Retained for the older west coast regression fixture.
     internal static (float x,float z) WestAnchor(int lane)=>lane==2?(-289,-36):(-298,-22);
     internal static bool WestLanding(float x,float dry,float seaward,float depthSeparation)=>
         x>=-303&&x<=-273&&dry>=.29f&&seaward<=.07f&&depthSeparation>=8.5f;

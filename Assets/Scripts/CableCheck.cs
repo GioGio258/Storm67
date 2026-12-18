@@ -113,26 +113,16 @@ public partial class Frontline
                 yield return Snap("Carrier"+t,false);autoView=false;
             }
             for(int j=2*t;j<2*t+2;j++){
-                if(Assault||j<2){
-                    var drop=transfers[j];
-                    var outward=Flat(drop.a-drop.b).normalized;
-                    float sea=j<2?Soil(drop.b.x-21,drop.b.z)-WaterY:float.PositiveInfinity;
-                    for(int angle=-1;angle<=1;angle++){
-                        var q=drop.b+Y(angle*42)*outward*21;
-                        sea=Min(sea,Soil(q.x,q.z)-WaterY);
-                    }
-                    float gap=(j&1)==0?float.PositiveInfinity:Distance(drop.b,transfers[j-1].b);
-                    Check(FrontRecovery67.CornerLanding(j,drop.b.x,drop.b.z,drop.b.y-WaterY,sea,gap),
-                        "carrier transfer lands at separated dry outer tip "+j+" "+drop.b);
-                }else if(t==1){
-                    var drop=transfers[j];
-                    var innerSeed=j==2?XZ(-230,-14):XZ(-255,8);
-                    var seawards=drop.b+Flat(drop.a-drop.b).normalized*13;
-                    Check(drop.run<Flat(innerSeed-drop.a).magnitude-17&&drop.b.x<=-273&&Soil(seawards.x,seawards.z)<WaterY+.15f,
-                        "west carrier transfer ends on nearer outer shore "+j+" at "+drop.b);
-                }
+                var drop=transfers[j];
+                Check(drop!=null&&launches[j]!=null,"both stock segments are present "+j);
+                if(drop==null||launches[j]==null)continue;
+                var arrival=drop.Landing(true);
+                var location=FrontRecovery67.CornerAnchor(j);
+                float gap=(j&1)==0||transfers[j-1]==null?float.PositiveInfinity:Distance(arrival,transfers[j-1].Landing(true));
+                Check(Distance(Flat(arrival),XZ(location.x,location.z))<FrontRecovery67.DockRadius(j)+17&&
+                    Land(arrival)&&gap>=6.5f,"stock dismount is close to the screenshot shore and not on its sibling "+j+" "+arrival);
                 foreach(var line in new[]{launches[j],transfers[j]}){
-                    Check(CableCorridorClear(line)&&Land(line.a)&&Land(line.b),"clear span "+line.label);
+                    Check(CableCorridorClear(line)&&Land(line.Landing(false))&&Land(line.Landing(true)),"clear span "+line.label);
                     Check(line.linear&&(line.Foot(.5f)-Vector3.Lerp(line.a,line.b,.5f)).sqrMagnitude<.000001f,
                         "stock route is straight through the shared rider/renderer geometry "+line.label);
                     for(int k=0;k<=32;k++)Check(GroundZone(t,line.Foot(k/32f)),"route in zone "+j+" "+k);

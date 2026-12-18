@@ -3,6 +3,8 @@ using System;
 internal static class LegMotion67
 {
     static float Unit(float t)=>Math.Max(0,Math.Min(1,t));
+    internal static float LocalCrouchDrop(float blend)=>.295f*Math.Max(0,Math.Min(1,blend));
+    internal static float LocalCrouchBack(float pitch,float crouch)=>.052f+.11f*Soft((pitch-48)/40)+.068f*crouch;
     internal static float Damp(float from,float to,float dt,float response)=>
         from+(to-from)*(1-(float)Math.Exp(-Math.Max(0,dt)*response));
     internal static float Share(float run,float crouch)=>.61f-.17f*Unit(run)+.04f*Unit(crouch);

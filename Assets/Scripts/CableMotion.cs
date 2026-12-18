@@ -10,7 +10,7 @@ public partial class Frontline
         public Cable line;
         public Transform trolley;
         public float cursor,sign,delay,block,noise,entry;
-        public bool joining;
+        public bool joining,docking;
         // The same suspended grip works in either direction, without swivelling the rider on reversal.
         public Vector3 facing;
         public float Fraction=>sign>0?cursor:1-cursor;
@@ -93,25 +93,26 @@ public partial class Frontline
     void StepCable(Unit u,float dt,bool reverse=false,bool jump=false){
         var ride=u.cable;var line=ride.line;
         if(jump){StopCable(u,true);return;}
-        if(reverse&&!ride.joining&&Time.time>=ride.delay){
+        if(reverse&&!ride.joining&&!ride.docking&&Time.time>=ride.delay){
             ride.sign=-ride.sign;ride.delay=Time.time+.221f;
             if(u==player)Sound("equip",.44f);
         }
         float end=ride.sign>0?1:0;
-        if(!ride.joining){
+        if(!ride.joining&&!ride.docking){
             float rate=Clamp01(Min(ride.cursor,1-ride.cursor)*7.5f);
             ride.cursor=MoveTowards(ride.cursor,end,dt/line.time*(.643f+.43f*rate));
         }
-        Vector3 dst=line.Foot(ride.cursor);
+        Vector3 dst=ride.docking?line.Landing(end==1):line.Foot(ride.cursor);
         Vector3 from=u.Pos;var motion=dst-from;
         // Move the real capsule so other occupants and changing scenery can block a landing.
-        u.cc.Move(Vector3.ClampMagnitude(motion,dt*(ride.joining?7.77f:line.crossing?32f:13.8f)));
+        u.cc.Move(Vector3.ClampMagnitude(motion,dt*(ride.joining||ride.docking?13.8f:line.crossing?32f:13.8f)));
         var delta=u.Pos-from;
         float error=Vector3.Distance(dst,u.Pos);
         if(ride.joining&&error<.132f)ride.joining=false;
-        bool stuck=error>.247f&&(delta.magnitude<.11f*Min(motion.magnitude,8*dt)||error>1.17f&&!ride.joining);
+        bool stuck=error>.247f&&(delta.magnitude<.11f*Min(motion.magnitude,8*dt)||error>1.17f&&!ride.joining&&!ride.docking);
         ride.block=stuck?ride.block+dt:0;
-        if(ride.block>.34f||Time.time-ride.entry>1.34f&&ride.joining){
+        float entryLimit=1.34f+Abs(line.Foot(ride.cursor).y-line.Landing(ride.cursor>.5f).y)/11;
+        if(ride.block>.34f||Time.time-ride.entry>entryLimit&&ride.joining){
             if(u==player)Notify("缆绳出口被挡，请稍后再试",1.58f);
             StopCable(u);return;
         }
@@ -126,8 +127,10 @@ public partial class Frontline
             else if((Focus-u.Pos).sqrMagnitude<24*24)At("winch",u.Eye,.18f);
         }
         if(!ride.joining&&ride.cursor==end&&error<.249f){
-            StopCable(u,false,true);
-        }else Pose(u,dt);
+            if(!ride.docking&&(line.Foot(end)-line.Landing(end==1)).sqrMagnitude>.02f)ride.docking=true;
+            else StopCable(u,false,true);
+        }
+        if(u.cable!=null)Pose(u,dt);
     }
     void SuspendedPose(Unit u){
         var run=u.cable;bool gliding=run.line.crossing;

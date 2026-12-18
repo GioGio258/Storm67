@@ -11,6 +11,7 @@ public partial class Frontline
         public int index,slot=-1;
         public string label;
         public Vector3 a,b,look,foot,head;
+        public Vector3? dockA,dockB;
         public float vertical,lip,run,time,clearance=-.88f;
         public bool crossing,drain,authored,linear;
         public readonly List<Unit> riders=new List<Unit>();
@@ -28,7 +29,7 @@ public partial class Frontline
             if(crossing)return Foot(t)+Up(2.191f);
             return foot+Up(1.376f+Min(vertical,run*t));
         }
-        public Vector3 Landing(bool top)=>top?b:a;
+        public Vector3 Landing(bool top)=>top?dockB??b:dockA??a;
         public string Action(bool fromTop)=>crossing?"横渡":fromTop?"下降":"上升";
     }
     readonly List<Cable> cables=new List<Cable>();
@@ -103,8 +104,8 @@ public partial class Frontline
         DrawSpan(c,longSpan);cables.Add(c);
     }
     void DrawSpan(Cable c,bool longSpan){
-        var p=c.a;var q=c.b;
-        var b=new Batch();int n=CeilToInt(c.run/(longSpan?2.1f:1));
+        var p=c.Landing(false);var q=c.Landing(true);
+        var b=new Batch();int n=c.linear?1:CeilToInt(c.run/(longSpan?2.1f:1));
         for(int i=0;i<n;i++){
             Vector3 a=c.GripAt(i/(float)n),e=c.GripAt((i+1)/(float)n);
             Strand(b,a,e,longSpan?.128f:.082f,i%5==1?splice:cord,.46f);
@@ -112,17 +113,19 @@ public partial class Frontline
             if(i%5==1)Strand(b,a,e+Up(.143f),.036f,fastener);
         }
         foreach(var v in new[]{p,q}){
+            float extra=(v==p?c.a.y:c.b.y)-v.y;
             b.B(v.x,v.y-.047f,v.z,1.403f,.031f,1.372f,winch);
             b.B(v.x,v.y-.021f,v.z,1.267f,.021f,1.228f,hoist);
             b.B(v.x,v.y-.006f,v.z,1.117f,.023f,1.073f,fastener);
             for(int s=-1;s<=1;s+=2){
                 var post=v+Vector3.Cross(c.look,Vector3.up)*s*.809f;
-                b.B(post.x,post.y+1.388f,post.z,.14f,2.973f,.14f,winch);
-                b.B(post.x,post.y+1.77f,post.z,.188f,.527f,.184f,hoist);
-                b.B(post.x,post.y+2.982f,post.z,.139f,.118f,.139f,0x62DFC8,.13f);
-                Strand(b,post+Up(2.777f),v+Up(2.777f),.142f,hoist);
+                b.B(post.x,post.y+1.388f+extra*.5f,post.z,.14f,2.973f+extra,.14f,winch);
+                b.B(post.x,post.y+1.77f+extra,post.z,.188f,.527f,.184f,hoist);
+                b.B(post.x,post.y+2.982f+extra,post.z,.139f,.118f,.139f,0x62DFC8,.13f);
+                Strand(b,post+Up(2.777f+extra),v+Up(2.777f+extra),.142f,hoist);
+                if(s==1&&extra>0)Strand(b,post+Up(.443f),post+Up(extra+2.7f),.044f,splice);
             }
-            b.B(v.x,v.y+2.632f,v.z,.312f,.363f,.312f,lineInk);
+            b.B(v.x,v.y+2.632f+extra,v.z,.312f,.363f,.312f,lineInk);
         }
         c.visual=Node(c.label);
         b.Place("缆线与两端",default,true,c.visual.transform);

@@ -58,6 +58,38 @@ public partial class Frontline
         }
         t.total=cells;t.alive=alive;
     }
+    bool InsideImportedMasonry(Vector3 p){
+        var key=PlanTile(p);
+        if(!field.TryGetValue(key,out var tile))return false;
+        var v=Vector3Int.FloorToInt((p-tile.origin)*4);
+        if((uint)v.x>=64|| (uint)v.y>=64|| (uint)v.z>=64)return false;
+        int index=VoxelSupport67.Index(v.x,v.y,v.z);
+        if(tile.removed!=null&&tile.removed[index])return false;
+        ushort value=tile.grid!=null?tile.grid[index]:VoxelSupport67.ColdCell(tile.runs,index);
+        // Ignore shader foliage, grates and glass: production collision
+        // intentionally differs from those visual recipes.
+        int material=value>>12;
+        return material>=3&&material<=11||material==13||material==14;
+    }
+    bool UnembedImportedPawn(Unit u,Vector3 previous){
+        if(u.ride!=null||u.cable!=null||u.swimming||u.glide)return false;
+        var at=u.Pos;
+        bool Embedded(Vector3 p){
+            float y=u.cc.height<1.06f?.33f:u.cc.height<1.5f?.46f:.60f;
+            return InsideImportedMasonry(p+Up(y))&&InsideImportedMasonry(p+Up(y+.31f));
+        }
+        if(!Embedded(at))return false;
+        if(!Embedded(previous)){Teleport(u,previous);u.v=default;return true;}
+        for(int i=0;i<30;i++){
+            var candidate=at+Y(i*137.50776f)*XZ(.43f+.31f*Sqrt(i),0);
+            if(Embedded(candidate)||!TraceGround(candidate,out var floor,.56f,.69f)||floor.normal.y<.64f)continue;
+            candidate=floor.point+Up(.061f);
+            if(Embedded(candidate)||Physics.CheckCapsule(candidate+Up(.41f),candidate+Up(u.cc.height-.36f),.31f,
+                Scenery|AllRigs,QueryTriggerInteraction.Ignore))continue;
+            Teleport(u,candidate);u.v=default;return true;
+        }
+        return false;
+    }
     static int KeepCells(Facade t)=>t.keepDesign>=0?t.keepDesign:Max(32,t.total*3/10);
     void RemoveCell(Facade t,int cell){
         if(t.removed==null){t.removed=new BitArray(64*64*64);woundedTiles++;}
@@ -115,7 +147,11 @@ public partial class Frontline
                     if(chipped){t.edges.Remove(cell);t.colours.Remove(cell);}
                 }
                 RemoveCell(t,cell);removed+=count;
-                if(structural)supportSeeds.Add(SupportAddress(t,cell));
+                // Small repeated cuts can sever a prop just as a single
+                // bigger impact can. Only a whole-cell removal or a large
+                // partial cut is added to the bounded support pass.
+                if(structural||!t.edges.ContainsKey(cell))
+                    supportSeeds.Add(SupportAddress(t,cell));
                 if(d<best){best=d;hit.material=material;hit.integrity=1-Clamp01(count/125f);}
                 if(pieces++<10)ChipsFrom(t.origin+c,point,Swatch(code),radius,count,material);
             }
@@ -124,7 +160,7 @@ public partial class Frontline
             lostCells+=removed;districtEdits++;
             if(!t.pending){t.pending=true;dirtyTiles.Enqueue(t);}
         }
-        int loose=DetachUnsupported(point);
+        int loose=DetachUnsupported(point,radius<=1.17f||force<=2.42f);
         hit.cells+=loose;lostCells+=loose;
         // The chart draws the pre-baked district base plus live shells and bridges.
         // Editing a facade alone cannot change any of those layers.
