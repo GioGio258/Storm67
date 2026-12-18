@@ -15,8 +15,10 @@ public partial class Frontline {
     Vector3 travelCentre;
     Renderer[] stockHands;
     bool usingToolSkin;
-    void ChooseLocalPlayer(int index){
-        if(armLib==null||heroIndex==index)return;
+    void WarmLocalWalker(){
+        if(armLib!=null&&heroIndex<0)ChooseLocalPlayer(exam?0:Random.Range(0,armLib.players.Length));
+    }
+    void ResetLocalActor(){
         HideArmView();HideFirstBody();ShowToolSkin(false);
         foreach(var view in armViews.Values)Destroy(view.root.gameObject);
         armViews.Clear();invalidViews.Clear();
@@ -26,6 +28,11 @@ public partial class Frontline {
         travelCalibrated=travelMoving=travelRunning=travelAir=travelSliding=travelCrouch=false;
         travelHeading=0;travelSettle=travelSlide=0;
         travelBones.Clear();toolBones.Clear();
+        heroIndex=-1;
+    }
+    void ChooseLocalPlayer(int index){
+        if(armLib==null||heroIndex==index)return;
+        ResetLocalActor();
         heroIndex=index;armLib.actor=armLib.players[index];
         Debug.Log("S67_LOCAL_PLAYER "+index);
     }
@@ -47,11 +54,16 @@ public partial class Frontline {
         travelCrouch=blend.Crouch>(travelCrouch?.29f:.49f);
         if(Abs(dir.x)>Abs(dir.z)+.19f)travelHeading=dir.x<0?-2:2;
         else if(Abs(dir.z)>Abs(dir.x)+.19f)travelHeading=dir.z<0?-1:0;
-        string clip=travelAir?"原地跳跃":travelSliding||travelCrouch?"蹲跑":!travelMoving?null:travelRunning?"冲刺":
+        // The imported running-crouch film contains a high single-leg lift.
+        // A low stance solve stays on the ground in both idle and moving crouch.
+        bool pelvicCrouch=!travelSliding&&!travelAir&&travelCrouch;
+        string clip=travelAir?"原地跳跃":travelSliding?"蹲跑":pelvicCrouch||!travelMoving?null:travelRunning?"冲刺":
             travelHeading==-2?"向左侧移":travelHeading==2?"向右侧移":travelHeading<0?"后退":"前行";
-        bool loop=!travelAir&&!travelSliding&&travelMoving;
+        bool loop=!travelAir&&!travelSliding&&!pelvicCrouch&&travelMoving;
         float phase=travelAir?Clamp01(.48f-a.vy*.037f):travelSliding?.27f:loop?a.legCycle:.25f;
-        travelFilm.Travel(travelSliding?"slide":clip??"idle",clip,phase,dt,loop);
+        travelFilm.Travel(travelSliding?"slide":pelvicCrouch?"ground-crouch":clip??"idle",clip,phase,dt,loop);
+        float crouch=LegMotion67.Soft(blend.Crouch)*(1-LegMotion67.Soft(blend.Slide))*(1-LegMotion67.Soft(blend.Air));
+        if(crouch>.001f)CrouchImportedLegs(a,dir,crouch);
         float bottom=Min(travelBones["左足首"].localPosition.y,travelBones["右足首"].localPosition.y);
         float restBottom=Min(travelFilm.Anchor("左足首").y,travelFilm.Anchor("右足首").y);
         var centre=travelBones["下半身"].localPosition;
@@ -78,6 +90,35 @@ public partial class Frontline {
         travelBody.SetPositionAndRotation(a.Pos+rotation*V(-travelCentre.x*scale,
             .105f+(travelSettle-restBottom)*scale,.035f-travelCentre.z*scale),rotation);
         return true;
+    }
+    void CrouchImportedLegs(Unit a,Vector3 direction,float blend){
+        bool Read(string side,out Transform hip,out Transform knee,out Transform ankle){
+            hip=knee=ankle=null;
+            return travelBones.TryGetValue(side+"足",out hip)&&travelBones.TryGetValue(side+"ひざ",out knee)&&
+                travelBones.TryGetValue(side+"足首",out ankle);
+        }
+        if(!Read("左",out var lh,out var lk,out var lf)||!Read("右",out var rh,out var rk,out var rf))return;
+        const float drop=.19f;
+        void Place(Transform h,Transform k,Transform f,float phase){
+            var home=travelFilm.Anchor(f.name);
+            var hip=h.localPosition-Up(drop*blend);
+            var upper=k.localPosition-h.localPosition;var lower=f.localPosition-k.localPosition;
+            if(upper.sqrMagnitude<.015f||lower.sqrMagnitude<.015f)return;
+            LegMotion67.Foot(phase,.11f,.66f,.021f,out float step,out float lift);
+            float move=a.legBlend.Travel;
+            var target=Vector3.Lerp(f.localPosition,home+direction*(step*move)+Up(lift*move),blend);
+            var d=target-hip;var u=d.normalized;
+            LegMotion67.Joint(upper.magnitude,lower.magnitude,d.magnitude,out float reach,out float along,out float away);
+            var newUpper=u*along+Vector3.ProjectOnPlane(Vector3.forward,u).normalized*away;
+            var newLower=u*reach-newUpper;
+            h.SetLocalPositionAndRotation(hip,Quaternion.FromToRotation(upper,newUpper)*h.localRotation);
+            k.SetLocalPositionAndRotation(hip+newUpper,Quaternion.FromToRotation(lower,newLower)*k.localRotation);
+            f.localPosition=hip+u*reach;
+        }
+        Place(lh,lk,lf,a.legCycle);
+        Place(rh,rk,rf,a.legCycle+.5f);
+        var waist=travelBones["下半身"];
+        waist.localPosition-=Up(drop*blend);
     }
     void ShowToolSkin(bool on){
         if(usingToolSkin==on)return;

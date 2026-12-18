@@ -24,6 +24,7 @@ public partial class Frontline {
     }
     void CloseArmPack(){
         ReleaseSightPreview();
+        ResetLocalActor();
         foreach(var t in displayGuns.Values)if(t)Destroy(t);
         ArmView67.ResetLens();displayGuns.Clear();armLib?.Dispose();armLib=null;
     }

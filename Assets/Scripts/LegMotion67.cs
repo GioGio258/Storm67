@@ -8,11 +8,11 @@ internal static class LegMotion67
     internal static float Share(float run,float crouch)=>.61f-.17f*Unit(run)+.04f*Unit(crouch);
     internal static float VisualSpeed(float speed)=>speed*(.77f-.19f*Unit((speed-2)/6));
     internal static float StepHalf(float run,float crouch)=>(.19f+.10f*Unit(run))*(1-.27f*Unit(crouch));
-    internal static float Cadence(float speed,float half,float share)=>Math.Min(1.85f,Math.Max(0,speed)*share/(2*half));
+    internal static float Cadence(float speed,float half,float share)=>Math.Min(1.28f,Math.Max(0,speed)*share/(2*half));
     internal const float LoopSeam=.87f;
     internal static float Run(float speed)=>Soft((speed-3.3f)/(8.25f-3.3f));
     internal static float PelvisDrop(float run,float crouch,float sink,float slide,float move)=>.018f+.054f*run+.29f*crouch+sink+.133f*slide+.032f*move;
-    internal static float FootLift(float run,float crouch)=>(.082f+.055f*run)*(1-.43f*crouch);
+    internal static float FootLift(float run,float crouch)=>(.082f+.055f*run)*(1-.85f*crouch);
     internal static float SlideReach(int side)=>.35f+side*.10f;
     internal static float LoopTail(float phase)=>Soft((phase-LoopSeam)/(1-LoopSeam));
     internal static bool PlayLandingVoice(bool sliding,bool queued,bool legacy)=>legacy||!sliding&&!queued;

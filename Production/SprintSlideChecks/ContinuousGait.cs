@@ -67,7 +67,8 @@ static partial class Program
             Require(b.Slide<.001f&&b.Air<.001f&&b.Crouch>.95f,"after sliding, crouch settles without stale air/slide pose");
             if(hz==60&&path!=null)WritePoseProjection(path,frames);
         }
-        Require(LegMotion67.Cadence(25,.2f,.7f)==1.85f,"foot cadence is bounded at game sprint speed");
+        Require(LegMotion67.Cadence(25,.2f,.7f)==1.28f,"foot cadence is bounded at game sprint speed");
+        Require(LegMotion67.FootLift(0,1)<.014f&&LegMotion67.FootLift(1,1)<.022f,"crouch walk stays close to the floor at all speeds");
         Require(LegMotion67.LoopTail(.87f)==0&&LegMotion67.LoopTail(1)==1,"imported loop crossfade reaches precisely the authored start");
         Require(LegMotion67.PlayLandingVoice(false,false,false)&&!LegMotion67.PlayLandingVoice(true,false,false)&&
             !LegMotion67.PlayLandingVoice(false,true,false)&&LegMotion67.PlayLandingVoice(true,true,true),"slide only suppresses the desktop landing voice");

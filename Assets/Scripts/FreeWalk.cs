@@ -14,7 +14,7 @@ public partial class Frontline
     int WalkCount=>cables.Count+SiteCount+vehicles.Length;
     void EnterWalk(){
         if(playing||transition)return;
-        HideExhibit();cleanView=false;
+        HideExhibit();cleanView=false;WarmLocalWalker();
         walking=playing=true;ShowFrontMask();
         exhibition.SetActive(false);
         ConfigureSites();
@@ -27,6 +27,7 @@ public partial class Frontline
     }
     void WalkJump(int destination,bool farEnd=false){
         if(!walking||transition)return;
+        WarmLocalWalker();
         walkIndex=(destination+WalkCount)%WalkCount;
         cableLayer=false;waypoint=null;
         if(Seat!=null)Leave(player,true);

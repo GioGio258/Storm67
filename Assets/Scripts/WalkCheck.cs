@@ -58,6 +58,10 @@ public partial class Frontline
             PageTo(Page.Orders);OrderFromMap(i);yield return new WaitForSeconds(.47f);
             Check(active&&Distance(player.Pos,SiteAt(i))<15.2f&&!player.swimming&&TraceGround(player.Pos,out _,.16f,.21f),"flag stop "+Letter(i)+" p="+player.Pos);
         }
+        pitch=68;third=false;
+        yield return new WaitForSeconds(.24f);
+        Check(armLib==null?firstBody&&firstBody.activeSelf:heroIndex>=0&&travelBody&&travelBody.gameObject.activeSelf,
+            "free walk uses the same first-person body selection as the match, with an explicit stock fallback");
         for(int i=0;i<4;i++){
             int old=selected;WalkRole(1);
             Check(selected==(old+1)%4&&player.role==selected&&player.Live,"change class "+i);
