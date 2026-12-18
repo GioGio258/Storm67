@@ -2,6 +2,10 @@
 
 [工作日志](工作日志.md) · [参与修改](CONTRIBUTING.md) · [下载成品和完整工程](https://github.com/GioGio258/Storm67/releases/latest) · [反馈问题](https://github.com/GioGio258/Storm67/issues)
 
+## GitHub 一键更新
+
+在 PowerShell 7 中运行 `./GitHub更新器/Build.ps1` 后，双击生成的 `GitHub一键更新.exe`。普通克隆默认保留本地修改。只有单独启用公开存档与覆盖模式的本地工程，才会先将游戏存档传至[公开存档分支](https://github.com/GioGio258/Storm67/tree/saves/storm67)，再用主分支覆盖工程。详见[更新范围与配置](GitHub更新器/使用说明.md)。
+
 ## Windows 一键构建
 
 在 PowerShell 7 中运行 `./一键构建器/Build.ps1`，再双击生成的 `67风云一键构建.exe`。工具会检查 Unity 资源编号，在隔离副本中编译并校验 Windows 游戏和分享包。详见[使用与故障排查](一键构建器/使用说明.md)。
