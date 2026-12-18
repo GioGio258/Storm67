@@ -29,6 +29,10 @@ public partial class Frontline
     GameObject hold;
     GameObject glove,exhibition,avatar,wingman,flyer;
     Transform lArm,rArm,lh,rh,helm,showcaseKit;
+    readonly List<Vector3> portraitCorners=new List<Vector3>(256);
+    Bounds portraitCore,portraitExtent,portraitProjection;
+    float portraitWidth;
+    static readonly Quaternion portraitNeutral=Quaternion.Euler(7,-78,-5);
     readonly Transform[] rotors=new Transform[2],tails=new Transform[2];
     Mesh pulseMesh;
     float equipTime;
@@ -283,6 +287,78 @@ public partial class Frontline
         FindGrip(l,left,aim+q*(compact?V(-.045f,-.086f,.063f):V(-.051f,-.052f,.288f)),-1);
         FindGrip(r,right,aim+q*V(.021f,-.084f,-.045f),1);
     }
+    // The lobby has its own copy of the weapon. Measure renderer OBBs in
+    // that copy's local coordinates, never change shared meshes or hit sizes.
+    void MeasureWeaponPortrait(){
+        portraitCorners.Clear();
+        Bounds full=default,body=default,projection=default,front=default;
+        bool any=false,core=false;
+        var space=showcaseKit.worldToLocalMatrix;
+        foreach(var r in showcaseKit.GetComponentsInChildren<Renderer>()){
+            if(!r.enabled||r.forceRenderingOff)continue;
+            var b=r.localBounds;
+            if(b.size.sqrMagnitude<.000001f)continue;
+            bool accessory=false;
+            for(var node=r.transform;node!=showcaseKit;node=node.parent)
+                if(node.name=="Sight"){accessory=true;break;}
+            var matrix=space*r.localToWorldMatrix;
+            for(int n=0;n<8;n++){
+                var vertex=b.center+Vector3.Scale(b.extents,V((n&1)==0?-1:1,(n&2)==0?-1:1,(n&4)==0?-1:1));
+                var p=matrix.MultiplyPoint3x4(vertex);
+                if(float.IsNaN(p.x+p.y+p.z)||float.IsInfinity(p.x+p.y+p.z))continue;
+                // Framing is relative to the camera, including the title
+                // character's usual yaw. Hands use points in local rifle space.
+                var q=Y(196.5f)*portraitNeutral*p;
+                portraitCorners.Add(p);
+                if(!any){full=new Bounds(p,default);projection=new Bounds(q,default);any=true;}
+                else {full.Encapsulate(p);projection.Encapsulate(q);}
+                if(accessory)continue;
+                if(!core){body=new Bounds(p,default);front=new Bounds(q,default);core=true;}
+                else{body.Encapsulate(p);front.Encapsulate(q);}
+            }
+        }
+        portraitExtent=full;
+        portraitCore=core?body:full;
+        portraitProjection=projection;
+        portraitWidth=core?front.size.x:projection.size.x;
+    }
+    void PoseWeaponPortrait(float t){
+        if(vr||portraitCorners.Count==0){
+            showcaseKit.localPosition=V(.112f,1.267f+.012f*Sin(t*2.35f),.335f);
+            showcaseKit.localRotation=Quaternion.Euler(13+1.58f*Sin(t*2),-72+2*Cos(t*1.25f),-5);
+            Grip(showcaseKit,lArm,lh,rArm,rh,false);
+            return;
+        }
+        bool compact=Compact(showPrimary);
+        var r=portraitNeutral*Quaternion.Euler(.92f*Sin(t*1.8f),1.21f*Cos(t*1.26f),0);
+        float size=WeaponPortrait67.Scale(portraitWidth,portraitProjection.size.x,portraitProjection.size.y,cam.aspect,compact);
+        var anchor=V(.091f,1.345f+.009f*Sin(t*2.2f),compact?.492f:.454f);
+        var eye=cam.transform;
+        var screenAnchor=eye.InverseTransformPoint(avatar.transform.TransformPoint(anchor));
+        var screenRotation=Quaternion.Inverse(eye.rotation)*avatar.transform.rotation*r;
+        float range=Tan(cam.fieldOfView*.5f*Deg2Rad),wide=range*cam.aspect;
+        for(int i=0;i<8;i++){
+            var b=portraitExtent;
+            var corner=b.center+Vector3.Scale(b.extents,V((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));
+            var step=screenRotation*(corner-portraitCore.center);
+            size=WeaponPortrait67.LimitProjection(size,screenAnchor.x,screenAnchor.z,step.x,step.z,-.25f*wide,.934f*wide);
+            size=WeaponPortrait67.LimitProjection(size,screenAnchor.y,screenAnchor.z,step.y,step.z,-.45f*range,.620f*range);
+        }
+        showcaseKit.localScale=Vector3.one*size;
+        showcaseKit.localRotation=r;
+        showcaseKit.localPosition=anchor-r*(portraitCore.center*size);
+        // Keep knuckles beside/below the receiver rather than in its centre.
+        // The independent menu copy uses smaller foreguards; gameplay is untouched.
+        lh.localScale=rh.localScale=Vector3.one*.79f;
+        Vector3 GripAt(bool offHand){
+            float length=portraitCore.size.z;
+            float tip=Lerp(portraitCore.min.z,portraitCore.max.z,WeaponPortrait67.GripFraction(offHand,compact));
+            return anchor+r*V((offHand?-.093f:.064f),
+                (offHand?-.097f:-.134f)-Min(.031f,portraitExtent.size.y*size*.057f),
+                length>.01f?(tip-portraitCore.center.z)*size:0);
+        }
+        FindGrip(lArm,lh,GripAt(true),-1);FindGrip(rArm,rh,GripAt(false),1);
+    }
     void Showcase(){
         exhibition=Node("序幕 · 67");
         flyer=Make("Cyclone",default,0,exhibition.transform,0);
@@ -302,6 +378,7 @@ public partial class Frontline
         var t=avatar.transform;helm=t.Find("head");lArm=t.Find("armL");rArm=t.Find("armR");lh=t.Find("foreL");rh=t.Find("foreR");
         lh.SetParent(lArm,true);rh.SetParent(rArm,true);
         showcaseKit=WeaponDisplay(showPrimary,t,Coat(side),true);
+        if(!vr)MeasureWeaponPortrait();
         var lighting=new MaterialPropertyBlock();lighting.SetFloat("_Portrait",1f);
         foreach(var g in t.GetComponentsInChildren<Renderer>()){
             g.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -316,7 +393,7 @@ public partial class Frontline
         var q=cam.transform.rotation;
         PreviewSoldier();
         var tform=avatar.transform;
-        tform.position=cam.ViewportToWorldPoint(new Vector3(.715f,-.169f,2.069f));
+        tform.position=cam.ViewportToWorldPoint(new Vector3(vr?.715f:WeaponPortrait67.AnchorX(cam.aspect),-.169f,2.069f));
         tform.rotation=Y(cam.transform.eulerAngles.y+196.5f+Sin(t*.45f)*2.1f);
         if(pose)PoseDisplay(0);
         float offset=Repeat(t*3.94f,154)-77;
@@ -330,9 +407,7 @@ public partial class Frontline
         PreviewSoldier();
         float t=menuAge;
         helm.localRotation=Quaternion.Euler(1+Sin(t*1.41f)*2.4f,17.1f+7.13f*Sin(t*.583f),-1.6f);
-        showcaseKit.localPosition=V(.112f,1.267f+.012f*Sin(t*2.35f),.335f);
-        showcaseKit.localRotation=Quaternion.Euler(13+1.58f*Sin(t*2),-72+2*Cos(t*1.25f),-5);
-        Grip(showcaseKit,lArm,lh,rArm,rh,false);
+        PoseWeaponPortrait(t);
         for(int i=0;i<2;i++){
             if(rotors[i])rotors[i].Rotate(0,911*dt,0);
             if(tails[i])tails[i].Rotate(-1352*dt,0,0);

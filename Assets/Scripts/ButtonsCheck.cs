@@ -20,8 +20,49 @@ public partial class Frontline
         // Allow one more LateUpdate to establish the next panel layout.
         yield return null;
     }
+    IEnumerator MenuPortraitCheck(){
+        Check(page==Page.Lobby&&!playing,"weapon portrait uses actual title page");
+        if(vr)yield break;
+        int original=selected,key=picks[selected];
+        float aspect=cam.aspect;var old=(SightSetup[])installed.Clone();
+        try{
+            foreach(float display in new[]{4f/3,16f/9,21f/9}){
+                cam.aspect=display;
+                for(int k=0;k<FirearmCount;k++){
+                    picks[selected]=k;MenuCamera();
+                    Inspect(k,display);
+                }
+                int high=System.Array.FindIndex(sightList,v=>v.power>=8);
+                if(armLib!=null&&high>=0){
+                    foreach(int k in new[]{3,6,7}){
+                        var option=installed[k];option.index=high;
+                        if(!ApplySight(k,option))continue;
+                        picks[selected]=k;MenuCamera();
+                        Inspect(k,display);
+                    }
+                }
+            }
+            void Inspect(int k,float display){
+                Check(portraitCorners.Count>0&&showPrimary==k&&showcaseKit.IsChildOf(avatar.transform),
+                    "rendering the selected weapon copy "+k);
+                Vector2 lo=Vector2.one,hi=default;
+                foreach(var p in portraitCorners){
+                    var screen=cam.WorldToViewportPoint(showcaseKit.TransformPoint(p));
+                    lo=Vector2.Min(lo,(Vector2)screen);hi=Vector2.Max(hi,(Vector2)screen);
+                }
+                var center=(lo+hi)*.5f;
+                Check(lo.x>.30f&&hi.x<.99f&&lo.y>.25f&&hi.y<.81f&&hi.x-lo.x>(Compact(k)?.12f:.155f)&&
+                    center.x>.54f&&center.x<.85f,"full gun sits within chest composition "+k+" "+display+" "+lo+" "+hi);
+            }
+        }finally{
+            for(int k=0;k<old.Length;k++)ApplySight(k,old[k]);
+            selected=original;picks[selected]=key;cam.aspect=aspect;MenuCamera();
+        }
+        if(Command("-photos"))yield return Snap("LobbyWeapons");
+    }
     IEnumerator MenuCheck(){
         if(Command("-score")){yield return ScoreCheck();yield break;}
+        if(Command("-portrait")){yield return MenuPortraitCheck();yield break;}
         int originArena=arena,originSide=side,originSize=scale;
         Check(W>=1365.9f&&H>=767.9f,"minimum menu area");
         float x=192,b=py-52;
