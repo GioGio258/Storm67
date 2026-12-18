@@ -2,6 +2,10 @@
 
 [工作日志](工作日志.md) · [参与修改](CONTRIBUTING.md) · [下载成品和完整工程](https://github.com/GioGio258/Storm67/releases/latest) · [反馈问题](https://github.com/GioGio258/Storm67/issues)
 
+## Windows 一键构建
+
+在 PowerShell 7 中运行 `./一键构建器/Build.ps1`，再双击生成的 `67风云一键构建.exe`。工具会检查 Unity 资源编号，在隔离副本中编译并校验 Windows 游戏和分享包。详见[使用与故障排查](一键构建器/使用说明.md)。
+
 ## Windows 战场配乐
 
 工程已包含 20 首立体声曲目。启动游戏或在自定义对局中更换地图即可听到对应的主题曲。首次出战、突破推进、决胜加时和胜负结算分别切换配乐。可在设置中单独调整音乐音量，使用 `-stockmusic` 启动可临时切回《风眼》。[曲目导入与播放说明](Production/声音素材.md)
