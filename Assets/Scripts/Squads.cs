@@ -368,12 +368,10 @@ public partial class Frontline
         if(!contest&&a.target==null&&dir.sqrMagnitude>.31f&&Time.time>a.boost&&Physics.Raycast(p+Up(.624f),dir,1.19f,Scenery)){
             leap=!Physics.Raycast(p+Up(1.734f),dir,1.28f,Scenery);
         }
-        // Scoring on the boulevard does not end an assigned trip down to the tunnel.
-        if(!muster&&a.target==null&&aid==null&&arena==1){
-            if(SeekDrainCable(a,k,ref dir)){
-                if(a.cable!=null)return;
-                desired=6.21f;facing=dir;leap=false;
-            }else if(!contest&&ToDrain(a,k,ref dir,ref leap)){desired=6.43f;facing=dir;}
+        // With the stock lifts removed, route infantry down the authored
+        // ramps instead of assuming the first two saved ropes are drain lifts.
+        if(!muster&&!contest&&a.target==null&&aid==null&&arena==1&&ToDrain(a,k,ref dir,ref leap)){
+            desired=6.43f;facing=dir;
         }
         if(!a.glide){
             if(!a.swimming)dir=recover&&planned?Vector3.Lerp(dir,Separation(a,dir),.45f):Separation(a,dir);

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 internal static partial class BuildingGeometry67
 {
     internal enum Role : byte { Stock, Core, GroundPanel, UpperPanel, Fixture }
+    internal enum ReferenceUse : byte { None, Signal, Locker, Cargo, Pump, Dock, Reception, Gallery, Utility }
     internal enum Finish : byte { Concrete, Frame, Brick, Glass, Timber, Steel, Tile, Paint, Light }
     internal readonly struct Room
     {
@@ -13,9 +14,11 @@ internal static partial class BuildingGeometry67
         internal readonly float x,z,width,depth;
         internal readonly int kind,trim,levels,entries;
         internal readonly float ground;
+        internal readonly ReferenceUse theme;
         internal bool OriginalHangar=>kind<5;
-        internal Room(string name,float x,float z,float width,float depth,int kind,int trim,int levels=2,float ground=5.22f,int entries=3)
-        {this.name=name;this.x=x;this.z=z;this.width=width;this.depth=depth;this.kind=kind;this.trim=trim;this.levels=levels;this.ground=ground;this.entries=entries;}
+        internal Room(string name,float x,float z,float width,float depth,int kind,int trim,int levels=2,float ground=5.22f,int entries=3,ReferenceUse theme=ReferenceUse.None)
+        {this.name=name;this.x=x;this.z=z;this.width=width;this.depth=depth;this.kind=kind;this.trim=trim;this.levels=levels;this.ground=ground;this.entries=entries;this.theme=theme;}
+        internal Room Dress(ReferenceUse use)=>new Room(name,x,z,width,depth,kind,trim,levels,ground,entries,use);
         internal float Left=>x-width*.5f;
         internal float Right=>x+width*.5f;
         internal float South=>z-depth*.5f;
@@ -65,6 +68,7 @@ internal static partial class BuildingGeometry67
         const int beam=0x505A58,slab=0x888779,col=0xC3BEA8,baseWall=0xA39F8A,grey=0x515B5C,
             wood=0x876747,woodTop=0xAF8D5C,glass=0x568495,paint=0xEFDA9A,chalk=0xEAE9D1;
         const float wall=.25f;
+        bool publicRoom=room.theme==ReferenceUse.Reception||room.theme==ReferenceUse.Gallery;
         var parts=new List<Box>(260);
         int level=0,group=0;
         void B(float x,float y,float z,float w,float h,float d,int tint,Finish finish=Finish.Brick,bool solid=true,
@@ -74,7 +78,7 @@ internal static partial class BuildingGeometry67
         B(0,room.OriginalHangar?-.13f:-.255f,0,room.width,room.OriginalHangar?.32f:.57f,room.depth,slab,Finish.Concrete);
         for(level=0;level<room.levels;level++){
             float y=level*Storey;
-            int inside=level==0?baseWall:col;
+            int inside=publicRoom?(room.theme==ReferenceUse.Reception?0xBAAA95:0xCEC1AB):level==0?baseWall:col;
             // Frame, floor and stair remain the same geometry after damage.
             for(int sx=-1;sx<=1;sx+=2)for(int sz=-1;sz<=1;sz+=2){
                 B(sx*(a-.223f),y+Storey*.5f,sz*(b-.227f),.415f,Storey,.433f,
@@ -214,6 +218,75 @@ internal static partial class BuildingGeometry67
                     Furn(x-.21f+.082f*j,1.085f,z-.36f+.218f*j,.19f,.04f,.155f,
                         j%2==0?room.trim:beam,Finish.Steel,false);
                 }
+            }
+            if(room.theme!=ReferenceUse.None){
+                // All furniture stays in the surveyed wall-side bay. The core,
+                // stairs, both exits and the adjacent circulation lanes are unchanged.
+                switch(room.theme){
+                    case ReferenceUse.Signal:
+                        Table(fx,-.59f,2.14f,true);
+                        group++;Furn(fx,1.088f,1.78f,1.1f,2.17f,1.17f,0x3F5364,Finish.Steel);
+                        for(int i=0;i<5;i++){
+                            Furn(fx+.565f,.45f+i*.322f,1.75f,.034f,.117f,.84f,grey,Finish.Steel,false);
+                            Furn(fx+.60f,.45f+i*.322f,2.06f,.022f,.033f,.031f,0x84E2C3,Finish.Light,false,.17f);
+                        }
+                        break;
+                    case ReferenceUse.Locker:
+                        Table(fx,-1.23f,1.42f,false);
+                        for(int i=0;i<3;i++){
+                            float u=.99f+i*.60f;
+                            group++;Furn(fx,.913f,u,1.03f,1.82f,.538f,0x787B69,Finish.Steel);
+                            Furn(fx+.529f,.998f,u,.035f,1.61f,.453f,0x47585A,Finish.Steel,false);
+                            Furn(fx+.553f,1.06f,u-.122f,.038f,.19f,.041f,chalk,Finish.Steel,false);
+                        }
+                        break;
+                    case ReferenceUse.Cargo:
+                    case ReferenceUse.Dock:
+                        Table(fx,1.70f,room.theme==ReferenceUse.Dock?1.95f:1.67f,false);
+                        for(int i=0;i<2;i++){
+                            float z=-1.01f-i*.92f;
+                            group++;Furn(fx,.066f,z,1.19f,.132f,.854f,wood,Finish.Timber);
+                            Furn(fx,.413f,z,1.105f,.632f,.787f,0x8B7D5B,Finish.Timber);
+                            if(i==0)Furn(fx,.994f,z,.989f,.519f,.743f,room.trim,Finish.Timber);
+                            for(int d=-1;d<=1;d+=2)Furn(fx+.558f,.425f,z+d*.285f,.035f,.63f,.085f,0xBBA77B,Finish.Paint,false);
+                        }
+                        if(room.theme==ReferenceUse.Dock){
+                            group++;Furn(-a+.084f,1.74f,1.74f,.08f,1.08f,1.23f,0x42555E,Finish.Steel,false);
+                            Furn(fx,.1f,2.18f,.42f,.198f,.49f,0x46565A,Finish.Steel);
+                            for(int i=0;i<3;i++)Furn(-a+.159f,1.73f,1.35f+i*.33f,.084f,.67f,.083f,0xD7A35B,Finish.Steel,false);
+                        }
+                        break;
+                    case ReferenceUse.Pump:
+                    case ReferenceUse.Utility:
+                        for(int i=0;i<2;i++){
+                            float z=-1.24f+i*2.32f;
+                            group++;Furn(fx,.437f,z,1.06f,.87f,room.theme==ReferenceUse.Pump?.99f:1.20f,
+                                room.theme==ReferenceUse.Pump?0x546463:0x465463,Finish.Steel);
+                            Furn(fx,.993f,z,.63f,.253f,.71f,0x273C40,Finish.Steel);
+                            Furn(fx+.53f,.67f,z,.06f,.27f,.368f,room.theme==ReferenceUse.Pump?0xCAA760:room.trim,Finish.Paint,false);
+                            Furn(-a+.11f,1.54f,z,.16f,1.39f,.141f,0x6E7471,Finish.Steel,false);
+                        }
+                        break;
+                    default:
+                        if(room.theme==ReferenceUse.Reception&&level==0){
+                            group++;Furn(fx,.432f,1.46f,1.26f,.862f,2.29f,0x463734);
+                            Furn(fx,.915f,1.46f,1.36f,.12f,2.38f,0xB99563,Finish.Tile);
+                            Furn(fx+.21f,1.087f,1.69f,.23f,.23f,.39f,grey,Finish.Steel,false);
+                            for(int i=0;i<7;i++)Furn(fx+.624f,.478f,.56f+i*.30f,.031f,.66f,.092f,0xBD9653,Finish.Steel,false);
+                        }else{
+                            group++;Furn(fx,.482f,1.64f,1.26f,.958f,1.29f,wood,Finish.Timber);
+                            Furn(fx,.992f,1.64f,1.33f,.10f,1.35f,0xBCA884,Finish.Tile);
+                            Furn(fx,1.214f,1.64f,.212f,.37f,.343f,room.trim,Finish.Glass,false,.70f);
+                            Furn(-a+.10f,1.669f,1.6f,.089f,1.1f,1.15f,0xBB9552,Finish.Paint,false);
+                        }
+                        group++;Furn(fx,.3f,-1.39f,1.17f,.61f,1.83f,0x62504A);
+                        Furn(fx,.665f,-1.39f,1.17f,.185f,1.81f,0x743F4D);
+                        Furn(-a+.235f,.95f,-1.39f,.284f,.58f,1.81f,0x743F4D);
+                        break;
+                }
+                group++;Furn(-1.41f,2.813f,.31f,1.48f,.13f,.213f,publicRoom?0xBDA572:beam,Finish.Steel,false);
+                Furn(-1.41f,2.728f,.31f,1.36f,.066f,.17f,publicRoom?0xFFE7AA:0xDFEAD3,Finish.Light,false,.14f);
+                continue;
             }
             Table(fx,-.66f,use==0?2.33f:1.647f,use==2||use==4);
             if(use==3){

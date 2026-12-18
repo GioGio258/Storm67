@@ -40,29 +40,7 @@ public partial class Frontline
                   !player.swimming&&walkLabel.StartsWith(Letter(WreckFlag)+" "),"one step left to E");
             yield return Snap(tag+"Wreck");
         }
-        if(arena==1){
-            Check(nearbyCable==cables[0]&&nearbyTop==false,"first route starts at lower city entrance");
-            PageTo(Page.Orders);cableLayer=true;yield return null;yield return null;
-            yield return Tap(cableButtons[1].x,cableButtons[1].y);
-            Check(active&&walkIndex==1&&nearbyCable==cables[1],"pick north entrance on map");
-            bool ok=StartCable(player,cables[1],false);yield return new WaitForSeconds(.52f);
-            Check(ok&&player.cable!=null,"walk uses actual cable controller");
-            WalkJump(0);Check(!cables[1].Occupied,"relocation releases occupied route");
-            foreach(var c in cables){
-                WalkJump(c.index);yield return new WaitForSeconds(.36f);
-                Check(active&&nearbyCable==c&&!nearbyTop&&TraceGround(player.Pos,out _,.15f,.23f),"walk route "+c.index+" "+player.Pos+" near="+nearbyCable?.index);
-                if(c.index==14){
-                    Check(StartCable(player,c,false),"walk crossing");
-                    yield return new WaitForSeconds(1.69f);
-                    yield return Snap(tag+"Glide");
-                    var before=Focus;var facing=player.cable?.facing??default;
-                    if(player.cable!=null)StepCable(player,Time.captureDeltaTime,true);
-                    yield return new WaitForSeconds(.14f);
-                    Check(player.cable!=null&&player.cable.facing==facing&&Vector3.Dot(Focus-before,facing)<-.2f,"reverse a crossing without turning away from the bar");
-                    WalkJump(0);
-                }
-            }
-        }
+        if(arena==1)Check(cables.TrueForAll(c=>c.authored),"Vegas trial never uses a stock cable or lift");
         Check(!mast.ruin&&Abs(rain-WeatherCycle67.Sample(arena,climate,0).rain)<.02f,"free walk shows the map starting weather and keeps landmarks");
         for(int i=0;i<SiteCount;i++){
             PageTo(Page.Orders);OrderFromMap(i);yield return new WaitForSeconds(.47f);

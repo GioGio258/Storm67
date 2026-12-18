@@ -83,31 +83,4 @@ public partial class Frontline
         return x> -52&&x< -5&&Abs(z+70-(x+48)*.2f)<2.25f&&y>=5.25f&&y<9.75f;
     }
 
-    void LobbyCables(){
-        var west=Hotel(0,0,-33.25f);
-        Raise("酒店门廊",west.x,west.z,Y(-34)*Vector3.forward,GalleryLevel,compact:true);
-        Raise("东塔门廊",-11,-55,Vector3.right,GalleryLevel,compact:true);
-        Raise("克拉广告塔",-67,84,XZ(0,1),39.16f);
-        Raise("广场西廊",-58,61,XZ(-1,0),8.56f);
-        // Keep service decks outside the doorways at ±5 m. Each rim exit
-        // sits between the existing pillars under the cupola.
-        foreach(int s in new[]{-1,1}){
-            string sideName=s<0?"西":"东";
-            for(int k=-1;k<=1;k++){
-                var basePoint=Palace(s*42.65f,0,k*10);
-                Raise("礼堂"+sideName+"翼 "+(k+2),basePoint.x,basePoint.z,Y(-10)*XZ(-s,0),RoofLevel,compact:true);
-            }
-            for(int k=-1;k<=1;k+=2){
-                var basePoint=Palace(5.55f*s,0,k*5.55f);
-                Raise("穹顶"+sideName+(k<0?"南":"北"),basePoint.x,basePoint.z,Y(-10)*XZ(s,k).normalized,RoofLevel,compact:true);
-            }
-        }
-        Raise("艺廊西翼",96,158,XZ(0,1),25.44f);
-        Raise("艺廊东翼",134,122,XZ(1,0),20);
-        Raise("南街天台",14,27,XZ(1,0),10.18f);
-        Physics.SyncTransforms();
-        var line=NewSpan("酒店二层 · 东西连廊",0,Hotel(6,GalleryLevel+.05f,-26),V(-9,GalleryLevel+.05f,-62));
-        line.clearance=.45f;
-        ApplyStockCable(line,false);
-    }
 }

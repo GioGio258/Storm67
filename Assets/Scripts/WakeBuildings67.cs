@@ -15,11 +15,15 @@ public partial class Frontline
     };
     // Apply both map catalogs through one admission plan before altering scenery.
     void SurveyWakeRooms(){
-        buildingSurvey=new DistrictActivation67(arena,AdmitSurveyRoom);
+        buildingSurvey=new DistrictActivation67(arena,AdmitSurveyRoom,r=>r.OriginalHangar?r:r.Dress(NearbyReferenceUse(r.x,r.z)));
         IndexSurveyedFacades();
     }
     bool AdmitSurveyRoom(Room room){
-        if(HotelBreach&&LobbyCut(room.x,room.ground+1,room.z))return false;
+        if(HotelBreach){
+            foreach(var x in new[]{room.Left,room.x,room.Right})
+            foreach(var z in new[]{room.South,room.z,room.North})
+                if(LobbyCut(x,room.ground+1,z)||RotundaReserve(x,z))return false;
+        }
         bool clear=room.OriginalHangar||FitsOriginalDistrict(room);
         if(Applied)foreach(var edit in profile.parts){
             if(edit.map!=arena||edit.lot!=DistrictBrush)continue;

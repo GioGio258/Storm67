@@ -33,9 +33,7 @@ public partial class Frontline
     }
     static StudioCable CableChange(StudioRules rules,int id)=>
         rules.cables.Find(c=>c.map==arena&&c.game==(int)mode&&c.id==id);
-    string CableName(int id)=>id<StockCableSlots?
-        stockLines[id]?.label??"楼间滑索 "+(id+1):
-        "自定义滑索 "+(id-StockCableSlots+1);
+    string CableName(int id)=>"自定义滑索 "+(id+1);
     bool TryCustomSpan(StudioCable route,out Cable line){
         string label=CableName(route.id);
         if(!PickSpan(label,route.id,route.A,route.B,out line)){
@@ -69,7 +67,6 @@ public partial class Frontline
             DisposeSpan(studioDrawn[i]);studioDrawn[i]=studioSpans[i]=null;
             drawnRecords[i]=edit;
             if(edit?.hidden==true)continue;
-            var original=i<StockCableSlots?stockLines[i]:null;
             if(edit!=null){
                 Cable live=cables.Find(c=>c.crossing&&c.slot==i&&c.authored&&
                     (c.a-edit.A).sqrMagnitude<.025f&&(c.b-edit.B).sqrMagnitude<.025f);
@@ -77,13 +74,6 @@ public partial class Frontline
                     live.visual.SetActive(true);studioSpans[i]=live;continue;
                 }
                 if(TryCustomSpan(edit,out var modified))studioDrawn[i]=modified;
-            }else if(original!=null){
-                Cable live=cables.Find(c=>c==original);
-                if(live!=null){
-                    live.visual.SetActive(true);studioSpans[i]=live;continue;
-                }
-                var copy=NewSpan(original.label,i,original.a,original.b);
-                copy.clearance=original.clearance;copy.linear=original.linear;studioDrawn[i]=copy;
             }
             studioSpans[i]=studioDrawn[i];
             if(studioDrawn[i]!=null)DrawSpan(studioDrawn[i],studioDrawn[i].authored);
@@ -122,9 +112,8 @@ public partial class Frontline
         labCable=(labCable+CableSlots+direction)%CableSlots;
         labCablePick=0;
         var edit=CableChange(working,labCable);
-        var stock=labCable<StockCableSlots?stockLines[labCable]:null;
-        labCableA=edit!=null&&!edit.hidden?edit.A:stock?.a;
-        labCableB=edit!=null&&!edit.hidden?edit.B:stock?.b;
+        labCableA=edit!=null&&!edit.hidden?edit.A:(Vector3?)null;
+        labCableB=edit!=null&&!edit.hidden?edit.B:(Vector3?)null;
         if(labCableA.HasValue&&labCableB.HasValue){
             labCenter=(labCableA.Value+labCableB.Value)*.5f;
             labRange=Clamp(Vector3.Distance(labCableA.Value,labCableB.Value)*.95f,39,326);
@@ -167,9 +156,9 @@ public partial class Frontline
             Ring(p.x,p.y,14,2.1f,teal);Bold(i==0?"A":"B",p.x,p.y,16,gold,1);
         }
     }
-    StudioCable DraftCable(bool hidden=false){
+    StudioCable DraftCable(){
         var a=labCableA??default;var b=labCableB??default;
-        return new StudioCable { id=labCable,map=arena,game=(int)mode,hidden=hidden,
+        return new StudioCable { id=labCable,map=arena,game=(int)mode,hidden=false,
             ax=RoundToInt(a.x*10),ay=RoundToInt(a.y*10),az=RoundToInt(a.z*10),
             bx=RoundToInt(b.x*10),by=RoundToInt(b.y*10),bz=RoundToInt(b.z*10) };
     }
@@ -186,7 +175,7 @@ public partial class Frontline
         var edit=CableChange(working,labCable);
         Bold(CableName(labCable),x,181,18,paper);
         Text("路线 "+(labCable+1)+"/"+CableSlots+"   ·   "+(edit?.hidden==true?"已关闭":
-            edit!=null?"已修改":labCable<StockCableSlots?"内置":"未设置"),x,211,14,muted);
+            edit!=null?"已修改":"未设置"),x,211,14,muted);
         if(LabButton("上一条",x,231,138,37))FrameCable(-1);
         if(LabButton("下一条",x+146,231,138,37))FrameCable(1);
         if(LabButton(labCablePick==1?"请点 A 端":"放置 A 端",x,287,138,40,labCablePick==1))labCablePick=labCablePick==1?0:1;
@@ -203,14 +192,10 @@ public partial class Frontline
                 SaveCableEdit(DraftCable(),"已应用滑索");
             }else LabInfo("两端应相距 12–420 且中途没有墙面阻挡",4);
         }
-        bool stock=labCable<StockCableSlots;
-        bool removable=stock?edit?.hidden!=true:edit!=null&&!edit.hidden;
+        bool removable=edit!=null&&!edit.hidden;
         if(LabButton("删除整条滑索（含两端）",x,448,283,40,false,false,removable)){
-            SaveCableEdit(stock?DraftCable(true):null,"已删除整条滑索");
+            SaveCableEdit(null,"已删除整条滑索");
             FrameCable();
-        }
-        if(stock&&edit!=null&&LabButton("恢复内置路线",x,499,283,36)){
-            SaveCableEdit(null,"已恢复");FrameCable();
         }
         Text("点索选中 · 删除可撤销",x,540,14,muted);
         Text("保存并试玩后更新正式对局",x,563,14,muted);

@@ -7,6 +7,7 @@ using static Clay;
 public partial class Frontline
 {
     // Height() remains the lower playable floor. The raised boulevard is an independent solid.
+    const float CurbOpening=4.46f;
     static readonly Vector3 arcade=V(33,.073f,66.18f);
     static readonly Quaternion laneHeading=Y(-12);
     static bool Drain(int k)=>arena==1&&region.layout.points[k].alt< -3;
@@ -58,7 +59,7 @@ public partial class Frontline
                 b.B(j*4,.015f,4.91f*s,2.1f,.02f,.123f,0xE0D9BE);
                 for(int k=0;k<2;k++){
                     var edge=(j*4+k*2-1);
-                    if(Abs(edge-s*curbLift)<1.17f)continue;
+                    if(Abs(edge-s*CurbOpening)<1.17f)continue;
                     b.B(edge,.483f,s*10.547f,.131f,.925f,.123f,shade);
                     b.B(edge,.809f,s*10.547f,.151f,.081f,.163f,j%2==0?amber:ivory);
                 }

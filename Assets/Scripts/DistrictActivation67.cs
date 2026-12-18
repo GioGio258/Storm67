@@ -13,9 +13,9 @@ internal sealed class DistrictActivation67
     readonly Dictionary<(int,int,int),Room[]> tiles=new Dictionary<(int,int,int),Room[]>();
     internal int IndexedTiles=>tiles.Count;
 
-    internal DistrictActivation67(int map,Predicate<Room> admission){
+    internal DistrictActivation67(int map,Predicate<Room> admission,Func<Room,Room> dress=null){
         var accepted=new List<Room>();
-        void Admit(Room[] catalog){ foreach(var room in catalog)if(admission(room))accepted.Add(room); }
+        void Admit(Room[] catalog){ foreach(var room in catalog)if(admission(room))accepted.Add(dress==null?room:dress(room)); }
         if(map==0)Admit(WakeRooms);
         Admit(DistrictRooms(map));
         active=accepted.ToArray();

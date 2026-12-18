@@ -177,16 +177,4 @@ public partial class Frontline
             obj.SetPositionAndRotation(contact+right*s*(cross?.239f:.165f)-ride.facing*(cross?0:.043f),rot*grip);
         }
     }
-    bool SeekDrainCable(Unit u,int k,ref Vector3 dir){
-        if(arena!=1||!Drain(k)||u.glide||u.Pos.y<-.31f||Time.time<u.cableAfter)return false;
-        var p=u.Pos;
-        if(!UpperLane(p))return false;
-        int n=(Quaternion.Inverse(laneHeading)*(p-arcade)).z<0?0:1;
-        var c=cables[n];
-        var v=Flat(c.b-p);
-        if(v.sqrMagnitude>17*17)return false;
-        if(v.sqrMagnitude<2.32f&&StartCable(u,c,true))return true;
-        dir=v.normalized;return true;
-    }
-
 }
