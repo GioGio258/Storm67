@@ -46,6 +46,9 @@ public partial class Frontline
     void InterfaceKeys(){
         if(exam&&!vr)return;
         if(Key(KeyCode.F12))StartCoroutine(CapturePhoto());
+        if(sightBench){SightBenchKeys();return;}
+        if(!vr&&Key(KeyCode.K)&&(page==Page.Lobby||page==Page.Setup||page==Page.Deploy||
+            page==Page.Pause&&!confirm&&!walking)){OpenSightBench();return;}
         if(page==Page.Studio){StudioKeys();return;}
         if(page==Page.Survey){SurveyKeys();return;}
         if(Key(KeyCode.Escape)){
@@ -116,7 +119,8 @@ public partial class Frontline
                 if(Button("切换地图","TAB",px-96,py+110,185,false,46))RetryMap(true);
                 if(Button("退出游戏","ESC",px+103,py+110,185,false,46))Quit();
             }
-        }else if(exam&&routeOverlay)TrailPanel();
+        }else if(sightBench)DrawSightBench();
+        else if(exam&&routeOverlay)TrailPanel();
         else switch(page){
             case Page.Lobby:Lobby();break;
             case Page.Survey:SurveyMenu();break;
@@ -326,7 +330,12 @@ public partial class Frontline
     void SetupMenu(){
         ShellMenu("自定义对局","MATCH     /     67");
         mode=(Battle)Tabs("对局模式",(int)mode,modes,my+115,828);
-        Text(Assault?"突破":"征服",mx+217,my+181,16,muted);
+        if(vr)Text(Assault?"突破":"征服",mx+217,my+181,16,muted);
+        else{
+            Bold("出战武器",mx+44,my+182,18,muted);
+            Text(roles[selected]+"   /   "+gearType[picks[selected]],mx+232,my+182,16,paper);
+            LoadoutSelector(mx+644,my+161,394);
+        }
         tempArena=Tabs("作战区域",tempArena,mapChoices,my+209,828);
         scale=Tabs("双方人数",scale,sizeChoices,my+266,828);
         side=Tabs("阵营",side,Assault?breachChoices:baseChoices,my+323,828);
@@ -377,6 +386,9 @@ public partial class Frontline
     void GuideMenu(){
         if(vr){PicoGuide();return;}
         ShellMenu("操作指南","FIELD GUIDE     /     67");
+        Bold("K   瞄具改装",mx+578,my+462,18,teal);
+        Text("在主菜单、对局设置、部署或暂停时打开",mx+578,my+496,16,muted);
+        Bold("[    ]   快速切换当前武器的瞄具",mx+578,my+544,17,paper);
         string[] labels={"W A S D","Shift  /  空格","Ctrl  /  C  /  Z","鼠标左  /  右","1  /  2  /  R","3  /  4  /  G","F  /  I","Q  /  M  /  Tab","E  /  F","V  /  P  /  F12","空格  /  Ctrl","X   /   Esc","B"};
         string[] lines={"移动 / 驾驶","冲刺 / 跳跃","蹲伏 / 卧倒","射击 / 瞄准","武器 / 换弹","装备 / 投掷","出刀 / 检视","标记 / 地图 / 战绩","上下车 / 缆绳 / 换座","视角 / 界面 / 截图","制动 / 升降","长按特殊配备 / 暂停","小队集结 / 取消集结"};
         for(int i=0;i<labels.Length;i++){
@@ -407,6 +419,18 @@ public partial class Frontline
         if(Button("继续","ESC",x,y+143,356,true))Resume();
         if(Button("操作指南","",x,y+208,356))PageTo(Page.Guide);
         if(Button("游戏设置","",x,y+273,356))PageTo(Page.Options);
+        if(!vr){
+            int gun=BenchWeapon();
+            var optic=sightList[gun][installed[gun].index];
+            float left=x+380;
+            Box(left,y+143,322,119,ink,.84f);
+            Box(left,y+143,322,2,teal);
+            Bold(marks[gun],left+20,y+181,23,paper);
+            Bold(gearType[gun],left+302,y+181,15,muted,2);
+            Bold(optic.title,left+20,y+229,17,teal);
+            Bold(optic.Label,left+302,y+229,18,teal,2);
+            if(Button("瞄具改装","K",left,y+273,322))OpenSightBench();
+        }
         if(pausedPage==Page.Play&&player.Live){
             if(Button("重新部署","",x,y+338,356)){confirm=true;confirmWhat=2;}
             y+=65;

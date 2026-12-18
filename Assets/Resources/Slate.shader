@@ -1,6 +1,6 @@
 Shader "Storm67/Slate"
 {
- Properties { _A("Regular",2D)="white"{} _B("Bold",2D)="white"{} _C("Head",2D)="white"{} _Chart("Chart",2D)="white"{} _FrontMask("Front mask",2D)="white"{} }
+ Properties { _A("Regular",2D)="white"{} _B("Bold",2D)="white"{} _C("Head",2D)="white"{} _Chart("Chart",2D)="white"{} _SightView("Sight view",2D)="black"{} _FrontMask("Front mask",2D)="white"{} }
  SubShader {
  Tags { "Queue"="Overlay" }
  ZTest Always ZWrite Off Cull Off Blend SrcAlpha OneMinusSrcAlpha
@@ -10,7 +10,7 @@ Shader "Storm67/Slate"
  #pragma fragment frag
  #pragma target 3.0
  #include "UnityCG.cginc"
- sampler2D _A,_B,_C,_Chart,_FrontMask;
+ sampler2D _A,_B,_C,_Chart,_FrontMask,_SightView;
  float4 _Front,_FrontScale;
  float4 _Extent;
  struct Input { float4 vertex:POSITION; float3 uv:TEXCOORD0; float4 c:COLOR; };
@@ -18,7 +18,8 @@ Shader "Storm67/Slate"
  Out vert(Input i){ Out o; o.pos=float4(i.vertex.x*_Extent.x-1,i.vertex.y*_Extent.y-1,.5,1);o.uv=i.uv;o.c=i.c;return o; }
  fixed4 frag(Out i):SV_Target{
     float4 c=i.c;
-    if(i.uv.z>3.5){
+    if(i.uv.z>4.5)c*=tex2D(_SightView,i.uv.xy);
+    else if(i.uv.z>3.5){
         c*=tex2D(_Chart,i.uv.xy);
         if(_Front.w>.5 && i.uv.y<=.5){
             float2 land=(i.uv.xy*float2(1,2)-.5)*(_FrontScale.zw*.5);

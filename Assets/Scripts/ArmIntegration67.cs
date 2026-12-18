@@ -8,7 +8,6 @@ public partial class Frontline {
     readonly Dictionary<int,ArmView67> armViews=new Dictionary<int,ArmView67>();
     readonly Dictionary<int,GameObject> displayGuns=new Dictionary<int,GameObject>();
     readonly HashSet<int> invalidViews=new HashSet<int>();
-    readonly string[] sightChoices=new string[FirearmCount];
     static readonly float[] sightPowers=new float[FirearmCount];
     ArmView67 shownArm;
     bool ActiveArmView=>shownArm!=null&&shownArm.root&&shownArm.root.gameObject.activeSelf;
@@ -20,16 +19,11 @@ public partial class Frontline {
         if(!System.IO.File.Exists(path))return;
         try{
             armLib=new ArmLibrary67(path);
-            for(int k=0;k<FirearmCount;k++){
-                InfantryTuning67.Get(k,out var t);
-                string id=exam?"":PlayerPrefs.GetString("sight67."+t.key,"");
-                var opt=System.Array.Find(armLib.sights,s=>s.id==id);
-                if(opt!=null){sightChoices[k]=id;sightPowers[k]=opt.zoom;}
-            }
             Debug.Log("S67_LOCAL_ARMS ready");
         }catch(System.Exception e){Debug.LogWarning("Local pack disabled: "+e.Message);CloseArmPack();}
     }
     void CloseArmPack(){
+        ReleaseSightPreview();
         foreach(var t in displayGuns.Values)if(t)Destroy(t);
         ArmView67.ResetLens();displayGuns.Clear();armLib?.Dispose();armLib=null;
     }
@@ -49,27 +43,13 @@ public partial class Frontline {
         if(shownArm!=null&&shownArm.root){shownArm.root.gameObject.SetActive(false);ArmView67.ResetLens();}
         shownArm=null;
     }
-    void CycleSight(Unit a,int step){
-        int k=a.Spell;
-        if(armLib==null||k>=FirearmCount||a.recharge>0||a.kit>1||!armViews.TryGetValue(k,out var view))return;
-        var options=armLib.sights;
-        int count=options.Length+1;
-        int i=(1+System.Array.FindIndex(options,s=>s.id==sightChoices[k])+step+count)%count;
-        var optic=i==0?null:options[i-1];
-        string id=optic?.id??"";
-        try{
-            view.Mount(id,false);sightChoices[k]=id;sightPowers[k]=optic?.zoom??0;
-            if(!exam)PlayerPrefs.SetString("sight67."+view.key,id);
-            Notify((optic?.title??"默认瞄具")+"   "+LensLabel(k));Sound("equip",.33f);
-        }catch(System.Exception e){Debug.LogWarning(e.Message);view.Mount(sightChoices[k],false);}
-    }
     ArmView67 ObtainArm(int k){
         if(armViews.TryGetValue(k,out var result))return result;
         if(invalidViews.Contains(k)||!InfantryTuning67.Get(k,out var t))return null;
         var root=ArmLibrary67.Node("Local "+t.key,cam.transform);
         root.gameObject.layer=PersonalLayer;root.gameObject.SetActive(false);
         try{
-            result=new ArmView67(armLib,t.key,root,false,sightChoices[k]);
+            result=new ArmView67(armLib,t.key,root,false,CurrentSight(k));
             armViews.Add(k,result);return result;
         }catch(System.Exception error){
             invalidViews.Add(k);Destroy(root.gameObject);Debug.LogWarning("Stock view "+t.key+": "+error);return null;
@@ -106,13 +86,23 @@ public partial class Frontline {
         var bob=V(.009f*Sin(moveBob*.5f)*stride-.045f*check,
             .007f*Cos(moveBob)*stride+lift-.073f*run-.14f*raise+.052f*check,-.025f*blow*(1-ads)+.045f*check);
         view.Frame(clip,phase,ads,bob,Quaternion.Euler(18*raise+11*run-8*check,-32*run-51*check,
-            -12*run+16*check*Sin((examineEnd-Time.time)*3)));
+            -12*run+16*check*Sin((examineEnd-Time.time)*3)),installed[k].Size);
         return true;
     }
     // Bake rigid low-detail pieces once per slot. Crowd instances share all meshes and materials.
-    Transform WeaponDisplay(int k,Transform parent,int coat,bool lobby=false){
+    Transform WeaponDisplay(int k,Transform parent,int coat,bool lobby=false,bool personal=false){
         string name=lobby?equipment[k]:CrowdModel(k);
         if(armLib!=null&&InfantryTuning67.Get(k,out var t)){
+            if((lobby||personal)&&installed[k].index!=0){
+                // Only the owner gets the personalised mount. Crowd meshes stay shared.
+                var gun=ArmLibrary67.Node(name,parent);
+                try{
+                    new ArmView67(armLib,t.key,ArmLibrary67.Node(t.key,gun),true,CurrentSight(k));
+                    return gun;
+                }catch(System.Exception e){
+                    Destroy(gun.gameObject);Debug.LogWarning("Sight display "+t.key+": "+e.Message);
+                }
+            }
             if(!displayGuns.TryGetValue(k,out var template)){
                 var source=ArmLibrary67.Node(t.key,null);
                 source.gameObject.SetActive(false);

@@ -76,7 +76,16 @@ public partial class Frontline
         Bar(x+89,y+109,187,8,c,v.hp/100);
         string hint=v.recharge>0?"换弹":Time.time<suppliedUntil?"补给":Time.time<v.stimEnd?"加速  "+CeilToInt(v.stimEnd-Time.time)+"s":
             v.invulnerable>Time.time?"保护":Time.time<scanPing?"探测  "+seenCount:"";
-        if(!Reviewing&&hint!="")Bold(hint,px,py+72,16,v.recharge>0?gold:teal,1);
+        if(!vr&&k<FirearmCount&&!Reviewing&&(GlassView||Time.time<showLensUntil)){
+            var option=sightList[k][installed[k].index];
+            Box(x,y-30,280,26,ink,.83f);
+            Bold(option.title,x+10,y-17,14,muted);
+            Bold(option.Label,x+269,y-17,15,teal,2);
+        }
+        if(!Reviewing&&hint!=""){
+            if(GlassView&&!vr)Bold(hint,x-14,y+20,15,teal,2);
+            else Bold(hint,px,py+72,16,v.recharge>0?gold:teal,1);
+        }
     }
     int FourthCount(Unit u)=>u.role>=2&&FindOwnDevice(u,slot4[u.role])!=null?-1:u.fourStock;
     void LoadoutSelector(float x,float y,float w){
@@ -89,6 +98,12 @@ public partial class Frontline
             Tri(left+22,y+21,7,s*90,over?ink:gold);
             if(Clicked(left,y,44,41))ChangePrimary(s);
         }
-        Bold("主武器  "+marks[id]+"  /  "+gearType[id]+"  "+LensLabel(id),x+w*.5f,y+21,15,paper,1);
+        if(vr){Bold("主武器  "+marks[id]+"  /  "+gearType[id]+"  "+LensLabel(id),x+w*.5f,y+21,15,paper,1);return;}
+        Bold(marks[id]+"   /   "+LensLabel(id),x+(w-99)*.5f,y+21,16,paper,1);
+        float u=x+w-143;
+        bool hot=Over(u,y,97,41);
+        Box(u,y,97,41,hot?paper:gold);
+        Bold("K   改装瞄具",u+48,y+21,15,ink,1);
+        if(Clicked(u,y,97,41))OpenSightBench();
     }
 }

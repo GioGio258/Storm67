@@ -89,7 +89,7 @@ public partial class Frontline
             capacity[i]=spec.clip;impact[i]=spec.power;delay[i]=spec.delay;cycleTime[i]=spec.refresh;
             shotSounds[i]="shot"+spec.voice;
         }
-        OpenArmPack();
+        OpenArmPack();InitSights();
         cycleTime[Lob]=1.85f;cycleTime[Rocket]=2.41f;
         for(int i=0;i<4;i++){
             var choice=exam?i:PlayerPrefs.GetInt("main67."+i,i);
@@ -174,7 +174,7 @@ public partial class Frontline
             string next=CrowdModel(k);
             if(a.mainGear.name!=next){
                 a.mainGear.gameObject.SetActive(false);Destroy(a.mainGear.gameObject);
-                a.mainGear=WeaponDisplay(k,a.rig,Coat(a.team));
+                a.mainGear=WeaponDisplay(k,a.rig,Coat(a.team),personal:a==player);
             }
         }
         return k==4?a.backupGear:a.mainGear;

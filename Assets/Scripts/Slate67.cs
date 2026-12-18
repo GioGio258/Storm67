@@ -18,6 +18,12 @@ public sealed class Slate67 {
     readonly List<Run> runs=new List<Run>(128);
     readonly CharacterInfo[] buffer=new CharacterInfo[512];
     public Texture2D map,front;
+    public Texture sightPreview;
+    public void SightPreview(float x,float y,float w,float h){
+        Shape(new Vector2(x,y),new Vector2(x+w,y),new Vector2(x+w,y+h),new Vector2(x,y+h),Color.white);
+        int k=uv.Count-4;
+        uv[k]=V(0,1,5);uv[k+1]=V(1,1,5);uv[k+2]=V(1,0,5);uv[k+3]=V(0,0,5);
+    }
     public Vector4 frontParams,frontScale;
     public float w,h;
     public Slate67(){
@@ -106,7 +112,7 @@ public sealed class Slate67 {
         sheet.SetVector("_Extent",new Vector4(1/w,1/h,w,h));
     }
     void ChartMaterial(Material sheet){
-        sheet.SetTexture("_Chart",map);sheet.SetTexture("_FrontMask",front);
+        sheet.SetTexture("_SightView",sightPreview);sheet.SetTexture("_Chart",map);sheet.SetTexture("_FrontMask",front);
         sheet.SetVector("_Front",frontParams);sheet.SetVector("_FrontScale",frontScale);
     }
     public void Release(){

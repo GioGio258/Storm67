@@ -36,13 +36,22 @@ public partial class Frontline
     static string LensLabel(int k)=>LensPower(k).ToString("0.##")+"×";
     static float LensFov(float standard,int k)=>2*Rad2Deg*Atan(Tan(standard*Deg2Rad*.5f)/LensPower(k));
     bool GlassView=>Seat==null&&player!=null&&HasLens(player.Spell)&&zoom>.405f&&!Reviewing&&Time.time>=throwEnd;
+    static Vector2 GlassAxis(int j,int count,bool rounded){
+        float a=j*(2*PI/count);
+        var unit=new Vector2(Cos(a),Sin(a));
+        if(rounded){
+            float x=unit.x*unit.x,y=unit.y*unit.y;
+            unit*=Pow(x*x+y*y,-.25f);unit.y*=.837f;
+        }
+        return unit;
+    }
     void DrawGlass(int k){
         if(!GlassView)return;
         float t=SmoothStep(0,1,InverseLerp(.405f,.93f,zoom));
         int tint=Launcher(k)?k==Lob?0xFFCF5A:teal:lenses[k].tone;
         float power=LensPower(k);
         bool high=power>=3.5f,wide=power<2.32f;
-        float radius=H*(high?.376f:wide?.322f:.347f)*Lerp(.843f,1,t);
+        float radius=H*StockAperture(power,Launcher(k)||vr?1:installed[k].Size)*Lerp(.843f,1,t);
         int n=120;
         Vector2 c=new Vector2(px,py);
         float outer=radius+(high?26:18);
@@ -51,17 +60,8 @@ public partial class Frontline
         var zero=C(0x051721,0);var vignette=C(0x123947,.347f*t);
         var edge=C(0x050D12,.975f*t);var back=C(0x02070A,t*shadow);
         for(int i=0;i<n;i++){
-            Vector2 Axis(int j){
-                float a=j*(2*PI/n);
-                var unit=new Vector2(Cos(a),Sin(a));
-                if(wide||k==Lob||k==9){
-                    float x=unit.x*unit.x,y=unit.y*unit.y;
-                    unit*=Pow(x*x+y*y,-.25f);
-                    unit.y*=.837f;
-                }
-                return unit;
-            }
-            Vector2 u=Axis(i),v=Axis(i+1);
+            bool rounded=wide||k==Lob||k==9;
+            Vector2 u=GlassAxis(i,n,rounded),v=GlassAxis(i+1,n,rounded);
             void Band(float inner,float extent,Color from,Color to){
                 ui.Four(c+u*inner,c+u*extent,c+v*extent,c+v*inner,from,to,to,from);
             }

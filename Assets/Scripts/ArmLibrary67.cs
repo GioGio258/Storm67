@@ -10,7 +10,7 @@ using Object=UnityEngine.Object;
 // Optional, local-only mesh and motion library. Never looks outside StreamingAssets.
 internal sealed class ArmLibrary67 : IDisposable {
     [Serializable] internal sealed class Rail {
-        public string key,mount,defaultSight;
+        public string key,mount,defaultSight,title;
         public Vector3 position,aim,front,railForward,railUp,lowSightRail;
         public float scale,lowSightPitch;
         public bool ironSights,autoSeat;
@@ -228,6 +228,14 @@ internal sealed class ArmLibrary67 : IDisposable {
             }else{
                 t.gameObject.AddComponent<MeshFilter>().sharedMesh=s.mesh;
                 renderer=t.gameObject.AddComponent<MeshRenderer>();
+            }
+            // Arms are projected with a fixed field of view. A 10x world
+            // frustum otherwise drops the receiver while retaining the optic.
+            // Enlarge only the active view's culling bounds, never shared meshes.
+            if(view&&!tool&&renderer is MeshRenderer){
+                var bounds=renderer.localBounds;
+                bounds.Expand(2f);
+                renderer.localBounds=bounds;
             }
             renderer.sharedMaterial=MaterialFor(s.main,s.normal,s.cut,view);
             renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;

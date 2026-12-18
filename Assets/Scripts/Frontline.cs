@@ -162,6 +162,7 @@ public partial class Frontline : MonoBehaviour
     }
     void PageTo(Page target){
         if(page==Page.Play&&target!=Page.Play)ClearFootSprint();
+        if(sightBench)CloseSightBench(false);
         if(page==Page.Options)SaveSettings();
         if(page==Page.Setup&&target==Page.Lobby)DiscardSetup();
         if(target==Page.Guide||target==Page.Options||target==Page.Setup||target==Page.Record)returnTo=page;

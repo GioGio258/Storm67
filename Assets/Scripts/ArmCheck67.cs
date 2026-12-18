@@ -25,10 +25,10 @@ public partial class Frontline {
             yield return Snap(tag+"ADS",true,800,450);
             Check(GlassView&&(!packed||ActiveArmView),"ads "+tag);
             testAim=false;zoom=0;
-            if(packed&&k==0){
-                for(int j=0;j<=armLib.sights.Length;j++){
+            if(k==0){
+                for(int j=1;j<=sightList[k].Length;j++){
                     CycleSight(player,1);
-                    Check(j==armLib.sights.Length?string.IsNullOrEmpty(sightChoices[0]):sightChoices[0]==armLib.sights[j].id,"cycle optic "+j);
+                    Check(installed[k].index==j%sightList[k].Length,"cycle optic "+j);
                 }
             }
             int before=projectiles67.Count;player.fireAt=0;CastPulse(player,LookDirection);

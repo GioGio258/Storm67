@@ -91,7 +91,8 @@ public partial class Frontline
             bool next=a.id==order||order<0&&a.id==CurrentFocus(side);
             if(!next&&d>108)continue;
             if(!ScreenOf(a.pos+Up(Drain(a.id)&&Focus.y< -1.05f?2.54f:8.264f),out var v)||v.y<100){if(next)DirectionCue(a,d);continue;}
-            if(d<9||Abs(v.x-px)<49&&Abs(v.y-py)<48||CoversVehicleSight(v,28,35))continue;
+            float clear=GlassView&&ActiveArmView?H*Max(.074f,shownArm.Opening):0;
+            if(d<9||Abs(v.x-px)<Max(49,clear+24)&&Abs(v.y-py)<Max(48,clear+37)||CoversVehicleSight(v,28,35))continue;
             if(Drain(a.id)&&Focus.y> -1.05f&&d<118&&Focus.y<12){
                 Tri(v.x,v.y+44,6,180,teal);
             }
@@ -124,20 +125,11 @@ public partial class Frontline
                 }
             }
         }else{
-            if(sight&&ActiveArmView){
-                if(shownArm.Opening>0){
-                    float reach=shownArm.Opening*H*.94f;
-                    for(int n=-1;n<=1;n+=2){
-                        Line(x+5*n,y,x+reach*n,y,1.25f,ink);
-                        Line(x,y+5*n,x,y+reach*n,1.25f,ink);
-                        for(int j=1;j<=3;j++){
-                            float tick=reach*n*j*.22f;
-                            Line(x+tick,y-3,x+tick,y+3,1,ink);
-                            Line(x-3,y+tick,x+3,y+tick,1,ink);
-                        }
-                    }
-                }
-                Box(x-2,y-2,4,4,ink,.85f);Box(x-1.3f,y-1.3f,2.6f,2.6f,0xFF4527);
+            if(sight&&player.Spell<FirearmCount&&!vr){
+                int k=player.Spell;
+                var setup=installed[k];
+                float opening=ActiveArmView?shownArm.Opening:StockAperture(LensPower(k),setup.Size);
+                SightMark(k,setup,x,y,H,opening,InverseLerp(.43f,.91f,zoom));
             }else if(sight)OpticReticle(player.Spell,x,y);
             float extent=player.kit<2?
                 Clamp(4+SpreadOf(player,zoom)*H/(2*Tan(cam.fieldOfView*Deg2Rad*.5f)),5,51):15;

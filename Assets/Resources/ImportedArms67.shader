@@ -20,7 +20,7 @@ Shader "Storm67/LocalArms" {
         #pragma fragment frag
         #pragma multi_compile_instancing
         sampler2D _MainTex,_NormalTex;
-        float _Cut,_Detail,_View,_ScopeRadius67;
+        float _Cut,_Detail,_View,_ScopeRadius67,_AimScale67;
         fixed4 _Color;
         struct Input67 {float4 p:POSITION; float3 n:NORMAL; float4 t:TANGENT; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID};
         struct Vary67 {float4 p:SV_POSITION; float2 uv:TEXCOORD0; float3 n:TEXCOORD1; float4 t:TEXCOORD2; float3 eye:TEXCOORD3;};
@@ -30,7 +30,7 @@ Shader "Storm67/LocalArms" {
             o.p=UnityObjectToClipPos(v.p);
             if(_View>.5){
                 // Fixed vertical projection for hands. Magnify the world, not the optic housing.
-                if(_View<1.5)o.p.xy*=1.46/abs(UNITY_MATRIX_P._m11);
+                if(_View<1.5)o.p.xy*=(1.46*(1+_AimScale67))/abs(UNITY_MATRIX_P._m11);
                 #if defined(UNITY_REVERSED_Z)
                 o.p.z=lerp(o.p.w,o.p.z,.042);
                 #else

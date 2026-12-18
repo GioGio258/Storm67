@@ -74,8 +74,8 @@ public partial class Frontline
         u.head=t.Find("head");u.headSource=u.head.GetComponent<MeshFilter>();u.armL=t.Find("armL");u.armR=t.Find("armR");
         u.handL=t.Find("foreL");u.handR=t.Find("foreR");u.thighL=t.Find("legL");u.thighR=t.Find("legR");u.shinL=t.Find("shinL");u.shinR=t.Find("shinR");
         u.handL.SetParent(u.armL,true);u.handR.SetParent(u.armR,true);
-        u.mainGear=WeaponDisplay(u.primary,t,Coat(u.team));
-        u.backupGear=WeaponDisplay(4,t,Coat(u.team));
+        u.mainGear=WeaponDisplay(u.primary,t,Coat(u.team),personal:u==player);
+        u.backupGear=WeaponDisplay(4,t,Coat(u.team),personal:u==player);
         u.backupGear.gameObject.SetActive(false);
         u.shinL.SetParent(u.thighL,true);u.shinR.SetParent(u.thighR,true);
     }

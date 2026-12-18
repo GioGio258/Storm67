@@ -78,9 +78,10 @@ internal sealed class ArmView67 {
     readonly Transform align,magazine,muzzle;
     readonly Rail rail;
     float aperture;
-    internal float Opening=>aperture;
+    internal float Opening{get;private set;}
     static readonly int holeID=Shader.PropertyToID("_ScopeRadius67");
-    internal static void ResetLens()=>Shader.SetGlobalFloat(holeID,0);
+    static readonly int sizeID=Shader.PropertyToID("_AimScale67");
+    internal static void ResetLens(){Shader.SetGlobalFloat(holeID,0);Shader.SetGlobalFloat(sizeID,0);}
 
     // Seat new receivers using the rail under the mounting shoe, not the highest point of the barrel.
     float RailTop(Vector3 at){
@@ -133,10 +134,18 @@ internal sealed class ArmView67 {
         if(!lib.Has(mesh+".mesh")&&option!=null)mesh=option.id+"_1p";
         sight=Node("Sight",joints[rail.mount]);
         lib.Model(mesh,sight,new Dictionary<string,Transform>(),!world);
+        if(option!=null&&(option.id=="eotechg45_base"||option.id=="mark4m2_base"))
+            SightFinish(new Color(.225f,.25f,.27f,1));
         var pos=rail.position;
         float size=rail.scale,rise=option?.riserHeight??0;
         bool hasAxis=rail.railForward.sqrMagnitude>.25f;
         var q=hasAxis?Quaternion.LookRotation(rail.railForward,rail.railUp):Quaternion.identity;
+        // The 590 receiver is canted in bind space. Use the measured top rail
+        // normal and the barrel direction for both the ring and aftermarket feet.
+        if(key=="M87A1"&&!hasAxis){
+            q=Quaternion.LookRotation(new Vector3(.0522f,.01345f,.9985f),new Vector3(-.109f,.994f,-.0077f));
+            if(option==null)pos.x=.03644f;
+        }
         centre=option?.aim??rail.aim;
         if(option!=null&&option.eyeRelief>0&&rail.lowSightRail!=Vector3.zero){
             var tilt=Quaternion.Euler(rail.lowSightPitch,0,0);
@@ -145,7 +154,7 @@ internal sealed class ArmView67 {
         }
         if(rail.autoSeat&&!(option!=null&&option.eyeRelief>0)){
             float top=RailTop(pos);
-            if(!float.IsInfinity(top))pos.y=top+(key=="M87A1"&&option==null?.0058f:-.0015f);
+            if(!float.IsInfinity(top))pos.y=top+(key=="M87A1"&&option==null?.0049f:-.0015f);
         }
         aperture=option!=null?(option.tube?Clamp(option.diameter*size*.334f/Clamp(option.diameter*size/.37f,.055f,.13f),.072f,.12f):0)
             :key=="MRAD"?.132f:key=="M250"?.082f:0;
@@ -154,8 +163,33 @@ internal sealed class ArmView67 {
         axis=option==null&&rail.front!=Vector3.zero?Quaternion.LookRotation(rail.front-centre):Quaternion.identity;
         relief=key=="MRAD"?.086f:key=="M250"?.076f:key=="SVCh"?.12f:.065f;
         if(option!=null)relief=option.eyeRelief>0?(option.eyeRelief+.018f)*size/.91f:Clamp(option.diameter*size/.37f,.055f,.13f);
+        if(option==null&&rail.ironSights)AlignIrons();
         var target=key=="P90"?new Vector3(.13f,-.075f,.54f):new Vector3(.132f,-.104f,.355f);
         hip=target-Hold*root.InverseTransformPoint(sight.TransformPoint(centre));
+    }
+    // Aim through the actual rear aperture to the front blade, in the sight's
+    // own coordinates. The shotgun's blade is part of the angled barrel.
+    void AlignIrons(){
+        if(key=="SVCh"){
+            centre=new Vector3(.000079f,.05216f,-.263248f);
+            axis=Quaternion.LookRotation(new Vector3(.000079f,.052097f,.2767f)-centre);
+            relief=.048f;
+        }else if(key=="M87A1"){
+            centre=new Vector3(-.00018f,.00166f,-.00006f);
+            var blade=new Vector3(.06874f,1.32568f,.801f);
+            axis=Quaternion.LookRotation(sight.InverseTransformPoint(align.TransformPoint(blade))-centre);
+            relief=.054f;
+        }else if(key=="RagingHunter"){
+            centre=new Vector3(.00046f,.01161f,-.07845f);
+            axis=Quaternion.LookRotation(rail.front-centre);
+            relief=.068f;
+            SightFinish(new Color(.35f,.38f,.41f,1));
+        }
+    }
+    void SightFinish(Color colour){
+        var tint=new MaterialPropertyBlock();
+        tint.SetColor("_Color",colour);
+        foreach(var r in sight.GetComponentsInChildren<Renderer>(true))r.SetPropertyBlock(tint);
     }
     void Pose(string clip,float phase){
         body.Play(clip,phase);
@@ -163,9 +197,13 @@ internal sealed class ArmView67 {
         if(magazine&&magazine.gameObject.activeSelf!=stationary)magazine.gameObject.SetActive(stationary);
         parts?.Play(clip,phase,stationary);
     }
-    internal void Frame(string clip,float phase,float ads,Vector3 bob,Quaternion sway){
+    internal void Frame(string clip,float phase,float ads,Vector3 bob,Quaternion sway,float size){
         Pose(clip,phase);
-        Shader.SetGlobalFloat(holeID,aperture*SmoothStep(0,1,InverseLerp(.92f,1,ads)));
+        float scale=Lerp(1,size,ads);
+        Opening=aperture*scale;
+        Shader.SetGlobalFloat(sizeID,scale-1);
+        Shader.SetGlobalFloat(holeID,Opening*SmoothStep(0,1,InverseLerp(.92f,1,ads)));
+        sway=Quaternion.Slerp(sway,Quaternion.identity,ads);
         var basePos=hip+bob;var baseRot=Hold;
         if(ads>.001f&&sight){
             Vector3 at=root.InverseTransformPoint(sight.TransformPoint(centre));
