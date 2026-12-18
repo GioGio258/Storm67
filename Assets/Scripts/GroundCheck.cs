@@ -8,8 +8,9 @@ public partial class Frontline
 {
     IEnumerator GroundTour(){
         QuietTest();
-        Check(groundLayers.Count==5&&groundPaint.shader.isSupported&&groundPaint.shader.name=="Storm67/Shore","five mip-filtered terrain layers");
-        Check(groundLayers.TrueForAll(t=>t.mipmapCount>=10&&!t.isReadable),"released CPU terrain data");
+        Check(groundPaint.shader.isSupported&&groundPaint.shader.name=="Storm67/Shore"&&groundPaint.GetFloat("_Island")==1-arena,
+            "original world-scale terrain materials active for each map");
+        Check(groundPaint.GetTexture("_Sectors")==wearAtlas&&!wearAtlas.isReadable,"terrain uses only the original non-colour lane mask");
         IEnumerator Spot(string label,Vector3 start,Vector3 end,float fov=63){
             Observe(start,end,fov);
             yield return new WaitForSeconds(.23f);

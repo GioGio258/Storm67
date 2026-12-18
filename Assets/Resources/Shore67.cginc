@@ -1,80 +1,97 @@
-// Surface X/Z slopes in RG, value in B and strand, crack or mineral coverage in A.
-// Tile frequencies are deliberately different. All texture reads use derivative-filtered mips.
-sampler2D _Littoral, _Wild, _Aggregate, _Paving, _Weathering;
+// Original Storm67 terrain styling. World-units give the same brick size at
+// any tile/LOD boundary. V67 contributes layout and paint masks, not texture art.
 float _Island;
-float3 LandColour(float3 ground, float height, float2 p, inout float3 normal, float4 map,
-                  float amount, float3 view, float range, float shadow, out float3 spec){
+
+float SoilHash67(float2 id){
+    float3 v=frac(float3(id.x,id.y,id.x)*float3(.1031,.11369,.13787));
+    v+=dot(v,v.yzx+23.17);
+    return frac((v.x+v.y)*v.z);
+}
+float SoilPatch67(float2 p){
+    float2 b=floor(p),q=frac(p);q=q*q*(3.-2.*q);
+    return lerp(lerp(SoilHash67(b),SoilHash67(b+float2(1,0)),q.x),
+                lerp(SoilHash67(b+float2(0,1)),SoilHash67(b+1.),q.x),q.y);
+}
+float SoilDetail67(float2 q){
+    float footprint=max(max(length(ddx(q)),length(ddy(q))),.0005);
+    return 1.-smoothstep(.19,.81,footprint);
+}
+// Brick joints and bevels soften smoothly with the pixel footprint, so crisp
+// near-field joints do not become moving noise from a vehicle or aircraft.
+float SoilJoints67(float2 q,float gap,out float ridge,out float2 face,out float unit){
+    float lod=SoilDetail67(q);
+    q.x+=.5*fmod(abs(floor(q.y)),2.);
+    float2 f=frac(q),axis=min(f,1.-f);
+    float edge=min(axis.x,axis.y),aa=max(.0017,fwidth(edge)*.45);
+    float seam=(1.-smoothstep(gap-aa,gap+aa,edge))*lod;
+    ridge=(smoothstep(gap,gap+.05,edge)-smoothstep(gap+.05,gap+.112,edge))*lod;
+    float2 side=f<.5?float2(-1,-1):float2(1,1);
+    face=(axis.x<axis.y?float2(side.x,0):float2(0,side.y))*ridge;
+    unit=(SoilHash67(floor(q))-.5)*lod;
+    return seam;
+}
+float SoilChip67(float2 q,float salt,float cut,out float centre){
+    float2 k=floor(q),f=frac(q);
+    float a=SoilHash67(k+salt);
+    float2 midpoint=.25+float2(SoilHash67(k+13.7),SoilHash67(k+31.2))*.5;
+    float2 delta=abs(f-midpoint);
+    float edge=max(delta.x,delta.y);
+    float aa=max(.006,fwidth(edge)*.45);
+    centre=a;
+    return (1.-smoothstep(.13-aa,.22+aa,edge))*step(cut,a)*SoilDetail67(q);
+}
+float3 LandColour(float3 ground,float height,float2 p,inout float3 normal,float4 map,
+                  float damage,float3 view,float range,float shadow,out float3 spec){
     float island=_Island;
-    float4 weather=tex2D(_Weathering,p*.00617);
-    #if defined(STORM_XR)
-    float4 small=weather.barg;
-    #else
-    float4 small=tex2D(_Weathering,float2(.8*p.x+.6*p.y,.8*p.y-.6*p.x)*.0449);
-    #endif
-    float mixed=dot(weather-.5,float4(.81,.47,.29,.15));
-    float speck=dot(small-.5,float4(.31,.28,.22,.11));
-    float2 drift=(weather.ba-.5)*.167+(small.rg-.5)*.075;
-    float2 a=p+drift;
-    float2 across=float2(a.x*.6-a.y*.8,a.x*.8+a.y*.6);
-    float4 sand=tex2D(_Littoral,a/6.81);
-    float4 leaf=tex2D(_Wild,across/3.67);
-    float4 rock=tex2D(_Aggregate,p/5.83);
-    float4 tar=tex2D(_Paving,p/5.46);
-    #if defined(STORM_XR)
-    float4 flake=tar.grba;
-    #else
-    float4 flake=tex2D(_Paving,across/1.697);
-    #endif
-    float coastal=island*(1.-smoothstep(-2.87,-1.03,height+.17*mixed));
-    float salt=island*(1.-smoothstep(-3.38,-2.61,height+speck*.22+.037*sin(_Time.y*1.6+p.x*.973+p.y*.46)));
-    float smoothness=smoothstep(.57,.98,normal.y);
-    float patch=ground.g-ground.r+.11*mixed+.069*speck;
-    float grass=smoothstep(-.032,.073,patch)*(1.-coastal)*smoothness;
-    grass*=lerp(saturate(1.0+patch*1.43),1.,island);
-    float rockiness=saturate(1.-smoothness+.38*smoothstep(.23,.71,mixed+speck)-.18*coastal);
-    float roadway=smoothstep(.046,.396,map.r+.112*speck+.066*(rock.b-.5));
-    float shoulder=saturate(1.-smoothstep(.415,.66,map.r));
-    float ruts=smoothstep(.657,.957,map.r);
-    float litter=shoulder*smoothstep(.08,.38,map.r+speck*.112);
-    float3 sandLight=lerp(float3(.618,.503,.392),float3(.852,.749,.568),island);
-    float3 sandDark=lerp(float3(.436,.338,.259),float3(.649,.524,.353),island);
-    float3 stone=lerp(float3(.359,.311,.269),float3(.493,.461,.383),weather.g);
-    float3 beach=lerp(sandDark,sandLight,saturate(.55+.55*mixed+.41*speck+.22*coastal));
-    beach*=.854+.327*sand.b;
-    beach+=float3(.122,.112,.103)*sand.a*(.22+small.g);
-    beach=lerp(beach,beach*float3(.611,.664,.674),salt);
-    float3 blades=lerp(float3(.227,.305,.149),float3(.463,.541,.276),saturate(.49+.64*mixed+.43*speck));
-    blades+=float3(.106,.061,-.032)*(leaf.a-.31);
-    blades*=.64+.717*leaf.b;
-    float3 exposed=lerp(beach,blades,grass);
-    // Keep broad colours inherited from the voxelised scenery, but exclude the old metre-wide road bleed.
-    float value=dot(ground,float3(.26,.64,.1));
-    float original=smoothstep(.32,.68,value);
-    exposed=lerp(exposed,exposed*(.838+.245*original)+.078*ground,.74);
-    stone*=.525+.933*rock.b;
-    exposed=lerp(exposed,stone,saturate(rockiness+.29*litter+.17*step(.74,small.a)));
-    float3 surface=lerp(float3(.227,.231,.254),float3(.296,.289,.264),island);
-    float pavement=.89+.115*mixed+.097*speck+.048*weather.b+.06*small.g;
-    pavement+=.506*(tar.b-.473)+.334*(flake.b-.479);
-    surface*=pavement*(1.-ruts*(.092+.098*weather.g));
-    surface+=float3(.146,.119,.079)*litter*(.66+.6*small.g);
-    float3 soil=lerp(exposed,surface,roadway);
-    float3 paint=lerp(float3(.839,.826,.76),float3(.928,.642,.167),map.b);
-    float stripe=saturate(1.46*max(map.b,map.g))*smoothstep(.096,.353,tar.b+speck*.106-.49*tar.a);
-    soil=lerp(soil,paint*(.79+.29*flake.b+.18*speck),stripe);
-    float3 broken=lerp(float3(.263,.172,.095),float3(.139,.134,.137),roadway);
-    soil=lerp(soil,broken*(.66+.69*rock.b),smoothstep(.025,.873,amount));
-    soil*=map.a*(1.-.126*rock.a*rockiness-.12*tar.a*roadway);
-    float2 wild=leaf.rg-.5;
-    float2 bend=lerp((sand.rg-.5)*.89,float2(.6*wild.x+.8*wild.y,.6*wild.y-.8*wild.x)*.89,grass);
-    bend=lerp(bend,(rock.rg-.5)*1.31,saturate(rockiness+.43*litter));
-    bend=lerp(bend,(tar.rg-.5)*.743+(flake.rg-.5)*.346,roadway);
-    bend=lerp(bend,(rock.rg-.5)*1.5,amount);
-    float falloff=1.-smoothstep(24.,132.,range);
-    normal=normalize(normal+float3(bend.x,0,bend.y)*falloff);
-    float gloss=saturate(salt*.87+roadway*(.063+.09*ruts)+AM_Wet*.13);
-    float fresnel=pow(1.-saturate(dot(view,normal)),3.);
-    float shine=pow(saturate(dot(normal,normalize(view+_WorldSpaceLightPos0.xyz))),lerp(34.,110.,gloss));
-    spec=gloss*(AM_Sun*shine*shadow*.305+AM_Haze*fresnel*.217);
-    return soil;
+    float dryPattern=SoilPatch67(p*.047+4.7);
+    float broad=SoilPatch67(p*.119+13.6);
+    float tide=island*(1.-smoothstep(-3.24,-1.03,height+.46*(dryPattern-.5)));
+    float tideWet=island*(1.-smoothstep(-3.53,-2.44,height+.29*(broad-.5)));
+    float rock=saturate((1-normal.y)*1.77+smoothstep(.61,.85,broad)*.46-.14*tide);
+    float green=smoothstep(-.038,.13,ground.g-ground.r+.17*(dryPattern-.5))*(1.-tide)*(1.-rock*.78);
+    float tarmac=smoothstep(.055,.42,map.r+.075*(broad-.5));
+    float shoulders=4.*tarmac*(1.-tarmac);
+    float cityPlaza=(1-island)*(1-tarmac)*smoothstep(.347,.65,dot(ground,float3(.25,.66,.09)))*
+        smoothstep(.75,.96,normal.y)*(1.-smoothstep(.28,.64,green));
+    float grainTone,pitTone;
+    float shell=SoilChip67(p*6.5,17.2,.665,grainTone);
+    float loose=SoilChip67(p*3.8,48.3,.57,pitTone);
+    float fine=SoilDetail67(p*13.)*(SoilHash67(floor(p*13.))-.5);
+    float2 block=SoilDetail67(p*4.)*float2(SoilHash67(floor(p*4.))-.5,SoilHash67(floor(p*4.)+17.1)-.5);
+    float3 sand=lerp(float3(.49,.372,.248),float3(.78,.667,.465),.25+.71*tide+.16*(dryPattern-.5));
+    sand*=1.+.23*block.x+.15*fine;
+    sand+=shell*float3(.17,.166,.136);
+    sand=lerp(sand,sand*float3(.65,.73,.77),tideWet*.8);
+    float3 lawn=lerp(float3(.205,.293,.132),float3(.365,.463,.206),broad);
+    lawn*=1.+.30*block.y+.14*fine;
+    lawn+=.070*loose*float3(.72,.48,.18);
+    float3 stone=lerp(float3(.345,.321,.288),float3(.55,.506,.429),dryPattern);
+    stone*=1.+.28*block.x+.22*loose*(pitTone-.25);
+    float3 dirt=lerp(lerp(sand,lawn,green),stone,saturate(rock+shoulders*.22));
+    float bevel,chip;float2 direction;
+    float2 q=float2(.7071*(p.x-p.y),.7071*(p.x+p.y))*float2(1.53,2.18);
+    float seam=SoilJoints67(q,.038,bevel,direction,chip);
+    float3 blocks=lerp(float3(.51,.463,.406),float3(.766,.696,.601),dryPattern);
+    blocks*=1.+chip*.18+fine*.09+bevel*.15-seam*.31;
+    float3 road=lerp(float3(.247,.262,.278),float3(.347,.333,.294),island);
+    road*=.91+.16*broad+.20*block.x+.15*fine+.23*shell*(grainTone-.22);
+    float rut=smoothstep(.69,.96,map.r);
+    road*=1-rut*(.064+.035*dryPattern);
+    float paint=saturate(1.40*max(map.b,map.g));
+    float3 stripe=lerp(float3(.861,.855,.781),float3(.961,.661,.232),saturate(map.b*1.45));
+    road=lerp(road,stripe*(1+.066*block.x+.118*fine),paint*(1-.22*loose));
+    float3 material=lerp(lerp(dirt,blocks,cityPlaza),road,tarmac);
+    float3 disturbed=lerp(float3(.288,.211,.145),float3(.18,.172,.168),tarmac)*(1.+.34*block.y+.22*loose);
+    material=lerp(material,disturbed,smoothstep(.015,.82,damage));
+    material*=.75+.25*map.a;
+    float near=1.-smoothstep(22.,86.,range);
+    float2 textureSlope=lerp(float2(block.x,block.y)*.105,direction*.18,cityPlaza)*(1.-tarmac)+
+        float2(fine*1.81,chip*.54)*tarmac*.036;
+    normal=normalize(normal+float3(textureSlope.x,0,textureSlope.y)*near);
+    float wet=saturate(.58*tideWet+.10*tarmac+AM_Wet*(.12+.21*tarmac));
+    float3 halfLight=normalize(view+_WorldSpaceLightPos0.xyz);
+    float glint=pow(saturate(dot(normal,halfLight)),lerp(32.,88.,wet));
+    float angle=pow(1.-saturate(dot(view,normal)),3.8);
+    spec=wet*(AM_Sun*glint*shadow*.32+AM_Haze*angle*.182);
+    return material;
 }

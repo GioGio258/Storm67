@@ -4,11 +4,6 @@ Shader "Storm67/Shore"
     _Ground ("Terrain", Float) = 1
     _Tint ("Tint",Color)=(1,1,1,1)
     _Sectors ("Sector detail",2D)="white"{}
-    _Littoral ("Coral beach",2D)="gray"{}
-    _Wild ("Meadow",2D)="gray"{}
-    _Aggregate ("Rock",2D)="gray"{}
-    _Paving ("Road",2D)="gray"{}
-    _Weathering ("Wear",2D)="gray"{}
     _Island ("Atoll", Float)=0
  }
  SubShader {

@@ -98,27 +98,12 @@ public partial class Frontline
         mesh.RecalculateNormals();mesh.RecalculateBounds();
         if(g.floor){g.floor.sharedMesh=null;g.floor.sharedMesh=mesh;}
     }
-    // Linear data: signed relief channels, a value channel and a per-material mask.
-    // Upload once and retain only GPU mip chains for the duration of this map.
-    readonly List<Texture2D> groundLayers=new List<Texture2D>();
     void SetGround(){
+        // New original terrain materials are defined in world units in the
+        // shader. The atlas is a lane/wear mask only, not a colour texture.
         groundPaint=new Material(Mat("Shore"));
         groundPaint.SetTexture("_Sectors",wearAtlas);
         groundPaint.SetFloat("_Island",arena==0?1:0);
-        var data=Resources.Load<TextAsset>("Tide/Ground67");
-        if(!data)throw new InvalidDataException("Missing ground data");
-        var raw=data.bytes;
-        if(raw.Length!=17825792)throw new InvalidDataException("Ground tile data mismatch");
-        int offset=0;
-        foreach(var key in new[]{"_Littoral","_Wild","_Aggregate","_Paving","_Weathering"}){
-            int size=key=="_Weathering"?512:1024;
-            var t=new Texture2D(size,size,TextureFormat.RGBA32,true,true){
-                name=key,wrapMode=TextureWrapMode.Repeat,anisoLevel=4,filterMode=FilterMode.Trilinear};
-            t.SetPixelData(raw,0,offset);
-            offset+=size*size*4;t.Apply(true,true);groundLayers.Add(t);
-            groundPaint.SetTexture(key,t);
-        }
-        Resources.UnloadAsset(data);
     }
     void TerrainMesh(){
         const int edge=32;
@@ -255,8 +240,6 @@ public partial class Frontline
         foreach(var buffer in facePools)buffer.Release();
         facePools.Clear();
         if(groundPaint)Destroy(groundPaint);
-        foreach(var layer in groundLayers)Destroy(layer);
-        groundLayers.Clear();
         if(wearAtlas)Destroy(wearAtlas);
         if(region==this)region=null;
     }
