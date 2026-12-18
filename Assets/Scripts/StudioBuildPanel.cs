@@ -12,7 +12,7 @@ public partial class Frontline
         for(int k=0;k<4;k++){
             float left=x+k*72;
             if(LabButton(buildLabels[k],left,214,67,34,(int)build==k)){
-                CompleteGesture();build=(BuildMode)k;studioTipUntil=0;
+                CompleteGesture();ClearStudioSelection();build=(BuildMode)k;studioTipUntil=0;
             }
             if((int)build==k&&k>1)Box(left,245,67,3,k==2?coral:gold);
         }
@@ -72,7 +72,7 @@ public partial class Frontline
         
         int n=0;
         foreach(var e in plan)if(e.map==arena)n++;
-        Text("中键聚焦    Q / E 升降",x,607,13,muted);
+        Text(vr?"中键聚焦    Q / E 升降":"中键绕点    空格 / Ctrl 升降",x,607,13,muted);
         Bold(n+" 处改动",x+283,607,13,teal,2);
     }
 }

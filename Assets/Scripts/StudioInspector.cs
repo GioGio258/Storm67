@@ -35,7 +35,13 @@ public partial class Frontline
         return rule==null?100:rule.strength;
     }
     void ChangeLot(int v){
-        var id=LabLotId;
+        if(studioSelection.Count==0){ChangeLot(LabLotId,v);return;}
+        foreach(int n in studioSelection){
+            var h=designBuildings[n];
+            if(!h.permanent||h.customLock)ChangeLot(StudioId(h),v);
+        }
+    }
+    void ChangeLot(string id,int v){
         var existing=LotChange(working,id);
         if(v==100){if(existing!=null)working.lots.Remove(existing);return;}
         if(existing!=null){existing.strength=v;return;}
@@ -44,16 +50,23 @@ public partial class Frontline
     void SetLot(int v)=>EditRules("建筑强度",()=>ChangeLot(v));
     void LotInspector(){
         float x=InspectorX+22;
-        LabPicker(LabTitle,169);
+        if(LabShell!=null||sectionKey!=null)LabPicker(LabTitle,169);
         ConstructionTabs(x);
         if(build!=BuildMode.Select){ConstructionInspector(x);return;}
-        bool locked=LabReadOnly,imported=sectionKey!=null;
-        int v=LotStrength();
+        if(LabShell==null&&sectionKey==null)return;
+        bool batch=studioSelection.Count!=0;
+        bool locked=batch?!SelectionEditable():LabReadOnly,imported=sectionKey!=null;
+        int v=batch?100:LotStrength();
+        if(batch)foreach(int n in studioSelection){
+            var h=designBuildings[n];
+            if(h.permanent&&!h.customLock)continue;
+            v=LotChange(working,StudioId(h))?.strength??100;break;
+        }
         var b=CurrentBox;
         Box(x,256,283,52,studioCard);
-        Bold(locked?"固定保留":imported?"街区地块":LabShell.span?"桥梁分段":LabShell.guarded?"据点建筑":"独立建筑",
+        Bold(batch?"批量选中":locked?"固定保留":imported?"街区地块":LabShell.span?"桥梁分段":LabShell.guarded?"据点建筑":"独立建筑",
             x+13,272,15,locked?gold:teal);
-        string number=imported?"16 × 16 m":(labStructure+1).ToString("00")+"   /   "+designBuildings.Count;
+        string number=batch?studioSelection.Count+" 座":imported?"16 × 16 m":(labStructure+1).ToString("00")+"   /   "+designBuildings.Count;
         Bold(number,x+270,272,14,paper,2);
         Text("X  "+b.center.x.ToString("0.0")+"      Z  "+b.center.z.ToString("0.0"),x+13,294,14,muted);
         if(!imported)Text(LabShell.floors+" 层",x+270,294,14,muted,true,2);
@@ -63,9 +76,9 @@ public partial class Frontline
             
             
         }else{
-            if(LabButton("可破坏",x,341,139,33,v>0)&&v==0)SetLot(100);
-            if(LabButton("不可破坏",x+144,341,139,33,v==0)&&v>0)SetLot(0);
-            if(v>0){
+            if(LabButton("可破坏",x,341,139,33,v>0)&&(batch||v==0))SetLot(100);
+            if(LabButton("不可破坏",x+144,341,139,33,v==0)&&(batch||v>0))SetLot(0);
+            if(batch||v>0){
                 int n=LabSlider(3,"强度系数",v,25,400,5,407);
                 if(n!=v)ChangeLot(n);
                 if(LabButton("易碎",x,461,91,32,v==50))SetLot(50);
@@ -77,10 +90,11 @@ public partial class Frontline
             }
         }
         if(LabButton("定位    F",x,513,139,33))RestoreLabView();
-        if(LabButton("还原这处",x+144,513,139,33,false,false,
-            LotChange(working,LabLotId)!=null||plan.Exists(PartInSelection)))ResetParts(false);
+        if(LabButton(batch?"还原所选":"还原这处",x+144,513,139,33,false,false,
+            (batch?SelectionEditable():LotChange(working,LabLotId)!=null)||plan.Exists(PartInSelection)))ResetParts(false);
         
-        Text("中键聚焦    Q / E 升降    左右键切换",x,605,14,muted);
+        if(!vr)StudioSelectTools(x);
+        else Text("中键聚焦    Q / E 升降    左右键切换",x,605,14,muted);
     }
     void NearestLabZone(Vector3 point,bool jump){
         float best=float.MaxValue;int pick=0;

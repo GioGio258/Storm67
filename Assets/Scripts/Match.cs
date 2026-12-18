@@ -19,6 +19,7 @@ public partial class Frontline
         public int upperSamples;
         public float radius,walkExtent,tolerance=FloorTolerance;
         public bool natural;
+        public bool AttackerSecured=>DesktopRules67.AttackerSecured(closed,owner,balance,bodies[1]);
         public bool Contested=>bodies[0]>0&&bodies[1]>0;
         public bool Hot=>Contested||Time.time<alert;
         public bool Secure(int team)=>!closed&&owner==team&&!Hot&&Abs(balance)>.72f;
@@ -217,8 +218,10 @@ public partial class Frontline
         if(team==side&&order>=0&&Time.time<orderTime&&!sites[order].closed)return order;
         if(Assault){
             int k=FirstActive;
-            if(sites[k].closed)return k+1;
-            return !sites[k+1].closed&&sites[k+1].Hot&&!sites[k].Hot?k+1:k;
+            int Priority(Site a)=>a.closed?-100:team==0?
+                (a.AttackerSecured?-10:0)+(a.Contested?2:0):
+                (a.owner!=1?9:0)+(a.bodies[0]>0?5:0)+(a.Hot?2:0);
+            return Priority(sites[k+1])>Priority(sites[k])?k+1:k;
         }
         int mid=Middle(team);
         if(sites[mid].owner!=team||sites[mid].Hot)return mid;
@@ -277,7 +280,6 @@ public partial class Frontline
             battleNotes.Add(now==side?BattleEvent67.Captured:BattleEvent67.Lost,a.id,elapsed);
         NoticeTeam(now,Letter(a.id)+"   "+a.name);
         Sound(now==side?"claim":"lost",.62f);
-        if(Assault&&now==0)a.closed=true;
     }
     void NoticeTeam(int t,string id){
         FlagFeed(id,(t==side?"我方":"对方")+"已控制",TintOf(t));
@@ -286,8 +288,18 @@ public partial class Frontline
         losses++;
         if(!Assault||team==0)tickets[team]=Max(0,tickets[team]-1);
     }
+    bool StageReady(){
+        if(stage>=SectorTotal)return false;
+        for(int i=FirstActive;i<stageEnd;i++)if(!sites[i].AttackerSecured)return false;
+        return true;
+    }
     void NextStage(){
         bool extended=overtime;
+        for(int i=FirstActive;i<stageEnd;i++){
+            sites[i].closed=true;
+            sites[i].bodies[0]=sites[i].bodies[1]=0;
+            sites[i].alert=0;
+        }
         lastStand=grace=0;
         stage++;phaseTime=Time.time;ClearSquadOrder();
         battleNotes.Add(BattleEvent67.Sector,stage,elapsed);
@@ -331,7 +343,7 @@ public partial class Frontline
         if(Time.time>=stageDelay)foreach(var a in sites)SiteTick(a,dt);
         CountSites();
         if(Assault){
-            if(controlled[0]>=stageEnd){NextStage();if(winner>=0)return;}
+            if(StageReady()){NextStage();if(winner>=0)return;}
             if(LastContest(dt)){Finish(1,"防线坚守成功");return;}
         }else{
             int lead=controlled[0]-controlled[1];

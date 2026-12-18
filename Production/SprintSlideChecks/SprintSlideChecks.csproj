@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Scripts/SprintSlide67.cs" />
+    <Compile Include="../../Assets/Scripts/DesktopRules67.cs" />
+    <Compile Include="../../Assets/Scripts/LegMotion67.cs" />
     <Compile Include="../../Assets/Scripts/WakeLayout67.cs" />
     <Compile Include="../../Assets/Scripts/FrontRecovery67.cs" />
     <Compile Include="../../Assets/Scripts/PresentationTuning67.cs" />

@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using static UnityEngine.Mathf;
 using static Clay;
 
 public partial class Frontline
@@ -12,9 +13,15 @@ public partial class Frontline
         Physics.SyncTransforms();
         yield return Dress(0,site+Up(.035f),site+V(18,1.65f,0));
         var a=player;
+        Check(a.footL&&a.footR&&a.footL.parent==a.shinL&&a.footR.parent==a.shinR,"new ankle joints use the live body geometry");
+        Pose(a,0,true);
+        Check(Abs(a.footL.position.y-a.Pos.y-.155f)<.08f&&Abs(a.footR.position.y-a.Pos.y-.155f)<.08f,
+            "both upright soles are level and near the floor");
         const float dt=1f/32f;
         testCrouch=true;HumanControl(dt);testCrouch=false;
         Check(a.duck&&a.slideUntil<=Time.time,"crouch while idle does not slide");
+        yield return new WaitForSeconds(.17f);Pose(a,0,true);
+        Check(a.rig.localPosition.y<-.23f&&Abs(a.footL.position.y-a.Pos.y-.155f)<.10f,"crouch lowers the hips without lifting the boot");
         testCrouch=true;HumanControl(dt);testCrouch=false;
         testForward=true;testMove=XZ(1,0);
         testBackMouse=true;HumanControl(dt);testBackMouse=false;
@@ -25,6 +32,9 @@ public partial class Frontline
         Check(a.duck&&a.slideUntil>Time.time&&!a.sprinting,"running crouch enters a finite slide");
         yield return new WaitForSeconds(.15f);
         Check(a.Pos.x-x>1&&a.slideUntil>Time.time,"slide uses the grounded movement controller");
+        Pose(a,0,true);
+        Check(Vector3.Dot(a.footR.position-a.rig.position,a.go.transform.forward)>.21f&&
+            Abs(a.footR.position.y-a.Pos.y-.155f)<.14f,"slide projects the leading boot along the floor");
         var wall=Node("Slide test obstacle",V(a.Pos.x+1,site.y+1,a.Pos.z));
         Solid(wall,default,V(.24f,3,8));
         Physics.SyncTransforms();

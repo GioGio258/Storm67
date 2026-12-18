@@ -17,7 +17,7 @@ public partial class Frontline
             Teleport(player,at);player.invulnerable=Time.time+3;
         }
         MoveTo(0,.965f);yield return new WaitForSeconds(.51f);
-        Check(sites[0].closed&&sites[0].owner==0&&stage==0,"one objective is insufficient");
+        Check(!sites[0].closed&&sites[0].owner==0&&stage==0,"one objective stays open for recapture");
         MoveTo(1,.51f);tickets[0]=0;
         yield return new WaitForSeconds(.51f);
         Check(overtime&&winner<0&&grace>4.9f,"zero tickets while capturing");

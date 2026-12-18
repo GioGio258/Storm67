@@ -76,7 +76,7 @@ public partial class Frontline
             }
             float stop=Time.time+21;
             while(winner<0&&s.owner!=0&&Time.time<stop)yield return null;
-            Check(s.closed&&s.owner==0,"capture stage "+stage+" "+Letter(k));
+            Check(s.closed==(k%2==1)&&s.owner==0,"capture stage "+stage+" "+Letter(k));
         }
         Check(winner==0&&stage==SectorTotal&&page==Page.Results,"all sectors advance to attacking victory");
         Check(RankCount(honors)>=2&&victories==1&&battles==1,"victory honors");

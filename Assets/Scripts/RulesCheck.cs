@@ -134,7 +134,7 @@ public partial class Frontline
 
     IEnumerator LayoutTrial(){
         string prefix=SectorKey+(Assault?"Break":"Control");
-        int expected=Assault?(arena==0?10:6):5;
+        int expected=Assault?(arena==0?10:6):(arena==0?7:5);
         Check(SiteCount==expected&&layout.points.Length==expected,"layout selected "+prefix+" "+SiteCount);
         if(arena==0&&!Assault){
             Check(AtSea(HQ(0).x,HQ(0).z)==0&&AtSea(HQ(1).x,HQ(1).z)==1,"Wake carrier headquarters");
@@ -226,7 +226,30 @@ public partial class Frontline
             hoverPoint=new Vector2(-1,-1);PageTo(Page.Play);
         }
         VerifyOccupants();
+        if(Assault)VerifyStageRecapture();
         Debug.Log($"S67_ROUTE {prefix} sites={SiteCount} stations={garages.Length} landings={registeredLandings}");
+    }
+    void VerifyStageRecapture(){
+        ConfigureSites();
+        var a=sites[FirstActive];var b=sites[FirstActive+1];
+        var infantry=actors.Find(u=>u!=player&&u.team==1);
+        var opposing=actors.Find(u=>u!=player&&u.team==0);
+        // Put the actual occupants onto the flags, not just into the count fields.
+        Retire(player);
+        Spawn(opposing,a.pos+Up(.08f));SiteTick(a,40);
+        Check(a.owner==0&&!a.closed&&!StageReady(),"taking A leaves it open for recapture");
+        Retire(opposing);Spawn(infantry,a.pos+Up(.08f));SiteTick(a,40);
+        Check(a.owner==1&&!a.closed&&!StageReady(),"defenders fully retake A");
+        Retire(infantry);Spawn(opposing,a.pos+Up(.08f));SiteTick(a,40);
+        Teleport(opposing,b.pos+Up(.08f));Spawn(infantry,b.pos+Up(.08f));SiteTick(b,40);
+        Check(b.Contested&&!StageReady(),"contested B cannot advance the sector");
+        Retire(infantry);SiteTick(b,40);
+        Check(b.owner==0&&StageReady()&&!a.closed&&!b.closed,"both secured are ready before sector advance");
+        NextStage();
+        Spawn(infantry,a.pos+Up(.08f));SiteTick(a,40);
+        Check(a.closed&&b.closed&&a.owner==0&&FirstActive==2,"completed A stays locked after the next stage opens");
+        Retire(infantry);Retire(opposing);
+        ConfigureSites();MoveFront();
     }
     // Exercise SiteTick as well as the pure footprint function. Isolate one
     // live player from the normal first wave for each controlled measurement.
@@ -238,7 +261,7 @@ public partial class Frontline
             return s.bodies[side]==(expect?1:0)&&s.bodies[1-side]==0&&
                 (expect?s.balance*Sign(side)>.01f:Abs(s.balance)<.00001f);
         }
-        string levels=arena==0?(Assault?"1000010000":"01000"):(Assault?"011111":"10111");
+        string levels=arena==0?(Assault?"1000010000":"1010000"):(Assault?"011111":"10111");
         int open=0;
         foreach(var s in sites){
             bool multi=levels[s.id]=='1';

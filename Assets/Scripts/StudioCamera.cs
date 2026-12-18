@@ -8,7 +8,9 @@ public partial class Frontline
 {
     int labClicks,labZone,labItem,labStructure;
     float labClickUntil,labYaw,labPitch,labRange,labModelTurn,labModelTilt,labModelSize=1;
-    Vector3 labCenter;
+    Vector3 labCenter,labOrbitPivot;
+    bool labOrbit;
+    bool StudioCtrl=>Held(KeyCode.LeftControl)||Held(KeyCode.RightControl);
     bool focusedBody;
     int savedTour,oldExhibit;
     string sectionKey;
@@ -44,7 +46,7 @@ public partial class Frontline
         reopenLab=-1;
         exhibition.SetActive(false);PageTo(Page.Studio);
         savedTour=tourTab;oldExhibit=exhibits[5];savedRigIndex=exhibits[4];
-        StartDesign();build=BuildMode.Select;
+        StartDesign();build=BuildMode.Select;studioSelect=StudioSelect.Point;ClearStudioSelection();
         designBuildings.Clear();
         foreach(var h in blocks)if(!h.pavement&&!h.ruin&&!h.rubble)designBuildings.Add(h);
         foreach(var h in barriers)if(!h.pavement&&!h.ruin&&!h.rubble&&!designBuildings.Contains(h))designBuildings.Add(h);
@@ -84,7 +86,7 @@ public partial class Frontline
         labModelSize=1;labModelTilt=labModelTurn=0;
     }
     void SelectLab(LabTab tab){
-        CompleteGesture();CloseLabModel();lab=tab;
+        CompleteGesture();CloseLabModel();lab=tab;labOrbit=false;CancelStudioSelection();
         showBrush=false;studioTipUntil=0;
         if(tab==LabTab.Structure)FrameLot();
         if(tab==LabTab.Zone)FrameZone();
@@ -103,7 +105,9 @@ public partial class Frontline
     void CycleLab(int step){
         CompleteGesture();
         if(lab==LabTab.Structure){
+            ClearStudioSelection();
             int n=designBuildings.Count;
+            if(n==0)return;
             labStructure=(n+labStructure+step)%n;sectionKey=null;FrameLot();
         }else if(lab==LabTab.Zone){
             labZone=(SiteCount+labZone+step)%SiteCount;FrameZone();
@@ -150,12 +154,17 @@ public partial class Frontline
             if(Key(KeyCode.Escape))pendingLab=LabAction.None;
             return;
         }
-        if(Key(KeyCode.Escape)){RequestDesign(LabAction.Lobby);return;}
+        if(Key(KeyCode.Escape)){if(!CancelStudioSelection())RequestDesign(LabAction.Lobby);return;}
         if(Held(KeyCode.LeftControl)||Held(KeyCode.RightControl)){
             if(Key(KeyCode.S))SaveDesign();
             if(Key(KeyCode.Z))ChangeHistory(Held(KeyCode.LeftShift)||Held(KeyCode.RightShift));
             else if(Key(KeyCode.Y))ChangeHistory(true);
             return;
+        }
+        if(!vr&&lab==LabTab.Structure&&build==BuildMode.Select){
+            if(Key(KeyCode.B))studioSelect=StudioSelect.Box;
+            if(Key(KeyCode.C))studioSelect=StudioSelect.Circle;
+            if(Key(KeyCode.L))studioSelect=StudioSelect.Lasso;
         }
         for(int i=0;i<5;i++)if(Key(KeyCode.Alpha1+i))SelectLab((LabTab)i);
         if(lab==LabTab.Structure&&Key(KeyCode.R)&&build!=BuildMode.Select)RotatePart();
@@ -164,11 +173,25 @@ public partial class Frontline
         if(Key(KeyCode.RightBracket)||Key(KeyCode.RightArrow))CycleLab(1);
     }
     void StudioMotion(float dt){
-        if(pendingLab!=LabAction.None)return;
-        var ctrl=Held(KeyCode.LeftControl)||Held(KeyCode.RightControl);
-        float wheel=OverScene&&!exam&&dt>0?PointerScroll:0;
-        float dx=HeldClick(1)&&dt>0?PointerDX:0;
-        float dy=HeldClick(1)&&dt>0?PointerDY:0;
+        if(pendingLab!=LabAction.None){labOrbit=false;CancelStudioSelection();return;}
+        var ctrl=StudioCtrl;
+        float wheel=OverScene&&!exam&&dt>0&&!studioSelecting?PointerScroll:0;
+        if(!vr){
+            if(!HeldClick(2))labOrbit=false;
+            if(dt>0&&Click(2)&&!studioSelecting){
+                var mouse=Input.mousePosition;
+                float mx=W*mouse.x/Max(1,Screen.width),my=H*(1-mouse.y/Max(1,Screen.height));
+                labOrbit=mx>228&&mx<InspectorX-10&&my>84&&my<H-66;
+                if(labOrbit){
+                    if(Physics.Raycast(cam.ScreenPointToRay(mouse),out var hit,740,Scenery,QueryTriggerInteraction.Ignore))
+                        labOrbitPivot=hit.point;
+                    else labOrbitPivot=labCenter;
+                }
+            }
+        }
+        bool pan=labOrbit&&AddSelection&&!focusedBody;
+        bool turning=dt>0&&!studioSelecting&&(HeldClick(1)||labOrbit);
+        float dx=turning?PointerDX:0,dy=turning?PointerDY:0;
         if(focusedBody){
             labModelTurn+=dx*3.6f;
             labModelTilt=Clamp(labModelTilt-dy*3.1f,-82,82);
@@ -183,26 +206,44 @@ public partial class Frontline
             return;
         }
         labRange=Clamp(labRange*Pow(.886f,wheel),lab==LabTab.Structure?1.6f:7,373);
-        labYaw=Repeat(labYaw+dx*2.7f,360);labPitch=Clamp(labPitch-2.46f*dy,lab==LabTab.Structure?-54:10,89.9f);
-        float x=ctrl?0:(Held(KeyCode.D)?1:0)-(Held(KeyCode.A)?1:0);
-        float z=ctrl?0:(Held(KeyCode.W)?1:0)-(Held(KeyCode.S)?1:0);
-        var dir=Vector3.ClampMagnitude(Y(labYaw)*XZ(x,z),1);
-        if(dir.sqrMagnitude>0&&dt>0){
-            labCenter+=dir*dt*Max(7,labRange*.7f)*(Held(KeyCode.LeftShift)?2.6f:1);
-            labCenter.x=Clamp(labCenter.x,-306,306);labCenter.z=Clamp(labCenter.z,-238,238);
-            if(lab!=LabTab.Structure)labCenter.y=Height(labCenter);
-        }
-        if(lab==LabTab.Structure&&!ctrl){
-            int lift=(Held(KeyCode.E)?1:0)-(Held(KeyCode.Q)?1:0);
-            labCenter.y=Clamp(labCenter.y+lift*dt*Max(3,labRange*.47f),Height(labCenter)-.2f,205);
+        if(!pan){
+            labYaw=Repeat(labYaw+dx*2.7f,360);
+            labPitch=Clamp(labPitch-2.46f*dy,!vr||lab==LabTab.Structure?-54:10,89.9f);
         }
         cam.fieldOfView=48;
         var rot=Quaternion.Euler(labPitch,labYaw,0);
         var offset=V((.5f-SceneX/W)*2*Tan(24*Deg2Rad)*cam.aspect,.012f,-1);
+        if(labOrbit&&(Abs(dx)+Abs(dy)>.0001f)){
+            if(pan){
+                var shift=cam.transform.rotation*V(-dx,-dy,0)*Max(1,(labOrbitPivot-cam.transform.position).magnitude)*.023f;
+                labCenter+=shift;labOrbitPivot+=shift;
+            }else labCenter=StudioOrbitCenter(labOrbitPivot,cam.transform.position,cam.transform.rotation,rot,offset,labRange);
+        }
+        float x=ctrl?0:(Held(KeyCode.D)?1:0)-(Held(KeyCode.A)?1:0);
+        float z=ctrl?0:(Held(KeyCode.W)?1:0)-(Held(KeyCode.S)?1:0);
+        var dir=Vector3.ClampMagnitude(Y(labYaw)*XZ(x,z),1);
+        if(!studioSelecting&&!labOrbit&&dir.sqrMagnitude>0&&dt>0){
+            labCenter+=dir*dt*Max(7,labRange*.7f)*(Held(KeyCode.LeftShift)?2.6f:1);
+            labCenter.x=Clamp(labCenter.x,-306,306);labCenter.z=Clamp(labCenter.z,-238,238);
+            if(vr&&lab!=LabTab.Structure)labCenter.y=Height(labCenter);
+        }
+        if(!studioSelecting&&!labOrbit){
+            int lift=vr?(lab==LabTab.Structure&&!ctrl?(Held(KeyCode.E)?1:0)-(Held(KeyCode.Q)?1:0):0):
+                (Held(KeyCode.Space)?1:0)-(ctrl&&!Held(KeyCode.S)&&!Held(KeyCode.Z)&&!Held(KeyCode.Y)?1:0);
+            labCenter.y=DesktopRules67.Lift(labCenter.y,lift,dt,labRange);
+            if(vr&&lab==LabTab.Structure)labCenter.y=Clamp(labCenter.y,Height(labCenter)-.2f,205);
+        }
         var pos=labCenter+rot*offset*labRange;
-        pos.y=Max(pos.y,Height(pos)+1.37f,arena==0?WaterY+.4f:-20);
+        float floor=Max(Height(pos)+(vr?1.37f:.43f),arena==0?WaterY+.4f:-20);
+        float y=DesktopRules67.CameraHeight(pos.y,floor);
+        if(!vr)labCenter.y+=y-pos.y;
+        pos.y=y;
         cam.transform.SetPositionAndRotation(pos,rot);
     }
+    // Rotate both the camera and its radius from the clicked point, then recover
+    // the framing centre so releasing the button does not recenter the view.
+    static Vector3 StudioOrbitCenter(Vector3 pivot,Vector3 position,Quaternion before,Quaternion after,Vector3 offset,float range)=>
+        pivot+after*Quaternion.Inverse(before)*(position-pivot)-after*offset*range;
     // Fit the model between the toolbars, not just inside the physical camera.
     // Each limit is a support plane of the actual block geometry.
     Vector3 LabModelFit(Quaternion q){
@@ -216,6 +257,7 @@ public partial class Frontline
         return V((lo-hi+(l+r)*z)*.5f,(down-up+(b+t)*z)*.5f,z);
     }
     void PointLot(){
+        ClearStudioSelection();
         if(FindSurface(LabRay,out var face)&&!face.soil){
             FocusSurface(face);
             if(face.owner==null)LabInfo("已选中街区墙体    ·    可局部改建");
@@ -238,10 +280,9 @@ public partial class Frontline
         if(strokeWidth>1.7f)Line(u.x,u.y,v.x,v.y,strokeWidth+1.7f,ink,opacity*.46f);
         Line(u.x,u.y,v.x,v.y,strokeWidth,c,opacity);
     }
-    void LotOutline(){
-        var box=CurrentBox;
+    void LotOutline()=>LotOutline(CurrentBox,LabReadOnly?gold:teal);
+    void LotOutline(Bounds box,int col){
         var low=box.min;var top=box.max;
-        int col=LabReadOnly?gold:teal;
         var row=Up(top.y-low.y);
         for(int j=0;j<4;j++){
             Vector3 CornerPoint(int k)=>V((k&3)==0||(k&3)==3?low.x:top.x,low.y,(k&3)<2?low.z:top.z);

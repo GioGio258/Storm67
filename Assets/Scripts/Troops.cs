@@ -28,6 +28,10 @@ public partial class Frontline
         public bool down,swimming,glide,duck,prone,sprinting,bracing;
         public string call;
         public GameObject go,wing;
+        public bool legGround;
+        public float legAir,legFloor,legCycle,legAmount,legProbe,legLand;
+        public Vector3 legDir,legNormal;
+        public Transform footL,footR;
         public Transform rig,head,armL,armR,handL,handR,thighL,thighR,shinL,shinR;
         public Vector3 v,anchor,previous,path,avoid,lastPos,home,dash,touchdown;
         public float exitTime,reportAt,outTime,evacUntil,slideAgain;
@@ -77,6 +81,10 @@ public partial class Frontline
         u.mainGear=WeaponDisplay(u.primary,t,Coat(u.team),personal:u==player);
         u.backupGear=WeaponDisplay(4,t,Coat(u.team),personal:u==player);
         u.backupGear.gameObject.SetActive(false);
+        if(!vr){
+            u.footL=FootJoint67(bodies[u.role],u.shinL,Coat(u.team));
+            u.footR=FootJoint67(bodies[u.role],u.shinR,Coat(u.team));
+        }
         u.shinL.SetParent(u.thighL,true);u.shinR.SetParent(u.thighR,true);
     }
     void BuildRoster(){
@@ -106,6 +114,8 @@ public partial class Frontline
         u.hasExit=false;u.exitTime=u.sectorSteerUntil=0;u.touchdown=default;u.frontProgress=default;
         u.visualBoltAt=u.visualBoltSpan=u.boltReadyAt=0;u.reloadWasEmpty=u.queuedBoltReload=false;
         u.slideAgain=0;u.slideHeading=default;
+        u.legAir=u.legFloor=u.legAmount=u.legProbe=u.legLand=0;u.legDir=default;
+        u.legNormal=Vector3.up;u.legGround=true;u.legCycle=u.id*.316f%1;
         u.lastHurt=-100;u.recoverAfter=0;u.loadAt=u.recharge=u.charge=u.low=u.zoom=u.stuck=u.panic=u.stagger=u.jolt=0;
         u.evacUntil=u.outTime=u.reportAt=u.slideUntil=u.respawnAt=u.spotted=u.detour=u.boost=u.thinkAt=u.planAt=u.brake=u.progressAt=0;
         u.gadgetAt=u.orbAt=Time.time+(u==player?.12f:Random.Range(2f,9f));
@@ -120,6 +130,7 @@ public partial class Frontline
     }
     void Teleport(Unit u,Vector3 p){
         if(u==player)jumpSlide.Clear();
+        u.legProbe=u.legFloor=u.legLand=0;u.legNormal=Vector3.up;
         bool enabled=u.cc.enabled;
         u.cc.enabled=false;u.go.transform.position=p;
         u.cc.enabled=enabled;u.vy=0;u.speed=0;u.v=Vector3.zero;u.lastPos=p;UpdateActorCell(u);
@@ -130,8 +141,10 @@ public partial class Frontline
             u.mainGear.gameObject.SetActive(false);u.backupGear.gameObject.SetActive(false);
             u.rig.localRotation=Quaternion.Euler(0,0,81);
             u.rig.localPosition=V(.65f,.14f,0);u.thighL.localRotation=Quaternion.Euler(-47,0,4);u.shinL.localRotation=Quaternion.Euler(78,0,0);
+            if(u.footL){u.footL.localRotation=u.footR.localRotation=Quaternion.identity;}
             u.armL.localRotation=Quaternion.Euler(-43,0,-12);u.armR.localRotation=Quaternion.Euler(-112,0,67);return;
         }
+        if(u.footL){u.footL.localRotation=u.footR.localRotation=Quaternion.identity;}
         if(u.cable!=null){SuspendedPose(u);return;}
         float pace=Clamp01(u.speed/3.3f),run=Clamp01((u.speed-3)/5),low=u.low;
         bool firing=Time.time<u.fireAt+.252f||u.target!=null;
@@ -147,14 +160,7 @@ public partial class Frontline
         u.thighR.localRotation=Quaternion.Euler(u.glide?-31:-limb-10*run-low*64,0,6*low);
         u.shinL.localRotation=Quaternion.Euler(u.glide?41:Max(0,second)*knee+low*79,0,0);
         u.shinR.localRotation=Quaternion.Euler(u.glide?31:Max(0,-second)*knee+low*79,0,0);
-        if(u==player&&!vr&&Time.time<u.slideUntil){
-            float sit=Sin(PI*Clamp01((u.slideUntil-Time.time)/SprintSlide67.Duration));
-            u.rig.localRotation*=Quaternion.Euler(-14*sit,0,0);
-            u.thighL.localRotation*=Quaternion.Euler(-16*sit,0,-5*sit);
-            u.thighR.localRotation*=Quaternion.Euler(-21*sit,0,5*sit);
-            u.shinL.localRotation*=Quaternion.Euler(-52*sit,0,0);
-            u.shinR.localRotation*=Quaternion.Euler(-46*sit,0,0);
-        }
+        if(!vr&&u.footL&&!prone&&!u.swimming&&!u.glide&&u.ride==null)LandLegs67(u,low);
         if(lowerOnly)return;
         u.armL.localRotation=Quaternion.Euler(u.glide?-133:u.swimming?-96+second*77:firing?-47+u.pitch*.46f:5-limb,0,u.glide?-29:firing?9:-6);
         u.armR.localRotation=Quaternion.Euler(u.glide?-133:u.swimming?-96-second*77:firing?-83+u.pitch:-1+limb,0,u.glide?29:firing?-7:6);
@@ -288,6 +294,7 @@ public partial class Frontline
             Vector3.Dot(Flat(u.Pos-p),u.slideHeading),u.v.magnitude*dt))StopFootSlide(u,true);
         if((flags&CollisionFlags.Above)!=0&&u.vy>0)u.vy=0;
         u.speed=Vector3.Magnitude(Flat(u.Pos-p))/Max(.0001f,dt);
+        if(!vr)LegContact67(u,!water&&!u.glide&&u.vy<=0&&((flags&CollisionFlags.Below)!=0||onGround),dt);
         if(!sliding&&u.speed>2.65f&&Time.time>u.lastStep&&(water||onGround)){
             u.lastStep=Time.time+Clamp(1.684f/u.speed,.229f,.465f);
             string step=water?"water":OnDeck(p.x,p.z,out _)?"footboard":arena==0&&!RoadAt(p.x,p.z)?"grit":"step";

@@ -92,9 +92,13 @@ public partial class Frontline
     // Hold the final objective in the current sector a little longer when time or tickets run out.
     bool LastContest(float dt){
         if(tickets[0]>0&&remaining>0){lastStand=grace=0;return false;}
-        bool contest=false;
-        if(controlled[0]==stageEnd-1)
-            foreach(var a in sites)if(!a.closed&&a.bodies[0]>0)contest=true;
+        int unsecured=0;bool pressing=false;
+        for(int i=FirstActive;i<stageEnd;i++){
+            var a=sites[i];
+            if(a.AttackerSecured)continue;
+            unsecured++;pressing|=a.bodies[0]>0;
+        }
+        bool contest=unsecured==1&&pressing;
         if(!overtime){
             if(!contest)return true;
             lastStand=25;

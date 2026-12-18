@@ -136,6 +136,13 @@ public partial class Frontline
     }
     bool PartInSelection(PartEdit e){
         if(e.map!=arena)return false;
+        if(studioSelection.Count!=0){
+            foreach(int n in studioSelection){
+                var h=designBuildings[n];
+                if((!h.permanent||h.customLock)&&e.lot==StudioId(h))return true;
+            }
+            return false;
+        }
         if(e.lot!=DistrictBrush)return sectionKey==null&&e.lot==LabLotId;
         var p=PlanTile(e.center);
         return sectionKey==DistrictId(p.x,p.z);
@@ -192,7 +199,7 @@ public partial class Frontline
             }
             contact=brushFace.anchor;
         }
-        if(Click(2)){
+        if(vr&&Click(2)){
             labCenter=contact;labRange=Clamp(labRange*.51f,3.6f,36);StudioMotion(0);return;
         }
         if(build==BuildMode.Select)return;

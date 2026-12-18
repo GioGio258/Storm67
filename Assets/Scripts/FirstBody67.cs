@@ -7,7 +7,7 @@ public partial class Frontline
     internal const int PersonalLayer=30;
     GameObject firstBody;
     Transform bodySource;
-    readonly Transform[] lowerParts=new Transform[5], lowerSource=new Transform[5];
+    readonly Transform[] lowerParts=new Transform[7], lowerSource=new Transform[7];
     Material firstBodyMaterial;
     void HideFirstBody(){if(travelBody&&travelBody.gameObject.activeSelf)travelBody.gameObject.SetActive(false);if(firstBody&&firstBody.activeSelf)firstBody.SetActive(false);}
     void UpdateFirstBody(Unit a,float dt){
@@ -26,7 +26,7 @@ public partial class Frontline
             bodySource=a.rig;
             firstBody=Node("第一人称身体",default,a.go.transform,PersonalLayer);
             lowerSource[0]=a.rig;lowerSource[1]=a.thighL;lowerSource[2]=a.thighR;
-            lowerSource[3]=a.shinL;lowerSource[4]=a.shinR;
+            lowerSource[3]=a.shinL;lowerSource[4]=a.shinR;lowerSource[5]=a.footL;lowerSource[6]=a.footR;
             for(int i=0;i<lowerParts.Length;i++){
                 var g=i==0?firstBody:Node(lowerSource[i].name,default,lowerParts[i>=3?i-2:0],PersonalLayer);
                 lowerParts[i]=g.transform;
@@ -39,7 +39,7 @@ public partial class Frontline
             lowerParts[i].localRotation=lowerSource[i].localRotation;
         }
         // Chest rim stays behind the near plane; knees and feet are free to occlude the world.
-        lowerParts[0].localPosition+=V(0,-.042f,-.075f);
+        lowerParts[0].localPosition+=V(0,0,-.045f);
         if(!firstBody.activeSelf)firstBody.SetActive(true);
     }
 }

@@ -25,6 +25,43 @@ public partial class Frontline
         return elevations[labCell]==expected&&undisturbed[labCell]==expected&&
             Physics.Raycast(start,Vector3.down,out var hit,260,1<<15)&&Abs(hit.point.y-expected*.01f)<.017f;
     }
+    void CheckStudioGestures(Shell primary){
+        int first=designBuildings.IndexOf(primary);
+        int second=designBuildings.FindIndex(h=>h!=primary&&(!h.permanent||h.customLock));
+        var pivot=primary.bounds.center;
+        var pixel=LabPoint(pivot);
+        selectOrigin=new Vector2(pixel.x-12,pixel.y-12);selectEnd=new Vector2(pixel.x+12,pixel.y+12);
+        selectStroke=StudioSelect.Box;
+        Check(InSelectShape(primary.bounds),"screen rectangle intersects real building");
+        selectOrigin=new Vector2(pixel.x,pixel.y);selectEnd=selectOrigin+Vector2.right*12;
+        selectStroke=StudioSelect.Circle;
+        Check(InSelectShape(primary.bounds),"screen circle contains real building");
+        selectPath.Clear();
+        selectPath.Add(PickPoint(selectOrigin-new Vector2(12,12)));
+        selectPath.Add(PickPoint(selectOrigin+new Vector2(12,-12)));
+        selectPath.Add(PickPoint(selectOrigin+new Vector2(12,12)));
+        selectPath.Add(PickPoint(selectOrigin+new Vector2(-12,12)));
+        selectStroke=StudioSelect.Lasso;
+        Check(InSelectShape(primary.bounds),"drawn lasso contains real building");
+        ClearStudioSelection();
+        if(first>=0&&second>=0){
+            studioSelection.Add(first);studioSelection.Add(second);
+            int steps=past.Count;SetLot(50);
+            Check(past.Count==steps+1&&LotChange(working,StudioId(primary))?.strength==50&&
+                LotChange(working,StudioId(designBuildings[second]))?.strength==50,"batch strength saves both in one undo step");
+            ChangeHistory(false);
+            Check(LotChange(working,StudioId(primary))?.strength==200&&
+                LotChange(working,StudioId(designBuildings[second]))==null,"one undo restores both buildings");
+        }
+        ClearStudioSelection();
+        var before=cam.transform.rotation;var after=Quaternion.Euler(24,38,0);
+        var camera=cam.transform.position;var offset=V(.12f,.012f,-1);
+        var center=StudioOrbitCenter(pivot,camera,before,after,offset,labRange);
+        var orbited=center+after*offset*labRange;
+        var originalRay=Quaternion.Inverse(before)*(pivot-camera);
+        Check((Quaternion.Inverse(after)*(pivot-orbited)-originalRay).magnitude<.001f,
+            "orbit preserves the clicked world point under the cursor");
+    }
     IEnumerator StudioCheck(){
         if(loadStep!=0){checks=roundChecks;errors=roundErrors;}
         if(loadStep==1){
@@ -135,6 +172,7 @@ public partial class Frontline
         Check(LabLotId==labKey,"select a building in world space");
         yield return Tap(xAnchor+239,476);
         Check(LotStrength()==200&&working.lots.Count==1,"individual building override");
+        CheckStudioGestures(h0);
         studioTipUntil=0;
         yield return Snap(SectorKey+"Builder");
         yield return OpenLabTab(2);

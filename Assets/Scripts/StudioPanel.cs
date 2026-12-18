@@ -7,7 +7,7 @@ using static Clay;
 public partial class Frontline
 {
     static readonly string[] labNames={"地形笔刷","建筑编辑","据点范围","武器参数","对局规则","滑索路线"};
-    static readonly string[] labHelp={"左键拖动绘制","点选场景中的建筑","点选旗标切换据点","右键旋转模型","可切换不同天气","点击放置两端"};
+    static readonly string[] labHelp={"左键拖动绘制","点选场景中的建筑","点选旗标切换据点","中键旋转模型","可切换不同天气","点击放置两端"};
     int dragField;
     const int studioInk=0x091820,studioCard=0x102630,studioLine=0x2A414B;
     bool LabButton(string text,float x,float y,float w,float h=34,bool on=false,bool main=false,bool available=true,float font=0){
@@ -150,8 +150,8 @@ public partial class Frontline
         Box(0,H-58,W,58,studioInk,.98f);
         float y=H-29;
         if(LabButton(vr?"B    返回主界面":"ESC    返回主界面",22,H-46,170))RequestDesign(LabAction.Lobby);
-        Text(vr?"左杆 平移    右杆 缩放    左扳机 + 右杆 旋转    A 复位    X 旋转零件":focusedBody?"右键旋转    /    滚轮缩放    /    ←  →   切换装备    /    F   复位":
-            "WASD  平移      右键  旋转      滚轮  缩放      F  复位      ←  →  切换",220,y,14,paper,true);
+        Text(vr?"左杆 平移    右杆 缩放    左扳机 + 右杆 旋转    A 复位    X 旋转零件":focusedBody?"中键旋转    /    滚轮缩放    /    ←  →   切换装备    /    F   复位":
+            "WASD 平移    空格 / Ctrl 升降    中键绕点    滚轮缩放    F 复位",220,y,14,paper,true);
         Text(vr?"右扳机 选择或编辑":"Ctrl + Z  撤销      Ctrl + Y  重做      Ctrl + S  保存",W-26,y,14,muted,true,2);
         if(Time.unscaledTime<studioTipUntil){
             Box(SceneX-200,H-116,400,37,ink,.97f);Box(SceneX-200,H-116,3,37,teal);
@@ -185,12 +185,12 @@ public partial class Frontline
         bool hadPress=pressed;
         if(modal)pressed=false;
         if(!HeldClick(0)&&dragField!=0)CompleteGesture();
-        bool scene=OverScene&&dragField==0;
+        bool scene=OverScene&&dragField==0&&!labOrbit;
         if(lab==LabTab.Terrain){
             StudioTerrainInput(scene);BrushOverlay();
         }else if(lab==LabTab.Structure){
-            ConstructionInput(scene);
-            if(build==BuildMode.Select)LotOutline();
+            if(!StudioSelectInput(scene&&!labOrbit))ConstructionInput(scene&&!labOrbit);
+            if(build==BuildMode.Select)BatchOutlines();
         }else if(lab==LabTab.Zone)LabZones(scene);
         else if(lab==LabTab.Cable)CableStudioInput(scene);
         if(!focusedBody)Gradient(0,76,W,108,ink,.37f,0,true);
@@ -199,7 +199,7 @@ public partial class Frontline
         Box(InspectorX,96,326,H-177,studioInk,.968f);
         Box(InspectorX,96,3,45,teal);
         Bold(labNames[(int)lab],InspectorX+22,122,20,paper);
-        Text(lab==LabTab.Structure&&build!=BuildMode.Select?"左键编辑 · 中键聚焦":labHelp[(int)lab],W-43,123,13,muted,true,2);
+        Text(lab==LabTab.Structure&&build!=BuildMode.Select?"左键编辑 · 中键绕点":labHelp[(int)lab],W-43,123,13,muted,true,2);
         Box(InspectorX+22,148,283,1,studioLine);
         if(lab==LabTab.Terrain)LandInspector();
         if(lab==LabTab.Structure)LotInspector();

@@ -42,6 +42,30 @@ internal sealed class ArmFilm67 {
             }
         }
     }
+    // Optional blend used only by the imported locomotion rig. Store raw film data,
+    // not the offsets its caller applies afterwards to fit the first-person view.
+    Key[] travelLast,travelFrom;
+    string travelState;
+    float travelBlend;
+    internal void Travel(string state,string clip,float phase,float dt){
+        if(travelLast==null){travelLast=new Key[nodes.Length];travelFrom=new Key[nodes.Length];travelBlend=1;}
+        else if(travelState!=state){
+            System.Array.Copy(travelLast,travelFrom,nodes.Length);
+            travelBlend=0;
+        }
+        travelState=state;
+        travelBlend=Min(1,travelBlend+dt/.115f);
+        if(clip==null||!films.ContainsKey(clip))Rest();
+        else Play(clip,phase);
+        float t=SmoothStep(0,1,travelBlend);
+        for(int i=0;i<nodes.Length;i++){
+            var node=nodes[i];
+            var p=node.localPosition;var q=node.localRotation;
+            if(t<1){p=Vector3.Lerp(travelFrom[i].p,p,t);q=Quaternion.Slerp(travelFrom[i].q,q,t);}
+            travelLast[i]=new Key{p=p,q=q};
+            node.SetLocalPositionAndRotation(p,q);
+        }
+    }
     internal void Rest(){
         for(int i=0;i<nodes.Length;i++)nodes[i].SetLocalPositionAndRotation(bind[i].p,Quaternion.Inverse(bind[i].q));
     }
