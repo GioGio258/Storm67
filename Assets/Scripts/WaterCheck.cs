@@ -55,8 +55,13 @@ public partial class Frontline
         Check(boat.pos.z>174,"passed below intact deck "+boat.pos);
         Vector3 p=V(19,WaterY-.86f,141);
         PutPlayer(p,p+Vector3.forward);yaw=0;pitch=0;testJump=true;testMove=XZ(0,1);
+        int paddles=swimVoices;
         yield return new WaitForSeconds(6.6f);testMove=default;testJump=false;
         Check(player.Pos.z>163&&player.Pos.y<WaterY+.16f&&player.swimming,"swam below intact deck "+player.Pos);
+        Check(swimVoices>paddles,"moving at the surface makes strokes");
+        yield return new WaitForSeconds(.45f);paddles=swimVoices;
+        yield return new WaitForSeconds(.8f);
+        Check(swimVoices==paddles,"idle surface swimmer makes no repetitive cue");
         var depth=V(104,WaterY-.86f,6);
         PutPlayer(depth,depth+Vector3.forward);testDown=true;
         yield return new WaitForSeconds(1.55f);

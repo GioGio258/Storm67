@@ -192,6 +192,24 @@ internal sealed class SoundForge67
         var output=new float[n];Array.Copy(dry,output,n);
         Finish(output,.67f,true);return output;
     }
+    static float[] SwimPulse(bool submerged,bool strong,int variation){
+        // Broad noise bands and overlapping wakes, without any click layer
+        // or pitched resonator (the latter read as a metronome in water).
+        var noise=new Noise((uint)(1769+variation*232+ (submerged?439:0)+(strong?817:0)));
+        float duration=.54f+variation*.052f+(submerged?.105f:0)+(strong?.086f:0);
+        var data=new float[(int)(duration*Rate)];
+        for(int i=0;i<data.Length;i++){
+            float t=i/(float)Rate;
+            noise.Next(out float foam,out float swish,out float swell);
+            float palm=t-(.065f+.03f*variation),eddy=t-(.192f+.036f*variation);
+            static float Wake(float t,float rise,float decay)=>t<=0?0:(1-Exp(-t*rise))*Exp(-t*decay);
+            float pull=Wake(palm,23,6.3f),spill=Wake(eddy,14,8.2f);
+            data[i]=swell*(.74f*pull+.47f*spill)+swish*(submerged?.19f:.58f)*(pull+.43f*spill);
+            if(!submerged)data[i]+=foam*(strong?.31f:.18f)*Wake(palm+.025f,32,17)*(.6f+.4f*Cap(2.5f*swish+.5f));
+        }
+        Finish(data,submerged?(strong?.46f:.36f):(strong?.55f:.42f),false);return data;
+    }
+
     internal IEnumerable<(string key,float[] pcm)> Render()
     {
         for(int i=0;i<shots.Length;i++){
@@ -213,6 +231,9 @@ internal sealed class SoundForge67
         yield return ("slide",Hit(.73f,Layer.Debris,98,.36f,.69f,.54f,8227));
         yield return ("water",Hit(.46f,Layer.Water,192,.43f,.94f,.41f,8231));
         yield return ("water.b",Hit(.53f,Layer.Water,157,.43f,.98f,.39f,8237));
+        foreach(bool submerged in new[]{false,true})
+            foreach(bool strong in new[]{false,true})
+                for(int k=0;k<3;k++)yield return (SwimStroke67.Cue(submerged,strong,k),SwimPulse(submerged,strong,k));
         yield return ("splash",Hit(1.06f,Layer.Water,94,.97f,1.25f,.69f,8241));
         yield return ("tap",Hit(.134f,Layer.Tick,957,.48f,.59f,.61f,8243));
         yield return ("snap",Hit(.27f,Layer.Stone,372,.48f,.77f,.91f,8245));
@@ -242,5 +263,36 @@ internal sealed class SoundForge67
         yield return ("win",Chime(1.65f,.16f,6,new[]{196f,246f,294f,392f,494f,588f,784f}));
         foreach(var name in new[]{"engine","tracks","marine","rotor","turbine","roll","wind","shore","rain"})
             yield return (name=="roll"?"rolling":name,Loop(name,name=="wind"||name=="shore"?5.4f:2.4f,9112+name.Length*13));
+    }
+}
+
+
+// Swim timing follows actual travel, never pressed movement keys alone.
+internal struct SwimStroke67
+{
+    float reach,pause,idle;
+    int take;
+    internal static string Cue(bool submerged,bool strong,int variation)
+        =>(submerged?(strong?"swimDeepPush":"swimDeep"):(strong?"swimPush":"swimGlide"))+
+            (variation==0?"A":variation==1?"B":"C");
+    internal void Clear(){reach=pause=idle=0;take=0;}
+    internal bool Step(float dt,float levelTravel,float diveTravel,bool submerged,int seed,out int variant,out bool strong){
+        variant=0;strong=false;
+        if(!(dt>0))return false;
+        float moved=Max(0,levelTravel)+Max(0,diveTravel)*.55f;
+        pause=Max(0,pause-dt);
+        if(moved<dt*.36f){
+            idle+=dt;if(idle>.255f)reach=0;
+            return false;
+        }
+        idle=0;reach+=moved;
+        int k=((take+seed)&int.MaxValue)%3;
+        float goal=(submerged?1.69f:2.11f)+.27f*k;
+        if(take==0)goal*=.62f;
+        if(reach<goal||pause>0)return false;
+        reach-=goal;variant=k;take++;
+        strong=levelTravel/dt>3.25f&&(take&3)!=2||diveTravel/dt>2.25f;
+        pause=(submerged?.42f:.39f)+.065f*k;
+        return true;
     }
 }

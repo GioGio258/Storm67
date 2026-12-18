@@ -39,6 +39,7 @@ public partial class Frontline
         public Vector3 slideHeading;
         public float breath=1;
         public bool surfaceGasp;
+        public SwimStroke67 swimBeat;
         public bool Submerged=>swimming&&Eye.y<WaterY-.06f;
         public bool hasExit;
         public Unit target,lastEnemy,helper,assisting;
@@ -109,7 +110,7 @@ public partial class Frontline
         ModelFor(u);
         u.hp=100;u.down=false;u.lives++;u.speed=u.vy=0;u.v=u.dash=Vector3.zero;
         u.ride=u.standby=null;u.seat=0;u.target=null;u.lastEnemy=null;u.helper=null;u.assisting=null;u.helpTime=0;u.goal=-1;
-        u.duck=u.prone=u.glide=u.swimming=u.sprinting=u.surfaceGasp=false;u.breath=1;
+        u.duck=u.prone=u.glide=u.swimming=u.sprinting=u.surfaceGasp=false;u.breath=1;u.swimBeat.Clear();
         u.rest.destination=null;u.rest.next=0;
         u.route.obstacle=-1;u.route.retry=0;u.route.held=u.route.goal=-1;u.route.stop=u.route.at=-1;
         u.hasExit=false;u.exitTime=u.sectorSteerUntil=0;u.touchdown=default;u.frontProgress=default;
@@ -207,7 +208,7 @@ public partial class Frontline
         if(u==player)ClearFootSprint();
         u.wing.SetActive(true);u.glide=true;
     }
-    int floorCorrections,normalLandingVoices;
+    int floorCorrections,normalLandingVoices,swimVoices;
     void ResolveFloor(Unit u,Vector3 before){
         // The ocean floor is continuous under the islands. Never accept it as footing on land.
         var p=u.Pos;
@@ -223,7 +224,8 @@ public partial class Frontline
     bool SwimAt(Vector3 p)=>arena==0&&Soil(p.x,p.z)<WaterY-.23f&&p.y<WaterY-.06f;
     void MoveMan(Unit u,Vector3 wish,float velocity,bool jump,float dt){
         Vector3 p=u.Pos;
-        bool water=SwimAt(p);
+        bool water=SwimAt(p),verticalStroke=false;
+        if(!water||!u.swimming)u.swimBeat.Clear();
         bool onGround=!water&&(u.cc.isGrounded||u.vy<=0&&TraceGround(p,out var hit,.19f,.088f)&&hit.normal.y>.65f);
         if(onGround){
             if(u.glide){u.glide=false;u.hasExit=false;u.exitTime=0;if(u.wing)u.wing.SetActive(false);}
@@ -269,6 +271,7 @@ public partial class Frontline
             if(u.breath<=0)u.surfaceGasp=true;
             if(!u.Submerged&&u.breath>.46f)u.surfaceGasp=false;
             bool dive=local&&!jump&&!u.surfaceGasp&&(testDown||Held(KeyCode.LeftControl)||vr&&Held(KeyCode.C));
+            verticalStroke=dive||local&&jump;
             // This is movement inside the map, not a real water simulation.
             float target=TraversalRules67.SwimTarget(WaterY,dive?Soil(p.x,p.z):0,dive);
             u.vy=Clamp((target-p.y)*8,dive?-3.17f:-6.8f,4.1f);
@@ -310,12 +313,20 @@ public partial class Frontline
         u.speed=Vector3.Magnitude(Flat(u.Pos-p))/Max(.0001f,dt);
         if(!vr)LegContact67(u,!water&&!u.glide&&u.vy<=0&&((flags&CollisionFlags.Below)!=0||onGround),
             floorCorrections==previousCorrections?Flat(u.Pos-p):Vector3.zero,fall,dt);
-        if(!sliding&&u.speed>2.65f&&Time.time>u.lastStep&&(water||onGround)){
+        if(water&&u.swimming&&floorCorrections==previousCorrections){
+            bool deep=u.Submerged;
+            if(u.swimBeat.Step(dt,u.speed*dt,verticalStroke?Abs(u.Pos.y-p.y):0,deep,u.id,out int take,out bool strong)){
+                string cue=SwimStroke67.Cue(deep,strong,take);
+                if(u==player&&!third)Sound(cue,deep?(strong?.33f:.23f):(strong?.38f:.27f));
+                else if((Focus-p).sqrMagnitude<21*21)At(cue,deep?p+Up(1):V(p.x,WaterY,p.z),strong?.27f:.17f);
+                if(!deep)Ripple(p,strong?2.1f:1.31f);
+                if(exam)swimVoices++;
+            }
+        }else if(!water&&!sliding&&u.speed>2.65f&&Time.time>u.lastStep&&onGround){
             u.lastStep=Time.time+Clamp(1.684f/u.speed,.229f,.465f);
-            string step=water?"water":OnDeck(p.x,p.z,out _)?"footboard":arena==0&&!RoadAt(p.x,p.z)?"grit":"step";
-            if(u==player)Sound(step,water?.363f:.254f);
+            string step=OnDeck(p.x,p.z,out _)?"footboard":arena==0&&!RoadAt(p.x,p.z)?"grit":"step";
+            if(u==player)Sound(step,.254f);
             else if((Focus-p).sqrMagnitude<17*17)At(step,p,.21f);
-            if(water&&!u.Submerged)Ripple(p,2);
         }
         if(u.Pos.y<(arena==0&&!Land(u.Pos)?WaterY-12:-6.03f))Teleport(u,Landing(HQ(u.team),u.team));
     }

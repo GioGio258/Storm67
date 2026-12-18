@@ -42,6 +42,23 @@ static partial class Program
             Require(!island[key].SequenceEqual(city[key]),$"no geographic space difference {kind}");
             Require(Transient(island[key+".far"],2400)<Transient(island[key],2400),$"untreated distant transient {kind}");
         }
+        foreach(bool deep in new[]{false,true})foreach(bool strong in new[]{false,true}){
+            var keys=Enumerable.Range(0,3).Select(i=>SwimStroke67.Cue(deep,strong,i)).ToArray();
+            Require(keys.Distinct().Count()==3&&keys.All(key=>island[key].SequenceEqual(fallback[key])),
+                "swim paddling is original and has three independent takes");
+            Require(!island[keys[0]].SequenceEqual(island[keys[1]]),"different swim strokes must sound different");
+            if(deep)Require(Transient(island[keys[0]],7400)<Transient(island[SwimStroke67.Cue(false,strong,0)],7400),
+                "submerged strokes have less high-frequency swirl");
+        }
+        foreach(int hz in new[]{21,32,60,120}){
+            float dt=1f/hz;var beat=new SwimStroke67();int strokes=0;
+            for(int i=0;i<8*hz;i++)if(beat.Step(dt,4.6f*dt,0,false,0,out _,out _))strokes++;
+            Require(strokes>=13&&strokes<=17,"natural movement-based stroke spacing");
+            for(int i=0;i<hz*2;i++)Require(!beat.Step(dt,0,0,false,0,out _,out _),"floating still should be silent");
+            beat.Clear();int deep=0;
+            for(int i=0;i<3*hz;i++)if(beat.Step(dt,0,2.8f*dt,true,0,out _,out _))deep++;
+            Require(deep>=2&&deep<=3,"swimming vertically still makes a muffled stroke");
+        }
         Require(!island["water"].SequenceEqual(fallback["water"]),"licensed layer not mixed into processed cue");
         Require(!island["hitMetal"].SequenceEqual(island["hit"]),"material impact cues identical");
         Require(!island["engine"].SequenceEqual(island["rotor"]),"different vehicle loops identical");
