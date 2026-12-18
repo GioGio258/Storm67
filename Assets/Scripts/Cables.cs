@@ -26,7 +26,7 @@ public partial class Frontline
             return Vector3.Lerp(a+Up(vertical),b,s)+Up(.157f*Sin(s*PI));
         }
         public Vector3 GripAt(float t){
-            if(crossing)return Foot(t)+Up(2.191f);
+            if(crossing)return Foot(t)+Up(FrontRecovery67.GripHeight);
             return foot+Up(1.376f+Min(vertical,run*t));
         }
         public Vector3 Landing(bool top)=>top?dockB??b:dockA??a;
@@ -112,6 +112,9 @@ public partial class Frontline
             Strand(b,a+Up(.143f),e+Up(.143f),.048f,winch);
             if(i%5==1)Strand(b,a,e+Up(.143f),.036f,fastener);
         }
+        // Stock naval supports are low and join the grip at the same height.
+        float bar=c.linear&&c.slot<0?FrontRecovery67.GripHeight+.143f:2.777f;
+        float trim=2.777f-bar;
         foreach(var v in new[]{p,q}){
             float extra=(v==p?c.a.y:c.b.y)-v.y;
             b.B(v.x,v.y-.047f,v.z,1.403f,.031f,1.372f,winch);
@@ -119,13 +122,13 @@ public partial class Frontline
             b.B(v.x,v.y-.006f,v.z,1.117f,.023f,1.073f,fastener);
             for(int s=-1;s<=1;s+=2){
                 var post=v+Vector3.Cross(c.look,Vector3.up)*s*.809f;
-                b.B(post.x,post.y+1.388f+extra*.5f,post.z,.14f,2.973f+extra,.14f,winch);
-                b.B(post.x,post.y+1.77f+extra,post.z,.188f,.527f,.184f,hoist);
-                b.B(post.x,post.y+2.982f+extra,post.z,.139f,.118f,.139f,0x62DFC8,.13f);
-                Strand(b,post+Up(2.777f+extra),v+Up(2.777f+extra),.142f,hoist);
-                if(s==1&&extra>0)Strand(b,post+Up(.443f),post+Up(extra+2.7f),.044f,splice);
+                b.B(post.x,post.y+1.388f+(extra-trim)*.5f,post.z,.14f,2.973f+extra-trim,.14f,winch);
+                b.B(post.x,post.y+1.77f+extra-trim,post.z,.188f,.527f,.184f,hoist);
+                b.B(post.x,post.y+2.982f+extra-trim,post.z,.139f,.118f,.139f,0x62DFC8,.13f);
+                Strand(b,post+Up(bar+extra),v+Up(bar+extra),.142f,hoist);
+                if(s==1&&extra>0)Strand(b,post+Up(.443f),post+Up(extra+bar-.077f),.044f,splice);
             }
-            b.B(v.x,v.y+2.632f+extra,v.z,.312f,.363f,.312f,lineInk);
+            b.B(v.x,v.y+2.632f+extra-trim,v.z,.312f,.363f,.312f,lineInk);
         }
         c.visual=Node(c.label);
         b.Place("缆线与两端",default,true,c.visual.transform);

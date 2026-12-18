@@ -6,7 +6,7 @@ using static Clay;
 
 public partial class Frontline
 {
-    void PropAt(string id,float x,float z,float yaw=0,float scale=1,float baseLift=0){
+    Prop PropAt(string id,float x,float z,float yaw=0,float scale=1,float baseLift=0){
         bool tree=id=="Coconut"||id=="FanPalm"||id=="Cypress"||id=="LiveOak";
         var pos=AtGround(x,z,baseLift);
         var go=Make(id,pos,yaw);go.layer=Detail;
@@ -17,6 +17,7 @@ public partial class Frontline
         a.box=Solid(go,Up(size.y*.5f)+Vector3.right*(id=="Coconut"?.47f:0),size);
         scenery.Add(a.box,a);
         if(id=="Marker")lanterns.Add(go.transform.TransformPoint(0,4.57f,1.11f));
+        return a;
     }
     void Buoy(Vector3 p,int col){
         var b=new Batch();
@@ -51,7 +52,10 @@ public partial class Frontline
             int k=(int)f[0];
             float x=f[1],z=f[2];
             if(HotelBreach&&LobbyCut(x,1,z))continue;
-            if(k<4)PropAt(plantKinds[k],x,z,f[3],f[4],f[5]-.092f);
+            if(k<4){
+                var tree=PropAt(plantKinds[k],x,z,f[3],f[4],f[5]-.092f);
+                if(Naval)nativeNavalTrees.Add(tree);
+            }
             else{
                 var id=new Vector2Int(FloorToInt(x/17),FloorToInt(z/17));
                 if(!gardens.TryGetValue(id,out var g))gardens[id]=g=new GardenPatch{x=id.x*17,z=id.y*17};

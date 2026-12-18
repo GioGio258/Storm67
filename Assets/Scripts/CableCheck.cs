@@ -84,6 +84,8 @@ public partial class Frontline
         QuietTest();
         Time.captureDeltaTime=1/32f;
         Check(Naval&&launches.Length==4&&transfers.Length==4,"carrier fleet ready");
+        Check(nativeNavalTrees.Count>0&&nativeNavalTrees.TrueForAll(tree=>tree.box.enabled&&!NavalTreeBlocksRoute(tree)),
+            "only obstructing native tree meshes and colliders are cleared");
         Check(recordedCues==110,"only deployed weapon and vehicle cues");
         for(int slot=0;slot<FirearmCount;slot++)Check(fx.ContainsKey(shotSounds[slot])&&reloadClips[slot]!=null&&boltClips[slot]!=null,"recorded firearm and reload "+slot);
         foreach(var key in new[]{"tracks","engine","marine","rotor","turbine","towLaunch","wingFire","tankShot","mortarFire","podLaunch","boatGun","supply","hullHit"})
@@ -121,7 +123,16 @@ public partial class Frontline
                 float gap=(j&1)==0||transfers[j-1]==null?float.PositiveInfinity:Distance(arrival,transfers[j-1].Landing(true));
                 Check(Distance(Flat(arrival),XZ(location.x,location.z))<FrontRecovery67.DockRadius(j)+17&&
                     Land(arrival)&&gap>=6.5f,"stock dismount is close to the screenshot shore and not on its sibling "+j+" "+arrival);
+                Check(Abs(launches[j].Landing(true).y-drop.Landing(false).y)<.45f&&
+                    FreeLine(launches[j].Landing(true)+Up(.86f),drop.Landing(false)+Up(.86f)),
+                    "transfer platform is walkable between low docks "+j);
                 foreach(var line in new[]{launches[j],transfers[j]}){
+                    foreach(bool end in new[]{false,true}){
+                        float u=end?1:0;
+                        float step=line.Foot(u).y-line.Landing(end).y;
+                        Check(step>=0&&step<=FrontRecovery67.MaxDockStep+.001f&&
+                            line.GripAt(u).y-line.Landing(end).y<=2.64f,"hand-height grip at a low dock "+line.label+" "+end);
+                    }
                     Check(CableCorridorClear(line)&&Land(line.Landing(false))&&Land(line.Landing(true)),"clear span "+line.label);
                     Check(line.linear&&(line.Foot(.5f)-Vector3.Lerp(line.a,line.b,.5f)).sqrMagnitude<.000001f,
                         "stock route is straight through the shared rider/renderer geometry "+line.label);
