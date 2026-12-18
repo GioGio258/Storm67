@@ -309,6 +309,7 @@ static partial class Program
         FrontRecovery();
         KitAndWeather();
         KillConfirmations();
+        ReloadMotion();
         WestShore(Path.Combine(folder,"Wake.v67"));
         CrossTileSupport();
         DistrictRefits(Path.Combine(folder,"Wake.v67"),0);

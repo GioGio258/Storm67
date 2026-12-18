@@ -167,7 +167,7 @@ public partial class Frontline
                  k==Knife?-11+19*pan:-8+31*pan),f);
         }
     }
-    void Grasp(int k,float cycling,bool feeding,ReloadPose film){
+    void Grasp(int k,float cycling,bool feeding,ReloadPose film,float boltLift,float boltPull){
         bool small=Compact(k);
         Vector3 lead=small?V(-.042f,-.095f,.078f):V(k==1||k==Rocket?-.072f:-.047f,-.041f,k==5||k==8?.187f:.236f);
         Vector3 right=V(.028f,-.085f,-.042f);
@@ -180,7 +180,7 @@ public partial class Frontline
         if(k==Probe)right=V(.082f,-.144f,0);
         var left=glove.transform;var rt=hold.transform;
         var to=pack?pack.localPosition:V(0,-.071f-.137f*cycling,.059f);
-        var grip=feeding?Vector3.Lerp(lead,film.left+V(-.041f,-.008f,.014f),Clamp01(cycling*1.35f)):
+        var grip=feeding?Vector3.Lerp(lead,film.left+V(-.041f,-.008f,.014f),film.handWeight>=0?film.handWeight:Clamp01(cycling*1.35f)):
             Vector3.Lerp(lead,to+V(-.034f,-.006f,.02f),cycling);
         left.localPosition=hand.localPosition+hand.localRotation*grip;
         left.localRotation=hand.localRotation*Quaternion.Euler(V(-4+cycling*39,-7-12*cycling,-22+21*cycling)+
@@ -196,8 +196,11 @@ public partial class Frontline
             var ring=hand.localPosition+hand.localRotation*bladeRing;
             rt.localPosition=Vector3.Lerp(hand.localPosition+hand.localRotation*right,
                 ring+V(.014f,-.012f,-.013f),HookBlend(t));
-        }else rt.localPosition=hand.localPosition+hand.localRotation*right;
-        rt.localRotation=hand.localRotation*Quaternion.Euler(-9,9,13);
+        }else{
+            if(boltLift>0)right=Vector3.Lerp(right,actionPivot+V(.049f,-.024f,-.084f*boltPull),Clamp01(boltLift*1.3f));
+            rt.localPosition=hand.localPosition+hand.localRotation*right;
+        }
+        rt.localRotation=hand.localRotation*Quaternion.Euler(-9+19*boltLift,9,13-47*boltLift);
         float audience=Reviewing?InspectPulse():0;
         float extended=Max(audience,k==Knife||k==Stim||useEnd>Time.time||knifeEnd>Time.time?1:0);
         if(extended>.001f){

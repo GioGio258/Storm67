@@ -17,7 +17,9 @@ public partial class Frontline
         public float hp,speed,vy,yaw,pitch,invulnerable,lastHurt=-100,healing,stagger,grounded,wetWait,lastStep,recoverAfter;
         public float downUntil,respawnAt,fireAt,recharge,gadgetAt,orbAt,spotted,focusUntil,aimAt,thinkAt,planAt,clock,stuck,detour,loadAt,charge;
         public Transform mainGear,backupGear,poseGear,bodyFeed;
-        public bool bodyFeedMotion;
+        public bool bodyFeedMotion,reloadWasEmpty;
+        public Vector3 bodyFeedHome;
+        public float visualBoltAt,visualBoltSpan;
         public FrontProgress67 frontProgress;
         public float sectorSteerUntil;
         public float nextDodge,brake,helpTime,sideStep,phase,panic,jolt,progressAt,low,slideUntil,boost,zoom,animAt,airSince;
@@ -99,6 +101,7 @@ public partial class Frontline
         u.rest.destination=null;u.rest.next=0;
         u.route.obstacle=-1;u.route.retry=0;u.route.held=u.route.goal=-1;u.route.stop=u.route.at=-1;
         u.hasExit=false;u.exitTime=u.sectorSteerUntil=0;u.touchdown=default;u.frontProgress=default;
+        u.visualBoltAt=u.visualBoltSpan=0;u.reloadWasEmpty=false;
         u.lastHurt=-100;u.recoverAfter=0;u.loadAt=u.recharge=u.charge=u.low=u.zoom=u.stuck=u.panic=u.stagger=u.jolt=0;
         u.evacUntil=u.outTime=u.reportAt=u.slideUntil=u.respawnAt=u.spotted=u.detour=u.boost=u.thinkAt=u.planAt=u.brake=u.progressAt=0;
         u.gadgetAt=u.orbAt=Time.time+(u==player?.12f:Random.Range(2f,9f));
@@ -403,7 +406,7 @@ public partial class Frontline
                 fov+=Sin(phase)*5.55f;
             }
             if(Time.time<a.slideUntil)lean+=6*Sin(PI*(a.slideUntil-Time.time)/.472f);
-            fov=Lerp(fov+(a.sprinting?5.34f*amount:0),LensFov(fieldOfView,a.Spell),SmoothStep(0,1,zoom));
+            fov=Lerp(fov+(a.sprinting?5.34f*amount:0),LensFov(fieldOfView,a.Spell),SmoothStep(0,1,zoom)*(BoltReveal?Lerp(1,.16f,ReloadMotion67.BoltLift(BoltAnimation)):1));
         }
         float rapid=Time.time*66;
         if(!VrCabin&&(Seat==null||!Seat.Wing))rot*=Quaternion.Euler(Sin(rapid)*bump*3.1f-blow*.583f*shakeScale,Cos(rapid*1.32f)*bump*2.7f,lean+bump*2.713f*Cos(rapid*.78f));

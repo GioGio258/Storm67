@@ -108,10 +108,11 @@ public partial class Frontline
             int add=Min(capacity[a.Spell]-a.Remaining,a.reserve[a.kit]);
             a.Remaining+=add;a.reserve[a.kit]-=add;
         }
-        a.recharge=0;
+        a.recharge=0;a.reloadWasEmpty=false;
     }
     void SelectKit(Unit a,int target){
         if(a.kit==target||target<0||target>5||target==5&&a.role!=2)return;
+        a.reloadWasEmpty=false;a.visualBoltSpan=0;
         a.kit=target;a.fireAt=Max(a.fireAt,Time.time+.204f);a.recharge=0;a.chain=0;a.bloom=a.settleAt=0;
         if(a==player){
             examineEnd=0;zoom=0;HelpFraction=0;aiding=null;
@@ -127,6 +128,7 @@ public partial class Frontline
             else if(a==player&&Time.time>dryNotice){dryNotice=Time.time+2.69f;Notify("弹药耗尽",1.3f);}
             return;
         }
+        a.reloadWasEmpty=a.Remaining==0;
         a.recharge=Time.time+cycleTime[a.Spell];a.chain=0;
         string cue=reloadClips[a.Spell]??"flux";
         if(a==player){Sound(cue,.43f);examineEnd=0;}

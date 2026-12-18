@@ -43,6 +43,14 @@ public partial class Frontline
             SplitFeed(equipment[i],a);
             SplitFeed(equipment[i]+"LOD",a);
         }
+        if(models.TryGetValue("Vista",out var sniper)){
+            // Stylized charging detail on the first-person brick model.
+            AddArtJoint(sniper,"bolt67",actionPivot,new List<Part>{
+                ArtBlock(actionPivot+V(.008f,.007f,0),V(.047f,.019f,.091f),"526165"),
+                ArtBlock(actionPivot+V(.034f,-.008f,-.031f),V(.023f,.037f,.025f),"83928F"),
+                ArtBlock(actionPivot+V(.046f,-.021f,-.035f),V(.035f,.028f,.032f),"43565B")
+            });
+        }
         AddBrookGlass("Brook",true);AddBrookGlass("BrookLOD",false);
     }
     static Part ArtBlock(Vector3 p,Vector3 size,string tone)=>new Part{
@@ -95,8 +103,9 @@ public partial class Frontline
     readonly struct ReloadPose {
         public readonly Vector3 offset,turn,feed,feedTurn,left;
         public readonly bool hidden;
-        public ReloadPose(Vector3 offset,Vector3 turn,Vector3 feed,Vector3 feedTurn,Vector3 left,bool hidden){
-            this.offset=offset;this.turn=turn;this.feed=feed;this.feedTurn=feedTurn;this.left=left;this.hidden=hidden;
+        public readonly float handWeight;
+        public ReloadPose(Vector3 offset,Vector3 turn,Vector3 feed,Vector3 feedTurn,Vector3 left,bool hidden,float handWeight=-1){
+            this.offset=offset;this.turn=turn;this.feed=feed;this.feedTurn=feedTurn;this.left=left;this.hidden=hidden;this.handWeight=handWeight;
         }
     }
     static float Cue(float t,float a,float b)=>SmoothStep(0,1,Clamp01((t-a)/Max(.001f,b-a)));
@@ -142,7 +151,11 @@ public partial class Frontline
         int k=u.Spell;
         if(k>=FirearmCount)return;
         if(u.poseGear!=kit){
-            u.poseGear=kit;u.bodyFeed=kit.Find("reload67");u.bodyFeedMotion=u.bodyFeed!=null;
+            if(u.bodyFeed&&u.poseGear&&u.poseGear!=kit){
+                u.bodyFeed.localPosition=u.bodyFeedHome;u.bodyFeed.localRotation=Quaternion.identity;u.bodyFeed.gameObject.SetActive(true);
+            }
+            u.poseGear=kit;u.bodyFeed=kit.Find("reload67");
+            if(u.bodyFeed)u.bodyFeedHome=reloadArt[k].pivot;u.bodyFeedMotion=u.bodyFeed!=null;
         }
         bool play=u.recharge>Time.time;
         if(!play&&!u.bodyFeedMotion)return;
@@ -190,10 +203,47 @@ public partial class Frontline
                 Quaternion.Angle(feedMesh.localRotation,Quaternion.identity)>5;
             Check(player.rounds[player.kit]==capacity[k]-1&&moved,"pose before ammo is issued "+k);
             if(k==1||k==4||k==5||k==7||k==11)yield return Snap("Reload"+k);
+            if(ReloadMotion67.Magazine(k)){
+                float freshAt=(reloadArt[k].returnAt+reloadArt[k].seat)*.5f;
+                float until=player.recharge-duration*(1-freshAt);
+                while(Time.time<until)yield return null;
+                Check(newFeed&&newFeed!=feedMesh&&newFeed.gameObject.activeSelf&&!feedMesh.gameObject.activeSelf&&
+                    player.rounds[player.kit]==capacity[k]-1,"distinct replacement in hand before seating "+k);
+                if(k==5){
+                    third=true;yield return null;
+                    Check(!newFeed.gameObject.activeSelf,"third-person switch hides the first-person replacement");
+                    third=false;yield return null;
+                    Check(newFeed.gameObject.activeSelf,"first person restores the current animation phase");
+                }
+                if(k==3||k==9)yield return Snap("ReloadFresh"+k);
+            }
             yield return new WaitForSeconds(Max(.045f,player.recharge-Time.time+.085f));
             Check(player.rounds[player.kit]==capacity[k]&&player.reserve[player.kit]==1&&
                 (feedMesh.localPosition-start).sqrMagnitude<.000001f&&feedMesh.gameObject.activeSelf,"commit and reset "+k);
         }
+        // Drive the same fire and reload transitions as a normal round.
+        player.primary=VisualBolt;player.kit=0;player.fireAt=0;
+        player.rounds[0]=2;player.reserve[0]=capacity[VisualBolt];SetGloves();
+        CastPulse(player,LookDirection);
+        yield return new WaitForSeconds(delay[VisualBolt]*.36f);
+        Check(boltView&&boltView.localPosition.z<boltHome.z-.012f&&player.rounds[0]==1,
+            "sniper bolt moves after firing without changing the shot schedule");
+        yield return new WaitForSeconds(delay[VisualBolt]+.09f);
+        Check((boltView.localPosition-boltHome).sqrMagnitude<.00001f,"shot action returns to rest");
+        player.rounds[0]=0;Recharge(player);
+        yield return new WaitForSeconds(cycleTime[VisualBolt]*.55f);
+        var replacement=newFeed;int ammo=player.rounds[0],stock=player.reserve[0];
+        SelectKit(player,1);
+        Check(player.recharge==0&&player.rounds[0]==ammo&&player.reserve[0]==stock&&replacement&&!replacement.gameObject.activeSelf,
+            "switching equipment removes the loose replacement without issuing ammo");
+        SelectKit(player,0);
+        Recharge(player);
+        yield return new WaitForSeconds(cycleTime[VisualBolt]*.915f);
+        Check(boltView.localPosition.z<boltHome.z-.017f&&player.rounds[0]==0,
+            "empty sniper reload visibly cycles after seating and before ammo is issued");
+        yield return new WaitForSeconds(Max(.045f,player.recharge-Time.time+.085f));
+        Check(player.rounds[0]==capacity[VisualBolt]&&(boltView.localPosition-boltHome).sqrMagnitude<.00001f,
+            "empty rifle reload returns to rest and only commits ammo on time");
         SelectKit(player,4);
         InspectGear(player);
         yield return new WaitForSeconds(.76f);

@@ -24,5 +24,6 @@
     <Compile Include="../../Assets/Scripts/DistrictActivation67.cs" />
     <Compile Include="../../Assets/Scripts/VoxelSupport67.cs" />
     <Compile Include="../../Assets/Scripts/Confirmations67.cs" />
+    <Compile Include="../../Assets/Scripts/ReloadMotion67.cs" />
   </ItemGroup>
 </Project>

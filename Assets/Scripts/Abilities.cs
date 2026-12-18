@@ -143,6 +143,7 @@ public partial class Frontline
         a.fireAt=NextBeat(a.fireAt,period*(local?1:1.291f));
         a.invulnerable=0;a.jolt=1;
         a.Remaining--;shots++;
+        if(local&&k==VisualBolt){a.visualBoltAt=Time.time;a.visualBoltSpan=ReloadMotion67.ShotDuration(delay[k]);}
         if(local&&vr)Haptic(.24f,.042f);
         var start=a.Eye;
         var q=Quaternion.LookRotation(direction);
