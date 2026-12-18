@@ -131,6 +131,21 @@ public partial class Frontline
         Diamond(x,y,focus?7.6f:5.2f,foeRed);
         if(focus)Diamond(x,y,2.9f,ink);
     }
+    static Vector3 EnemyHeadTop(Unit u){
+        // Match the rendered pose rather than the capsule or the current crosshair state.
+        if(!u.headSource||!u.headSource.sharedMesh)return u.Eye+Up(.46f);
+        var b=u.headSource.sharedMesh.bounds;
+        var m=u.headSource.transform.localToWorldMatrix;
+        var half=b.extents;
+        float top=Abs(m.m10)*half.x+Abs(m.m11)*half.y+Abs(m.m12)*half.z;
+        return m.MultiplyPoint3x4(b.center)+Up(top+.22f);
+    }
+    bool EnemyHeadBadge(Unit u,out Vector2 point,out bool focus){
+        focus=u==underSight;
+        // Focus changes size and trim only. The same projection and clipping
+        // apply to reported enemies whether aimed at, off aim, or in a scope.
+        return ScreenOf(EnemyHeadTop(u),out point)&&point.y>=107;
+    }
     // The directly targeted friendly is the last world marker drawn. Effects,
     // nearby supply labels and other soldiers cannot cover the call sign.
     void FocusFriend(){
@@ -152,30 +167,28 @@ public partial class Frontline
             if(u==player||u.ride!=null||!u.Live&&!u.Rescue)continue;
             bool ally=u.team==side,focus=u==underSight,squad=ally&&u.squad==player.squad;
             bool reported=!ally&&u.Live&&Time.time<u.spotted;
-            if(!ally&&!reported||ally&&focus)continue;
-            float dist=(u.Pos-Focus).magnitude;
-            if(!focus&&!reported&&dist>(squad?117:64))continue;
-            var at=u.Eye+Up(u.down?-.45f:.46f);
-            if(!ScreenOf(at,out var q)&&!focus)continue;
-            if(focus)q=OverHead(at,7);
-            else{
-                if(q.y<107)continue;
-                if(!reported&&!squad&&!u.down&&!FreeLine(cam.transform.position,u.Aim))continue;
-                if(Abs(q.x-px)<25&&Abs(q.y-py)<26)q.y=py-32;
-                if(!reported&&CoversVehicleSight(q,15,13))continue;
-            }
-            if(u.down){if(ally)Cross(q.x,q.y,8,blue);continue;}
-            if(ally){
-                FriendlyBadge(q,u.call,focus);
-                if(!focus&&squad&&dist<31){
-                    Box(q.x-24,q.y-24,48,17,ink,.65f);
-                    Bold(u.call,q.x,q.y-16,12,blue,1);
-                }
-            }else{
-                EnemyBadge(q,focus);
+            if(!ally){
+                if(!reported||!EnemyHeadBadge(u,out var enemyPoint,out var highlighted))continue;
+                EnemyBadge(enemyPoint,highlighted);
                 if(sight==u&&Time.time<peekAt){
-                    Box(q.x-21,q.y-15,42,4,ink);Box(q.x-21,q.y-15,42*u.hp/100f,4,foeRed);
+                    Box(enemyPoint.x-21,enemyPoint.y-15,42,4,ink);
+                    Box(enemyPoint.x-21,enemyPoint.y-15,42*u.hp/100f,4,foeRed);
                 }
+                continue;
+            }
+            if(focus)continue;
+            float dist=(u.Pos-Focus).magnitude;
+            if(dist>(squad?117:64))continue;
+            var at=u.Eye+Up(u.down?-.45f:.46f);
+            if(!ScreenOf(at,out var q)||q.y<107)continue;
+            if(!squad&&!u.down&&!FreeLine(cam.transform.position,u.Aim))continue;
+            if(Abs(q.x-px)<25&&Abs(q.y-py)<26)q.y=py-32;
+            if(CoversVehicleSight(q,15,13))continue;
+            if(u.down){Cross(q.x,q.y,8,blue);continue;}
+            FriendlyBadge(q,u.call,false);
+            if(squad&&dist<31){
+                Box(q.x-24,q.y-24,48,17,ink,.65f);
+                Bold(u.call,q.x,q.y-16,12,blue,1);
             }
         }
         foreach(var r in fleet){

@@ -6,6 +6,39 @@ using static Clay;
 
 public partial class Frontline
 {
+    void CompareEnemyBadge(Unit enemy,string label){
+        var selected=underSight;
+        underSight=enemy;
+        bool on=EnemyHeadBadge(enemy,out var pinned,out bool pinnedStyle);
+        underSight=null;
+        bool off=EnemyHeadBadge(enemy,out var normal,out bool normalStyle);
+        var projected=cam.WorldToViewportPoint(EnemyHeadTop(enemy));
+        var expected=new Vector2(projected.x*W,(1-projected.y)*H);
+        Check(on&&off&&pinnedStyle&&!normalStyle&&(pinned-normal).sqrMagnitude<.000001f&&
+            (pinned-expected).sqrMagnitude<.000001f,label+" preserves the red marker centre");
+        underSight=selected;
+    }
+    IEnumerator StableEnemyReport(Unit enemy){
+        // Exercise the normal recognition path entering and leaving the reticle.
+        CompareEnemyBadge(enemy,"centered hip aim");
+        float yawStart=yaw;
+        yaw+=14;yield return null;yield return null;
+        ReadSight();Check(underSight!=enemy,"camera leaves the reported enemy");
+        CompareEnemyBadge(enemy,"hip aim off target");
+        yaw=yawStart;yield return null;yield return null;
+        ReadSight();Check(underSight==enemy,"camera returns to the live enemy");
+        testAim=true;
+        yield return new WaitForSeconds(.46f);
+        Check(GlassView,"scope is open for the report check");
+        CompareEnemyBadge(enemy,"scoped focus changes style only");
+        testAim=false;yield return new WaitForSeconds(.27f);
+        var previous=EnemyHeadTop(enemy);
+        enemy.duck=true;enemy.low=1;Pose(enemy,0);
+        var crouched=EnemyHeadTop(enemy);
+        Check(previous.y-crouched.y>.25f,"red marker follows actual lowered helmet");
+        CompareEnemyBadge(enemy,"after the enemy crouches");
+        enemy.duck=false;enemy.low=0;Pose(enemy,0);
+    }
     IEnumerator CheckReports(){
         QuietTest();
         var ally=actors.Find(u=>u.team==side&&u!=player);
@@ -40,6 +73,7 @@ public partial class Frontline
         int saved=order;
         Check(!Mappable(enemy)&&MarkContact()&&underSight==enemy&&manualReports==1&&order==saved,"Q reports visible enemy without changing orders");
         Check(Mappable(enemy)&&enemy.spotted-Time.time>7,"red report on both map layers");
+        yield return StableEnemyReport(enemy);
         yield return Snap(SectorKey+"Contact");
         PageTo(Page.Orders);yield return Snap(SectorKey+"Intel");PageTo(Page.Play);
         enemy.spotted=Time.time-.01f;
