@@ -4,6 +4,12 @@ from PIL import ImageDraw
 from Atlas67 import out as sheets
 blueprints=json.loads(sheets.read_text(encoding="utf-8"))["regions"]
 groups=[[b['conquest'],b['breakthrough']] for b in blueprints]
+# Keep Wake's original V677 wire layout. Runtime adds A/F by reusing
+# the existing breakthrough placement groups, without rebaking terrain.
+if len(groups[0][0]['points'])==7:
+    old=groups[0][0]
+    groups[0][0]=dict(old,points=[v for v in old['points'] if v['source'] not in (1,6)])
+
 def xy(r):return r['x'],r['z']
 SITES=[[xy(v) for v in m[0]["points"]+m[0]["headquarters"]] for m in groups]
 def wreck_spawns():

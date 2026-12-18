@@ -162,9 +162,11 @@ public partial class Frontline
             undisturbed[k]=elevations[k]=(short)Clamp(baseHeight[k]+edit[i+1],-32767,32767);
         }
     }
+    static int ZoneSavePoint(int k)=>WakeConquest?WakeLayout67.SavePoint(k):k;
     static StudioZone ZoneChange(StudioRules s,int k){
+        int saved=ZoneSavePoint(k);
         for(int i=0;i<s.zones.Count;i++){
-            var z=s.zones[i];if(z.map==arena&&z.game==(int)mode&&z.point==k)return z;
+            var z=s.zones[i];if(z.map==arena&&z.game==(int)mode&&z.point==saved)return z;
         }
         return null;
     }

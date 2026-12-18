@@ -1,8 +1,9 @@
-static class Program
+static partial class Program
 {
     static void Require(bool ok,string check){if(!ok)throw new InvalidOperationException(check);}
-    static void Main(){
+    static void Main(string[] args){
         SprintSlideRules();
+        WakeReference(args.Length>0?args[0]:Path.Combine("Assets","StreamingAssets","Wake.v67"));
         var menus=new[]{Page.Boot,Page.Lobby,Page.Setup,Page.Options,Page.Guide,Page.Record};
         var previews=new[]{Page.Studio,Page.Survey};
         foreach(bool inside in new[]{true,false})
@@ -14,6 +15,8 @@ static class Program
             float gain=previews.Contains(page)?1:playing?.20f:wake&&menus.Contains(page)?.084f:1;
             Require(Math.Abs(PresentationTuning67.RainVolume(rain,inside,wake,page,playing)-nominal*gain)<.0001f,
                 $"rain route {page}, Wake={wake}, match={playing}, indoor={inside}");
+            Require(Math.Abs(PresentationTuning67.WeatherAccent(wake,page,playing)-
+                (!playing&&wake&&menus.Contains(page)?.20f:1f))<.0001f,"rain gust and thunder follow Wake ordinary menus only");
         }
         Console.WriteLine("PASS production rain page routes: both maps, all pages, mid-match settings and previews");
     }

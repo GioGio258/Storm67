@@ -31,7 +31,7 @@ public partial class Frontline
             else Sanctuary(Mark(f),zone,kind);
         }
     }
-    bool RemoveWakePost(int zone)=>arena==0&&!Assault&&layout.points[zone].id=="C";
+    bool RemoveWakePost(int zone)=>arena==0&&!Assault&&layout.points[zone].source==4;
     void BreakShelters(Vector3 point,float radius,float force,ref HitStats hit){
         foreach(var s in shelters){
             if(!s.Standing||radius<1.12f)continue;

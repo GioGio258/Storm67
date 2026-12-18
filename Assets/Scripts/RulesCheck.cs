@@ -168,14 +168,14 @@ public partial class Frontline
         EnterRound();yield return Snap(prefix+"Map");
         for(int i=0;i<SiteCount;i++){
             var s=sites[i];var data=layout.points[i];
-            string id=Assault?(i/2+1).ToString()+"AB"[i%2]:"ABCDE"[i].ToString();
+            string id=Assault?(i/2+1).ToString()+"AB"[i%2]:"ABCDEFG"[i].ToString();
             Check(id==Letter(i)&&data.outline.Length>=6&&InFlag(s,s.pos)&&InFlag(s,s.pos+Up(1.96f)),"playable volume "+id+" "+s.pos);
             Check(InFlag(s,s.pos+Up(4))!=s.layered&&InFlag(s,s.pos+Up(120))!=s.layered&&InFlag(s,s.pos-Up(5))!=s.layered,"capture height follows terrain "+id);
             Check(!InFlag(s,s.pos+XZ(145,0)+Up(75)),"outside horizontal footprint "+id);
             Debug.Log($"S67_LEVEL {prefix} {id} {s.name} height={s.pos.y:F2} upper={s.upperSamples}/25 limited={s.layered}");
             if(!Assault&&arena==0){
-                Check(data.source==(i==WreckFlag?7:i+2),"B-E to A-D and G to E "+id);
-                if(i==WreckFlag)Check(id=="E"&&data.outline.Length==8&&data.spawns.Length==10&&Distance(s.pos,XZ(24.6839f,5.9625f))<.035f&&s.owner==-1,"offshore E matches G and starts neutral");
+                Check(data.source==i+1,"reference A-G labels and sources "+id);
+                if(i==WreckFlag)Check(id=="G"&&data.outline.Length==8&&data.spawns.Length==10&&Distance(s.pos,XZ(24.6839f,5.9625f))<.035f&&s.owner==-1,"offshore E matches G and starts neutral");
             }
             if(arena==1&&data.alt< -3)Check(!InFlag(s,Flat(s.pos))&&!InFlag(s,s.pos+Up(60)),"street and aircraft excluded from tunnel "+id);
             if(data.name=="一号机库")Check(s.layered,"hangar is covered "+id);

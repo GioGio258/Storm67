@@ -63,7 +63,7 @@ public partial class Frontline
         wetness=MoveTowards(wetness,Clamp01(rain*1.62f),instant?1:dt*(rain>0?.36f:.117f));
         flash=MoveTowards(flash,0,dt*2.65f);
         if(target.thunder&&rain>.81f&&Time.time>=thunderTime){
-            flash=.796f;thunderTime=Time.time+Random.Range(6.7f,14.5f);Sound("storm",.537f);
+            flash=.796f;thunderTime=Time.time+Random.Range(6.7f,14.5f);Sound("storm",.537f*PresentationTuning67.WeatherAccent(arena==0,page,playing));
         }
         Shader.SetGlobalFloat("AM_Rain",rain);
         Shader.SetGlobalFloat("AM_Mist",seaMist);

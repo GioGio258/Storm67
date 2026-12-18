@@ -113,7 +113,18 @@ public partial class Frontline
                 yield return Snap("Carrier"+t,false);autoView=false;
             }
             for(int j=2*t;j<2*t+2;j++){
-                if(t==1){
+                if(Assault){
+                    var drop=transfers[j];
+                    var outward=Flat(drop.a-drop.b).normalized;
+                    float sea=float.PositiveInfinity;
+                    for(int angle=-1;angle<=1;angle++){
+                        var q=drop.b+Y(angle*42)*outward*21;
+                        sea=Min(sea,Soil(q.x,q.z)-WaterY);
+                    }
+                    float gap=(j&1)==0?float.PositiveInfinity:Distance(drop.b,transfers[j-1].b);
+                    Check(FrontRecovery67.CornerLanding(j,drop.b.x,drop.b.z,drop.b.y-WaterY,sea,gap),
+                        "breakthrough transfer lands at separated dry outer tip "+j+" "+drop.b);
+                }else if(t==1){
                     var drop=transfers[j];
                     var innerSeed=j==2?XZ(-230,-14):XZ(-255,8);
                     var seawards=drop.b+Flat(drop.a-drop.b).normalized*13;

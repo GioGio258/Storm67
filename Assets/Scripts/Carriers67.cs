@@ -139,7 +139,8 @@ public partial class Frontline
             Vector3 start=ship.At(j%2==0?-5:4,58,.056f);
             var first=NewSpan(name+" · 航母至平台",-1,start,enter);
             if(!ClearNavalArc(first))first.clearance=15;
-            Cable second=t==1?WestShoreRoute(name,j,exit):null;
+            Cable second=Assault?CornerShoreRoute(name,j,exit):null;
+            if(second==null&&t==1)second=WestShoreRoute(name,j,exit);
             var seed=j==0?XZ(-62,195):j==1?XZ(-89,219):j==2?XZ(-230,-14):XZ(-255,8);
             for(int n=0;n<675&&second==null;n++){
                 var goal=seed+Y(n*137.5f)*XZ(Sqrt(n)*1.65f,0);
@@ -159,6 +160,40 @@ public partial class Frontline
             BuildSpan(launches[j]=first,true);BuildSpan(transfers[j]=second,true);
             if(exam)Debug.Log($"S67_TRANSFER {j} {start} via {enter} to {second.b} rise={first.clearance},{second.clearance}");
         }
+    }
+    Cable CornerShoreRoute(string name,int lane,Vector3 exit){
+        // Pick the outer playable tip on each coast, not the inland HQ yard.
+        var anchor=FrontRecovery67.CornerAnchor(lane);
+        var seed=XZ(anchor.x,anchor.z);
+        Cable best=null;float rank=float.PositiveInfinity;
+        for(int z=-12;z<=12;z+=2)for(int x=-12;x<=12;x+=2){
+            var at=seed+XZ(x,z);at.y=Height(at);
+            if(!SafeSpot(at,out var stand,.52f,false))continue;
+            var outward=Flat(exit-stand).normalized;
+            float wet=float.PositiveInfinity;
+            for(int d=-1;d<=1;d++){
+                var off=stand+Y(d*42)*outward*21;
+                wet=Min(wet,Soil(off.x,off.z)-WaterY);
+            }
+            float spacing=(lane&1)!=0&&transfers[lane-1]!=null?
+                Distance(stand,transfers[lane-1].b):float.PositiveInfinity;
+            if(!FrontRecovery67.CornerLanding(lane,stand.x,stand.z,stand.y-WaterY,wet,spacing))continue;
+            // A dry, unobstructed dismount towards the map is required, not a rock
+            // isolated in surf. A sideways route is valid on a tapered headland.
+            bool escape=false;
+            for(int d=-1;d<=1&&!escape;d++){
+                var tip=stand-Y(d*37)*outward*4.7f;tip.y=Height(tip);
+                if(tip.y<WaterY+.27f||!InTheatre(tip,false)||!SafeSpot(tip,out var foot,.39f,false))continue;
+                escape=Abs(foot.y-stand.y)<1.28f&&FreeLine(stand+Up(.76f),foot+Up(.76f));
+            }
+            if(!escape)continue;
+            float score=Flat(stand-seed).sqrMagnitude+.34f*Flat(stand-exit).magnitude;
+            if(score>=rank)continue;
+            var pick=NewSpan(name+" · 平台至外岸角",-1,exit,stand);
+            if(!ClearNavalArc(pick))continue;
+            rank=score;best=pick;
+        }
+        return best;
     }
     Cable WestShoreRoute(string name,int lane,Vector3 exit){
         // Rejoin the coastal strip itself, before the old road/yard anchors.

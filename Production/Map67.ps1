@@ -24,11 +24,11 @@ function Test-Storm67Sectors {
     for ($i=0; $i -lt 2; $i++){
         $region=$atlas.regions[$i]
         $flags=@($region.conquest.points.id) -join ''
-        if ($flags -cne 'ABCDE' -or $region.breakthrough.points.Count -ne @(10,6)[$i]) { throw "据点分组错误 $i" }
+        if ($flags -cne @('ABCDEFG','ABCDE')[$i] -or $region.breakthrough.points.Count -ne @(10,6)[$i]) { throw "据点分组错误 $i" }
         if ($i -eq 0) {
-            $wreck=$region.conquest.points[4]
+            $wreck=$region.conquest.points[6]
             if ($wreck.source -ne 7 -or $wreck.outline.Count -ne 8 -or $wreck.spawns.Count -ne 10 -or
-                [Math]::Abs($wreck.x-24.6839) -gt .005 -or [Math]::Abs($wreck.z-5.9625) -gt .005) {throw '威克岛 E 点与原 G 输入记录不一致'}
+                [Math]::Abs($wreck.x-24.6839) -gt .005 -or [Math]::Abs($wreck.z-5.9625) -gt .005) {throw '威克岛 G 点与原 G 输入记录不一致'}
         }
         foreach ($mode in @($region.conquest,$region.breakthrough)) {
             if ($mode.headquarters.Count -ne 2) {throw "总部数量不符 $i"}

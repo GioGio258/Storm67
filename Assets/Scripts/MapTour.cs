@@ -219,8 +219,8 @@ public partial class Frontline
         Vector3 direction=Flat(watchposts[k].origin-SiteAt(k)).normalized;
         aim=SiteAt(k)+Up(1.32f);
         offset=-direction*16.59f+Up(9.78f)+Y(90)*direction*5.61f;
-        if(arena==0&&k==0)offset=V(3.2f,14.7f,15.2f);
-        if(arena==0&&k==1)offset=V(16.6f,12.9f,-7.2f);
+        if(WakeConquest&&k==1||arena==0&&Assault&&k==0)offset=V(3.2f,14.7f,15.2f);
+        if(WakeConquest&&k==2||arena==0&&Assault&&k==1)offset=V(16.6f,12.9f,-7.2f);
         if(arena==0&&(k==WreckFlag||Assault&&k==4))offset=V(18.9f,15.8f,-13.7f);
         if(arena==1&&k==3)offset=V(-17.1f,11.66f,-3.04f);
     }

@@ -100,6 +100,15 @@ def table(path):
                 assert len(wreck['spawns'])==10,'Expected five G spawns'
             modes[mode]=dict(points=points,headquarters=headquarters)
             print('S67_ROUTE',key,mode,len(points),'flags',sum(len(p['spawns'])//2 for p in pool),'spawn candidates',flat(hq))
+        if i==0:
+            # Runtime tables use the complete reference lettering. New flags
+            # borrow our already-vetted breakthrough staging; existing local
+            # conquest spawns and HQs stay byte-for-byte the same.
+            con=modes['conquest']
+            old=con['points']
+            breach=modes['breakthrough']['points']
+            con['points']=[dict(v,id=letter,source=j+1) for j,(letter,v) in
+                enumerate(zip('ABCDEFG',[breach[0],*old[:4],breach[9],old[4]]))]
         regions.append(modes)
     return dict(regions=regions)
 if __name__=='__main__':

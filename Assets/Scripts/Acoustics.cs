@@ -130,7 +130,7 @@ public partial class Frontline
     void AudioFrame(){
         float fade=Time.deltaTime*1.42f;
         if(music)music.volume=MoveTowards(music.volume,musicLevel*(playing?.089f:.622f),fade);
-        airSound.volume=player!=null&&player.Submerged?.057f:.149f+(Seat!=null?.087f:0)+.267f*rain;
+        airSound.volume=player!=null&&player.Submerged?.057f:.149f+(Seat!=null?.087f:0)+.267f*rain*PresentationTuning67.WeatherAccent(arena==0,page,playing);
         MotorMix(Time.deltaTime);
     }
 }

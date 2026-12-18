@@ -137,7 +137,7 @@ public partial class Frontline
             return;
         }
         if(z==null){
-            z=new StudioZone{map=arena,game=(int)mode,point=labZone};working.zones.Add(z);
+            z=new StudioZone{map=arena,game=(int)mode,point=ZoneSavePoint(labZone)};working.zones.Add(z);
         }
         z.wide=wide;z.deep=deep;z.level=level;
     }

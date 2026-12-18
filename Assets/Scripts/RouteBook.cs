@@ -25,10 +25,11 @@ public partial class Frontline
     int SectorTotal=>Assault?SiteCount/2:1;
     int FirstActive=>Assault?Min(SiteCount-2,stage*2):0;
     int VisibleCount=>Assault?2:SiteCount;
-    // On Wake the flanks remain A and D. E lies offshore, neutral for both teams.
-    int HomeFlag(int team)=>team==0?0:arena==0?3:SiteCount-1;
-    int Middle(int team)=>arena==0?1+team:2;
-    int WreckFlag=>arena==0&&!Assault?4:-1;
+    // Preserve the same physical home and rally sectors, now under the reference letters.
+    static bool WakeConquest=>arena==0&&!Assault;
+    int HomeFlag(int team)=>WakeConquest?(team==0?1:4):team==0?0:arena==0?3:SiteCount-1;
+    int Middle(int team)=>WakeConquest?2+team:arena==0?1+team:2;
+    int WreckFlag=>WakeConquest?6:-1;
     static Vector3 Entry(int goal,int team){
         var e=region.layout.points[goal].entries;
         return AtGround(e[team*2],e[team*2+1]);
@@ -38,7 +39,7 @@ public partial class Frontline
         openedBreach=Assault;
         layout=openedBreach?area.breakthrough:area.conquest;
         ReadStudioZones();
-        if(positions.Length!=area.conquest.points.Length+2)
+        if(positions.Length!=(arena==0?WakeLayout67.OriginalConquestCount:area.conquest.points.Length)+2)
             throw new System.IO.InvalidDataException("Map and flag table differ. Run Map67 again.");
         var activeStations=new List<float[]>();
         foreach(var g in garages){
@@ -51,11 +52,20 @@ public partial class Frontline
         }
         garages=activeStations.ToArray();
         var keep=new List<float[]>();
-        foreach(var o in objectives){
-            if((o[3]>=32)!=openedBreach)continue;
-            if(openedBreach)o[3]-=32;
-            keep.Add(o);
+        foreach(var row in objectives){
+            int key=(int)row[3];
+            bool breach=key>=32;
+            if(breach==openedBreach){
+                var o=(float[])row.Clone();
+                o[3]=openedBreach?key-32:WakeConquest?WakeLayout67.OldToCanonical(key):key;
+                keep.Add(o);
+            }else if(WakeConquest&&breach){
+                for(int i=0;i<SiteCount;i++)if(WakeLayout67.BreachGroupForNewConquestSite(i)==key-32){
+                    var o=(float[])row.Clone();o[3]=i;keep.Add(o);break;
+                }
+            }
         }
+        if(WakeConquest)keep.Sort((a,b)=>a[3]!=b[3]?a[3].CompareTo(b[3]):a[2].CompareTo(b[2]));
         objectives=keep.ToArray();
         if(objectives.Length!=4*SiteCount)throw new System.IO.InvalidDataException("Map and objective layout differ");
         sites=new Site[SiteCount];watchposts=new Shell[SiteCount];
