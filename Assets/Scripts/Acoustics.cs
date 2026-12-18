@@ -96,6 +96,7 @@ public partial class Frontline
         yield return RecordedAudio();
         MotorLibrary();
         airSound=Loop(fx["wind"]);
+        if(scoreVoices!=null)yield break;
         var random=new System.Random(716);
         float Noise()=>(float)random.NextDouble()*2-1;
         int[] root={33,33,29,29,36,36,31,31,33,33,29,29,36,31,28,28};
@@ -116,6 +117,7 @@ public partial class Frontline
     void ReleaseAudio(){
         if(ear)ear.Stop();
         if(music)music.Stop();
+        if(scoreVoices!=null)foreach(var voice in scoreVoices)if(voice)voice.Stop();
         if(airSound)airSound.Stop();
         if(hum)hum.Stop();
         if(motion)motion.Stop();
@@ -127,7 +129,7 @@ public partial class Frontline
     }
     void AudioFrame(){
         float fade=Time.deltaTime*1.42f;
-        music.volume=MoveTowards(music.volume,musicLevel*(playing?.089f:.622f),fade);
+        if(music)music.volume=MoveTowards(music.volume,musicLevel*(playing?.089f:.622f),fade);
         airSound.volume=player!=null&&player.Submerged?.057f:.149f+(Seat!=null?.087f:0)+.267f*rain;
         MotorMix(Time.deltaTime);
     }

@@ -130,6 +130,7 @@ public partial class Frontline : MonoBehaviour
     }
     IEnumerator LoadScene(){
         float t=Time.realtimeSinceStartup;
+        StartLocalScore();
         progress=.028f;yield return null;
         UnityEngine.Random.InitState(67063+arena);
         Daylight();EffectsSetup();SetupFx();progress=.094f;yield return null;
@@ -232,6 +233,7 @@ public partial class Frontline : MonoBehaviour
 #endif
         if(vr&&!transition)ReadPico();
         if(transition)return;
+        if(scoreVoices!=null)ScoreFrame(Time.unscaledDeltaTime);
         if(!ready){
             if(sectorProblem!=null&&!exam){
                 if(Key(KeyCode.Return)||Key(KeyCode.KeypadEnter))RetryMap(false);

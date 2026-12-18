@@ -21,6 +21,7 @@ public partial class Frontline
         yield return null;
     }
     IEnumerator MenuCheck(){
+        if(Command("-score")){yield return ScoreCheck();yield break;}
         int originArena=arena,originSide=side,originSize=scale;
         Check(W>=1365.9f&&H>=767.9f,"minimum menu area");
         float x=192,b=py-52;
