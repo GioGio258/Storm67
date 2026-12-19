@@ -39,6 +39,7 @@ public partial class Frontline
         openedBreach=Assault;
         layout=openedBreach?area.breakthrough:area.conquest;
         if(HotelBreach)LocateRotunda();
+        if(arena==0&&openedBreach)LocateCay67();
         ReadStudioZones();
         if(positions.Length!=(arena==0?WakeLayout67.OriginalConquestCount:area.conquest.points.Length)+2)
             throw new System.IO.InvalidDataException("Map and flag table differ. Run Map67 again.");
@@ -69,7 +70,7 @@ public partial class Frontline
         if(WakeConquest)keep.Sort((a,b)=>a[3]!=b[3]?a[3].CompareTo(b[3]):a[2].CompareTo(b[2]));
         objectives=keep.ToArray();
         if(objectives.Length!=4*SiteCount)throw new System.IO.InvalidDataException("Map and objective layout differ");
-        sites=new Site[SiteCount];watchposts=new Shell[SiteCount];
+        sites=new Site[SiteCount];
         feet=new int[SiteCount][];wheels=new int[SiteCount][];
         int spawnCount=0;string markers="";
         foreach(var r in layout.points){spawnCount+=r.spawns.Length/2;markers+=r.id+" ";}
@@ -99,19 +100,26 @@ public partial class Frontline
             var g=garages[idx];float x=g[0],z=g[1],yaw=g[2];int team=(int)g[3];
             bool home=team<2;Vector3 hq=home?ShoreHQ(team):default;
             float best=1e9f,bx=x,bz=z;bool found=false;
-            const int MaxShift=26;
+            const int MaxShift=48;
             for(int dx=-MaxShift;dx<=MaxShift;dx++)for(int dz=-MaxShift;dz<=MaxShift;dz++){
                 float d2=dx*dx+dz*dz;
                 if(d2>=best||d2>MaxShift*MaxShift)continue;
                 float nx=x+dx,nz=z+dz;
-                if(home&&Distance(XZ(nx,nz),hq)>ServiceRadius-.2f)continue;
-                if(!Land(AtGround(nx,nz))||OnDeck(nx,nz,out _))continue;
+                // If an entire HQ is now inside a surveyed building, keep the
+                // depot on the closest open shoulder instead of in the hall.
+                if(home&&Distance(XZ(nx,nz),hq)>ServiceRadius-.2f){
+                    d2+=2500+Flat(XZ(nx,nz)-hq).sqrMagnitude;
+                    if(d2>=best)continue;
+                }
+                if(!Land(AtGround(nx,nz))||OnDeck(nx,nz,out _)||InRestoredRoom(nx,nz,2.3f)||
+                   SitePalaceAt(nx,nz,4.4f))continue;
                 if(!StationFootprintClear(nx,nz,yaw)||!NearRoad(nx,nz,4.3f))continue;
                 bool clash=false;foreach(var u in used)if(Distance(XZ(nx,nz),u)<5.2f){clash=true;break;}
                 if(clash)continue;
                 best=d2;bx=nx;bz=nz;found=true;
             }
             if(found){g[0]=bx;g[1]=bz;}
+            if(exam)Debug.Log($"S67_STATION team={team} at={Mark(g)} shift={found} base={(home?Distance(Mark(g),hq):0):F1}");
             used.Add(XZ(g[0],g[1]));
         }
     }

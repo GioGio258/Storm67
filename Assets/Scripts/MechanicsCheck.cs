@@ -127,38 +127,7 @@ public partial class Frontline
         hit=Displace(top,.517f,1.53f,true);Check(earlier==craters&&RoadAt(top.x,top.z),"paving resists low energy");
         hit=Displace(top,3.911f,6.42f,true);
         Check(craters>earlier&&hit.cells>2500&&Height(top)<top.y-.22f,"paving gives way "+hit.cells);
-        var station=blocks.Find(h=>h.floors==3&&h.width>10);
-        var center=station.origin;var door=center+V(-3.42f,1.716f,station.depth*.5f-.174f);
-        Vector3 inward=XZ(0,-1);
-        Observe(door-inward*6+V(1.637f,.581f,0),door);
-        Check(!FreeLine(door-inward,door+inward),"window before impact");
-        yield return Snap("Intact",false);
-        var glass=Displace(door,1.1f,1.13f,true);
-        Check(FreeLine(door-inward,door+inward)&&glass.cells>0,"glass opening "+glass.cells);
-        yield return new WaitForSeconds(.324f);yield return Snap("Window",false);
-        var initial=collapseCount;int cracksAtStart=secondCracks;
-        int delayed=staggeredDrops,contacts=debrisLandings;
-        int n=station.floors,partCount=station.pieces.Count;
-        var baseFrame=station.pieces.FindAll(t=>t.band==0&&Shell.Skeleton(t));
-        Observe(center+V(8.7f,6.627f,arena==1?19.671f:-19.671f),center+Up(3.261f));
-        // The standing ground frame is a permanent gameplay feature. Stress
-        // the upper storeys separately, then verify that base supports remain.
-        for(int i=0;i<6&&station.floors>1;i++){
-            var side=Y(i*90)*XZ(-3,6.35f);
-            Displace(center+side+Up(5.87f),6.424f,8.641f,true);
-        }
-        for(int i=0;i<6;i++){
-            var side=Y(i*90)*XZ(-3,6.35f);
-            Displace(center+side+Up(.86f),6.424f,8.641f,true);
-        }
-        yield return new WaitForSeconds(.498f);yield return Snap("Split",false);
-        Check(!station.ruin&&station.floors==1&&collapseCount>=initial+n-1,"upper floors fall and foundation stands floors="+station.floors+" count="+collapseCount);
-        Check(station.damaged&&station.pieces.Count<partCount&&baseFrame.Count>0&&baseFrame.TrueForAll(p=>station.pieces.Contains(p)),
-            "retained all ground supports "+baseFrame.Count+" pieces="+station.pieces.Count+"/"+partCount);
-        yield return new WaitForSeconds(4.148f);yield return Snap("Rubble",false);
-        Debug.Log($"S67_CRACK ticks={stepRate} total={secondCracks-cracksAtStart} impact={impactCracks} live={falling.Count}");
-        Check(staggeredDrops>delayed&&debrisLandings>contacts,"delayed progressive loss and physical contacts "+(staggeredDrops-delayed)+" / "+(debrisLandings-contacts));
-        Check(secondCracks>cracksAtStart&&falling.Count==0&&!barriers.Exists(t=>t.rubble&&Distance(t.origin,center)<.1f),"shatter and settle without replacing the standing frame "+secondCracks+" live="+falling.Count);
+        yield return StructuralTrial67(false);
         yield return Dress(2,AtGround(-84,156,2),AtGround(-59,156));
         int b=orbHits;Orb(player,LookDirection);
         yield return new WaitForSeconds(2.61f);Check(orbHits>b,"orb hit");

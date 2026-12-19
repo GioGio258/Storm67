@@ -182,11 +182,21 @@ public partial class Frontline
         var p=KitPoint(g);
         var next=p+Y(g.heading)*Vector3.ClampMagnitude(XZ(move.x,move.y),1)*(dt*(g.kind==Rover?5.65f:8.68f));
         if(g.kind==Rover){
-            if(TryToyStep(g,p,next,out var floor))g.go.transform.position=floor;
+            // At low frame rates a single move can skip an entire stair.
+            // Stop at the first blocked substep rather than testing past it.
+            var travel=next-p;
+            if(travel.sqrMagnitude>.000001f){
+                int steps=Max(1,CeilToInt(travel.magnitude/.105f));
+                Vector3 hop=travel/steps;
+                for(int i=0;i<steps;i++){
+                    if(!TryToyStep(g,p,p+hop,out var floor))break;
+                    p=floor;
+                }
+                g.go.transform.position=p;
+            }
             var heading=Y(g.heading)*Vector3.forward;
             var turn=Quaternion.LookRotation(Vector3.ProjectOnPlane(heading,g.groundNormal),g.groundNormal);
-            g.go.transform.rotation=Quaternion.Slerp(g.go.transform.rotation,turn,1-Exp(-dt*13));return;
-            g.go.transform.rotation=Y(g.heading);
+            g.go.transform.rotation=Quaternion.Slerp(g.go.transform.rotation,turn,1-Exp(-dt*13));
             return;
         }
         float ground=Height(next);
@@ -212,8 +222,8 @@ public partial class Frontline
         var hit=ground.point+Up(.026f);var facing=move.normalized;
         float climb=hit.y-p.y;
         bool incline=ground.normal.y<.80f&&Vector3.Dot(Flat(ground.normal),facing)<-.13f&&climb>.018f;
-        if(!KitRules67.RoverRise(climb,move.magnitude,incline))return false;
         if(incline){
+            if(!KitRules67.RoverRise(climb,move.magnitude,true))return false;
             var mid=(p+hit)*.5f;
             if(!TraceGround(mid,out var middle,.38f,.45f)||
                 Abs(middle.point.y-mid.y)>.17f||middle.normal.y<KitRules67.RoverSlopeNormal)return false;
@@ -224,11 +234,16 @@ public partial class Frontline
                Physics.CheckBox(to,box,q,Scenery,QueryTriggerInteraction.Ignore))return false;
             floor=hit;g.groundNormal=ground.normal;return true;
         }
-        if(Abs(hit.y-p.y)<.07f&&!ToySweep(p,hit)){
-            // The front of the short rover must clear the riser before its centre reaches it.
-            if(!KitFloor(g.by,next+facing*.31f,out var nose,.48f,.7f)||nose.y<=hit.y+.07f)return false;
+        // The nose may already be resting on the next tread while the
+        // centre still sees the step below. Retain that physical contact
+        // until the centre catches up, including the second and third rise.
+        float reach=.289f*(Abs(facing.x)+Abs(facing.z))+.014f;
+        if(KitFloor(g.by,next+facing*reach,out var nose,.447f,.73f)&&nose.y>hit.y+.059f)
             hit.y=nose.y;
-        }
+        // Let the tail overhang one step on the way down. Never drag the
+        // rear through the upper tread or drop over an unsupported cliff.
+        if(hit.y<p.y-.055f&&KitFloor(g.by,next-facing*reach,out var tail,.447f,.73f)&&tail.y>hit.y+.055f)
+            hit.y=tail.y;
         if(!KitRules67.RoverRise(hit.y-p.y,move.magnitude,false))return false;
         float y=Max(p.y,hit.y);
         var up=V(p.x,y,p.z);var across=V(hit.x,y,hit.z);

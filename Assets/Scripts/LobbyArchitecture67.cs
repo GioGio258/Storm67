@@ -10,13 +10,16 @@ public partial class Frontline
     // blast can clear a sight line without taking out an entire floor or a lift.
     sealed class LobbyStone {
         public readonly Batch art=new Batch(),contact=new Batch();
+        readonly System.Collections.Generic.List<Bounds> frame=new System.Collections.Generic.List<Bounds>();
         public void Block(float x,float y,float z,float w,float h,float d,int tint){
+            frame.Add(new Bounds(V(x,y,z),V(w,h,d)));
             art.B(x,y,z,w,h,d,tint);contact.B(x,y,z,w,h,d,tint);
         }
         public void Place(string name,Vector3 p,float yaw){
             var go=art.Place(name,p);
             go.transform.localRotation=Y(yaw);
             MeshSolid(go,contact.Bake());
+            foreach(var box in frame)region.lobbyCores67.Add((box,p,yaw));
         }
         public void Pier(float x,float z,float top){
             var b=art;

@@ -107,18 +107,39 @@ public partial class Frontline
         public BoxCollider box;
         public float hp;
         public bool canopy;
+        public Color tint;
     }
     readonly Dictionary<Collider,Prop> scenery=new Dictionary<Collider,Prop>();
     readonly List<Vector3> lanterns=new List<Vector3>();
     void Chop(Prop a,float force){
         if(!a.box||!a.box.enabled)return;
         a.hp-=force;if(a.hp>0)return;
+        var impactBounds=a.box.bounds;
         a.box.enabled=false;scenery.Remove(a.box);broken++;
         if(a.id=="ObjectiveDoor67"){
             Burst(a.pos+Up(1),C(0x8D7558),23,2.7f,.031f,.092f);
             Destroy(a.go);FlagNavigation(a.pos,3);return;
         }
         if(a.id=="Marker")lanterns.RemoveAll(p=>Flat(p-a.pos).sqrMagnitude<2);
+        if(a.id=="CampWindow"||a.id=="CampFurniture"||a.id=="CampLamp"||a.id=="CampWall"){
+            // Interior/window fixtures of the rebuilt camp: break into chips and
+            // remove the part; the outer walls, slabs and roof stay standing.
+            var tc=a.tint;var box=impactBounds;
+            int amount=a.id=="CampWindow"?26:a.id=="CampLamp"?10:a.id=="CampWall"?38:30;
+            float speed=a.id=="CampWindow"?4.6f:a.id=="CampLamp"?3.0f:4.1f;
+            Burst(a.pos,tc,amount,speed,.027f,.13f);
+            if(a.id=="CampWindow"){
+                for(int g=0;g<4;g++)
+                    Burst(a.pos+Random.insideUnitSphere*.32f,C(0xC8E8F4),4,3.4f,.022f,.055f);
+            }else{
+                int pieces=Clamp(RoundToInt(box.size.x*box.size.z*1.6f),2,7);
+                for(int g=0;g<pieces;g++)
+                    Chip(a.pos+Random.insideUnitSphere*.25f,tc,Random.insideUnitSphere*2.1f+Up(2.4f),Random.Range(.06f,.16f));
+            }
+            Destroy(a.go);
+            FlagNavigation(a.pos,1.6f);At("snap",a.pos,.46f);
+            return;
+        }
         var t=a.go.transform;
         var list=models[a.id].joints[0].blocks;
         int k=0;

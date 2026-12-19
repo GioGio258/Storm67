@@ -16,25 +16,19 @@ public partial class Frontline
         public bool Standing=>body&&body.enabled;
     }
     readonly List<Shelter> shelters=new List<Shelter>();
-    Shell[] watchposts;
     float[][] objectives;
     void Fortify(){
         foreach(var f in objectives){
             int kind=(int)f[2],zone=(int)f[3];
-            if(kind==0){
-                var where=Mark(f);
-                watchposts[zone]=FitSiteHouse(where,zone);
-                if(watchposts[zone]==null){
-                    // Preserve the tour/map position, not the numbered asset.
-                    if(ProtectedOpenSite(zone))where=SiteAt(zone);
-                    watchposts[zone]=new Shell(where,0,0,0,4,0,Letter(zone)+" 开阔据点",blocks.Count);
-                    watchposts[zone].Bake();
-                }
-            }
-            else Sanctuary(Mark(f),zone,kind);
+            if(kind!=0&&ScreenLocation67(Mark(f),zone,kind) is Vector3 at)Sanctuary(at,zone,kind);
         }
     }
-    bool RemoveWakePost(int zone)=>ProtectedOpenSite(zone)||watchposts[zone]?.baseline?.Length==0;
+    Vector3 FlagBase67(int id)=>sites[id].post.transform.position;
+    int LiveCover67(int id){
+        int count=0;
+        foreach(var s in shelters)if(s.site==id&&s.Standing)count++;
+        return count;
+    }
     void BreakShelters(Vector3 point,float radius,float force,ref HitStats hit){
         foreach(var s in shelters){
             if(!s.Standing||radius<1.12f)continue;
@@ -61,12 +55,15 @@ public partial class Frontline
         return 1;
     }
     bool Foundation(Vector3 point,float margin){
+        if(SitePalaceAt(point.x,point.z,margin))return true;
         if(WakeRoomFoundation(point,margin))return true;
+        if(groundedRuins>0)foreach(var b in barriers)if(b.rubble&&!b.ruin&&
+            Abs(point.x-b.origin.x)<=b.width*.5f+margin&&Abs(point.z-b.origin.z)<=b.depth*.5f+margin)return true;
         foreach(var g in garages)if(Abs(point.x-g[0])<2.8f+margin&&Abs(point.z-g[1])<2.8f+margin)return true;
         foreach(var f in objectives){
             if(Abs(point.x-f[0])<f[4]+margin&&Abs(point.z-f[1])<f[5]+margin)return true;
         }
-        foreach(var house in houses)if(Abs(point.x-house[0])<7+margin&&Abs(point.z-house[1])<7+margin)return true;
+        if(InRestoredRoom(point.x,point.z,margin))return true;
         return false;
     }
     void Sanctuary(Vector3 at,int zone,int shape){

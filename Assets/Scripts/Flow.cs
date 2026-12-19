@@ -76,6 +76,43 @@ public partial class Frontline
         }
         return changed;
     }
+    // On the original street network select a stopping lane reachable by
+    // vehicles. A hotel lobby or a small island may have no valid tire cell
+    // at the flag itself. Keep these goals fixed when a bridge is destroyed.
+    readonly int[] roadRegions67=new int[Area];
+    int throughRoad67;
+    float[] vehicleReach67;
+    void FindApproaches67(){
+        vehicleReach67=new float[SiteCount];
+        int largest=0,regionId=0;
+        for(int i=0;i<Area;i++){
+            if(carCost[i]==0||roadRegions67[i]!=0)continue;
+            roadRegions67[i]=++regionId;
+            int head=0,tail=1;heap[0]=i;
+            while(head<tail){
+                int p=heap[head++];
+                for(int j=0;j<8;j++){
+                    int a=p+stride[j];
+                    if(carCost[a]==0||roadRegions67[a]!=0||!LinkedTile(p,a,j,true))continue;
+                    if(j>=4&&(carCost[p+(j%2==0?1:-1)]==0||carCost[p+(j<6?NX:-NX)]==0))continue;
+                    heap[tail++]=a;roadRegions67[a]=regionId;
+                }
+            }
+            if(tail>largest){largest=tail;throughRoad67=regionId;}
+        }
+        for(int k=0;k<SiteCount;k++){
+            var flag=SiteAt(k);
+            float nearest=170;
+            for(int i=0;i<Area;i++){
+                if(roadRegions67[i]!=throughRoad67||carCost[i]==0||carCost[i]>25)continue;
+                nearest=Min(nearest,Distance(spot[i],flag));
+            }
+            // A seaward objective takes fire from the shore. Include
+            // both banks where the wreck is separated by deep water.
+            vehicleReach67[k]=Clamp(nearest+(nearest>55?21:3.4f),14.45f,175);
+            if(exam)Debug.Log($"S67_PULLOUT {Letter(k)} reach={vehicleReach67[k]:F1} through={largest}");
+        }
+    }
     IEnumerator BakeNavigation(){
         for(int i=0;i<Area;i++){
             Sample(i);
@@ -85,6 +122,7 @@ public partial class Frontline
             if(footCost[i]!=0)SurveyEdges(i,false);
             if(i%4096==0)yield return null;
         }
+        FindApproaches67();
         for(int k=0;k<SiteCount;k++){
             feet[k]=new int[Area];wheels[k]=new int[Area];
             Flood(k,false);Flood(k,true);progress=.69f+.11f*k/SiteCount;
@@ -120,14 +158,16 @@ public partial class Frontline
         for(int i=0;i<Area;i++)field[i]=INF;
         // A vehicle needs a staging lane around a covered flag, not a lane through the building.
         Vector3 target=SiteAt(goal);
-        int origin=Cell(target),reach=motor?7:3;
+        float stop=motor?vehicleReach67[goal]:0;
+        int origin=Cell(target),reach=motor?CeilToInt(stop*.5f):3;
         int cx=origin%NX,cz=origin/NX;
         for(int x=Max(1,cx-reach);x<=Min(NX-2,cx+reach);x++)
         for(int z=Max(1,cz-reach);z<=Min(NZ-2,cz+reach);z++){
             int i=z*NX+x;
             if(cost[i]==0||cost[i]>25)continue;
             float d=Distance(spot[i],target);
-            if(motor&&d>14.45f)continue;
+            if(motor&&d>stop)continue;
+            if(motor&&d>14.45f&&roadRegions67[i]!=throughRoad67)continue;
             if(motor&&d>8.5f&&feet[goal][i]>=INF&&!(UpperLane(spot[i])&&Drain(goal)))continue;
             floodQueue.Lower(i,RoundToInt(11*d),field);
         }
@@ -190,6 +230,9 @@ public partial class Frontline
             int i=z*NX+x;
             if(cost[i]==0||cost[i]>25)continue;
             float w=(spot[i]-p).sqrMagnitude;
+            // Do not select a little parking recess inside a compound when
+            // the closest lane leading out of it is also within range.
+            if(heavy&&range>=10&&roadRegions67[i]!=throughRoad67)w+=2500;
             if(w<score){score=w;best=i;}
         }
         return best;
@@ -221,7 +264,7 @@ public partial class Frontline
             if(pick<0)break;
             k=pick;
         }
-        if(k==start&&Distance(p,SiteAt(goal))<9)return SiteAt(goal);
+        if(!motor&&k==start&&Distance(p,SiteAt(goal))<9)return SiteAt(goal);
         if(!motor&&k!=start&&footCost[start]==56&&footCost[k]==56&&Flat(spot[start]-p).sqrMagnitude>.25f){
             Vector3 swim=Flat(spot[k]-p);
             if(Physics.SphereCast(V(p.x,WaterY+.124f,p.z),.348f,swim.normalized,out _,swim.magnitude,Scenery,QueryTriggerInteraction.Ignore))

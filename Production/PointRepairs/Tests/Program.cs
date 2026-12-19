@@ -32,11 +32,15 @@ static class Check {
             var key=((int)before.x/16,((int)before.y+8)/16,(int)before.z/16);
             byte[] ca=a.Contacts(before.solid),cb=b.Contacts(after.solid);
             var sa=a.Runs(before.runs);var sb=b.Runs(after.runs);
+            var original=mapped.TakeOriginalRuns();
+            Need(mapped.TakeOriginalRuns()==null,"each base record is returned once");
             if(before.type!=0||!edits.Contains(key)){
+                Need(original==null,"unmodified tile has no support delta");
                 Need(sa.SequenceEqual(sb)&&before.full==after.full&&before.mid==after.mid&&before.far==after.far&&
                     before.solid==after.solid&&ca.AsSpan(0,before.solid*8).SequenceEqual(cb.AsSpan(0,after.solid*8)),"untouched native tile");
                 continue;
             }
+            Need(original!=null&&sa.SequenceEqual(original),"support graph compares against untouched base runs");
             changed++;Need(after.full>0&&after.mid>0&&after.far>0&&after.solid>0,"all native LOD and collision layers");
             var ga=Grid(sa);var gb=Grid(sb);
             foreach(var e in edits[key]){

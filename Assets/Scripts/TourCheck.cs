@@ -6,8 +6,7 @@ using static Clay;
 
 public partial class Frontline
 {
-    bool SurveyShowsDamage(int k)=>RemoveWakePost(k)?!shelters.Exists(s=>s.site==k&&s.Standing):
-        SurveyPost.damaged&&!SurveyPost.ruin&&SurveyPost.floors>0&&SurveyPost.pieces.Count>0;
+    bool SurveyShowsDamage(int k)=>LiveCover67(k)==0;
     bool DisplayOnScreen(){
         // Independently project mesh vertices through Unity, including the near side of thick models.
         float panelDistance=stagePanel.transform.localPosition.z-.02f;
@@ -40,7 +39,7 @@ public partial class Frontline
             }
             Check(page==Page.Lobby&&ready&&quickRestart&&collapseCount==0,"deployment gets a clean map");
             if(quickRestart){quickRestart=false;EnterRound();}
-            Check(page==Page.Deploy&&(watchposts[2].floors>0||RemoveWakePost(2))&&actors.Count==teamSize*2,"real match is unaffected");
+            Check(page==Page.Deploy&&(sites[2].post&&LiveCover67(2)>0)&&actors.Count==teamSize*2,"real match is unaffected");
             Deploy();
             yield return new WaitForSeconds(.3f);
             Check(active&&!autoView&&Time.timeScale>0&&actors.Count>1,"normal gameplay after tour");
@@ -91,6 +90,7 @@ public partial class Frontline
         yield return Tap(W-327,H-85);
         yield return new WaitForSeconds(.64f);
         yield return new WaitForSeconds(2.42f);
+        Debug.Log($"S67_TOUR_STORM preset={weather} rain={rain:F2} bodies={actors.Count} repairs={personalRepairs} damage={personalCells}");
         Check(weather==3&&rain>.9f&&!mast.ruin&&mast.floors==mast.baseline.Length&&actors.Count==0&&!playing&&personalRepairs==0&&personalCells==0,"weather preview leaves landmark intact");
         yield return Snap(tag+"Squall");
         for(int tab=4;tab<6;tab++){

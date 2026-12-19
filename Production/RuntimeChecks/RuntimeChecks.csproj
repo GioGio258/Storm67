@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <DefineConstants>$(DefineConstants);STORM67_DATA_CHECKS</DefineConstants>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
@@ -25,7 +26,13 @@
     <Compile Include="../../Assets/Scripts/VoxelSupport67.cs" />
     <Compile Include="../../Assets/Scripts/Confirmations67.cs" />
     <Compile Include="../../Assets/Scripts/ReloadMotion67.cs" />
-    <Compile Include="../../Assets/Scripts/InfantryTuning67.cs" />
+    <Compile Include="../../Assets/Scripts/InfantryTuning67.cs" Condition="'$(MapOnly)' != 'true'" />
     <Compile Include="../../Assets/Scripts/PresentationTuning67.cs" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(MapOnly)' == 'true'">
+    <DefineConstants>$(DefineConstants);MAP_CHECKS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MapOnly)' == 'true'">
+    <Compile Remove="ReloadMotionChecks.cs" />
   </ItemGroup>
 </Project>

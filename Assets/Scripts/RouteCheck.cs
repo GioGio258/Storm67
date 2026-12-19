@@ -86,24 +86,11 @@ public partial class Frontline
     IEnumerator WalkThrough(){
         QuietTest();
         string region=SectorKey;
-        var station=blocks.Find(h=>h.floors==3&&h.width>10);
-        Vector3 o=station.origin;
-        float axis=station.width*.5f-2.27f;
-        yield return Dress(0,o+V(0,.228f,-7.41f),o+Up(1.3f));
-        yield return WalkTo(o+XZ(0,-4.812f));
-        Check(player.Pos.z>o.z-5.3f,"doorway clearance");
-        yield return WalkTo(o+XZ(axis,-4.812f));
-        Face(o+V(axis,3.8f,1));yield return Snap(region+"Stair");
-        for(int i=1;i<=3;i++){
-            yield return WalkTo(o+XZ(axis,4.783f),3.7f);
-            Check(player.Pos.y>o.y+4*i-.172f&&player.Pos.y<o.y+4*i+.297f,"walk to storey "+i+" at "+player.Pos);
-            if(i==3)break;
-            yield return WalkTo(o+XZ(axis-2.125f,4.783f),1.2f);
-            yield return WalkTo(o+XZ(axis-2.125f,-4.8f),2.52f);
-            yield return WalkTo(o+XZ(axis,-4.8f),1.2f);
-        }
-        Face(SiteAt(2)+Up(5.5f));yield return Snap(region+"Roof");
-        Observe(o+V(.34f,1.828f,-4.713f),o+V(-.781f,1.64f,.068f),76);
+        var room=roomRoutes[arena==0?7:34];
+        var o=room.Start;
+        yield return Dress(0,o+Up(.094f),room.End+Up(1.62f));
+        yield return WalkPiece(room.End,room.title+" crosses from entrance to exit",room.run*.65f+3);
+        Observe(o+room.Along*1.347f+Up(1.53f),room.End+Up(1.55f),76);
         yield return Snap(region+"Inside",false);
         Observe(V(47,7,157),V(-27,6,156),66);yield return Snap(region+"Street",false);
         Observe(V(-98,5,87),V(-64,4,149),65);yield return Snap(region+"Water",false);

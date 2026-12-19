@@ -71,9 +71,10 @@ public partial class Frontline
     const float ServiceRadius=13.2f;
     static bool StationAllows(float[] g,int team)=>g[3]>1||g[3]==team;
     static float StationRange(Rig r)=>ServiceRadius*(r.Empty||r.Air?2f:1f);
+    bool BaseService67(int team,Vector3 p)=>Distance(p,Assault?RoadBase(team):ShoreHQ(team))<=ServiceRadius;
     bool InGarage(Rig r){
         if(r.Air)return !r.Parked&&Distance(AirCenter(r.team),r.pos)<=AirRange(r.team);
-        if(Assault&&r.Land&&Distance(r.pos,RoadBase(r.team))<=ServiceRadius)return true;
+        if(r.Land&&BaseService67(r.team,r.pos))return true;
         foreach(var g in garages)if(StationAllows(g,r.team)){
             var at=Mark(g);
             if(Distance(at,r.pos)<=StationRange(r))return true;

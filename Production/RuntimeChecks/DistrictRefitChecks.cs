@@ -34,6 +34,9 @@ static partial class Program
         }
         bool Admit(Room r,bool advanced)=>r.OriginalHangar||!Reserved(r,advanced) &&
             !depots.Any(o=>(o[3]<3||(o[3]>=5)==advanced)&&DistrictActivation67.Inside(r,o[0],o[1],3.5f,4.1f));
+        // Exercise edits and opt-out on the full historical insert set,
+        // including dormant rooms. The shipped floor tests below also
+        // take the new main halls and their entrance aprons into account.
         var plan=new DistrictActivation67(map,r=>Admit(r,false));
         var breakthrough=new DistrictActivation67(map,r=>Admit(r,true));
         int accepted=0;
@@ -117,7 +120,7 @@ static partial class Program
         Require(optOutPreserved>0&&touchedStock.Count>5&&changedTiles>5&&
             changedTiles<=plan.IndexedTiles&&plan.IndexedTiles<140&&retained>0&&removed>0,
             $"activation bounds map={map} late={optOutPreserved} tiles={changedTiles}/{plan.IndexedTiles} rooms={touchedStock.Count}");
-        Console.WriteLine($"PASS production activation map={map} conquest={accepted} breakthrough={breakthrough.Rooms.Count(r=>!r.OriginalHangar)} changed={changedTiles}/{plan.IndexedTiles} source cells removed={removed} retained={retained} later opt-out={later.name}:{optOutPreserved}");
+        Console.WriteLine($"PASS insert filter stress map={map} conquest={accepted} breakthrough={breakthrough.Rooms.Count(r=>!r.OriginalHangar)} changed={changedTiles}/{plan.IndexedTiles} source cells removed={removed} retained={retained} later opt-out={later.name}:{optOutPreserved}");
         int defaultSafe=0;var floors=0;var exits=0;
         float Ground(float x,float z){
             int a=(int)Math.Floor(x),b=(int)Math.Floor(z);
@@ -126,10 +129,38 @@ static partial class Program
             return ((elevations[j]*(1-u)+elevations[j+1]*u)*(1-v)+
                 (elevations[j+n]*(1-u)+elevations[j+n+1]*u)*v)*.01f;
         }
+        var fileName=map==0?"WakePassages.json":"StripPassages.json";
+        using var aisles=JsonDocument.Parse(File.ReadAllText(Path.Combine("Assets","Resources","Tide",fileName)));
+        var bays=aisles.RootElement.GetProperty("bays");
+        Require(bays.GetArrayLength()==(map==0?30:47),"full interior route inventory");
+        bool ReplacedByHall(Room room){
+            float margin=.5f*MathF.Sqrt(room.width*room.width+room.depth*room.depth);
+            if(map==0&&room.x> -86-margin&&room.x< -49+margin&&room.z>184-margin&&room.z<218+margin)return true;
+            foreach(var bay in bays.EnumerateArray()){
+                float F(string key)=>bay.GetProperty(key).GetSingle();
+                float dx=room.x-F("x"),dz=room.z-F("z"),yaw=F("angle")*(MathF.PI/180);
+                float u=Math.Abs(dx*MathF.Cos(yaw)+dz*MathF.Sin(yaw));
+                float v=Math.Abs(dx*MathF.Sin(yaw)-dz*MathF.Cos(yaw));
+                float width=F("width");
+                if(u<F("run")+margin+.8f&&v<width*.5f+margin||
+                    width>=9.2f&&u<1.13f+margin&&v<width*.5f+margin+1.9f)return true;
+            }
+            return false;
+        }
+        bool LevelSite(Room r){
+            if(Math.Abs(Ground(r.x,r.z)-r.ground)>.52f)return false;
+            for(int x=(int)Math.Ceiling(r.Left);x<=Math.Floor(r.Right);x++)
+            for(int z=(int)Math.Ceiling(r.South);z<=Math.Floor(r.North);z++)
+                if(Math.Abs(Ground(x,z)-r.ground)>.62f)return false;
+            return true;
+        }
+        var active=new DistrictActivation67(map,r=>r.OriginalHangar||Admit(r,false)&&!ReplacedByHall(r)&&LevelSite(r));
+        Require(active.Count==7,"default main halls and supplemental rooms disagree "+string.Join(",",active.Rooms.Select(r=>r.name)));
         for(int i=0;i<rooms.Length;i++){
             var r=rooms[i];var model=RoomLayout(r);var core=model.Where(p=>p.role==Role.Core).ToList();
             float baseY=Ground(r.x,r.z);
-            if(built.ContainsKey(r.name))Require(Math.Abs(baseY-r.ground)<.25f,r.name+" survey floor does not match actual terrain");
+            bool placed=active.Rooms.Any(o=>o.name==r.name);
+            if(placed)Require(Math.Abs(baseY-r.ground)<.25f,r.name+" survey floor does not match actual terrain");
             Require(r.entries!=0&&r.levels is 1 or 2&&model.Count>20&&
                 model.All(p=>p.w>0&&p.h>0&&p.d>0),"invalid room layout "+r.name);
             var errors=new HashSet<string>();
@@ -140,6 +171,9 @@ static partial class Program
                     float dx=Math.Max(0,Math.Abs(x-p.x)-p.w*.5f),dz=Math.Max(0,Math.Abs(z-p.z)-p.d*.5f);
                     if(dx*dx+dz*dz<radius*radius){errors.Add($"authored {p.finish} at {p.x:F2},{p.y:F2},{p.z:F2}");return false;}
                 }
+                // Unused candidates still exercise their standalone rooms,
+                // but the live building occupying that footprint has its own tests.
+                if(!placed)return true;
                 foreach(var p in near[i]){
                     if(p.y+.125f<=baseY+y+step+.014f||p.y-.125f>=baseY+y+1.87f)continue;
                     float dx=Math.Max(0,Math.Abs(r.x+x-p.x)-.125f),dz=Math.Max(0,Math.Abs(r.z+z-p.z)-.125f);
@@ -168,12 +202,12 @@ static partial class Program
                 }
                 floors++;
             }
-            bool occupied=Reserved(r,false);
+            bool occupied=!placed;
             Require(errors.Count==0,$"blocked {r.name}: {string.Join("; ",errors.Take(6))}");
             if(occupied)Console.WriteLine($"RESERVED {r.name}");
             if(!occupied)defaultSafe++;
         }
-        Require(defaultSafe>rooms.Length*3/4,"most surveyed rooms must be usable in stock conquest");
-        Console.WriteLine($"PASS district refits map={map} candidates={rooms.Length} two-storey={floors} usable doors={exits} clear of stock objectives/road/stations={defaultSafe}");
+        Require(defaultSafe==(map==0?2:7),"missing supplemental room outside restored routes");
+        Console.WriteLine($"PASS district refits map={map} candidates={rooms.Length} two-storey={floors} usable doors={exits} additional interiors={defaultSafe}");
     }
 }

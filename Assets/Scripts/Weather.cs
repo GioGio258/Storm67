@@ -31,6 +31,21 @@ public partial class Frontline
         contact.radiusScale=.76f;contact.collidesWith=Terrain|Walls;contact.maxCollisionShapes=48;contact.enableDynamicColliders=false;contact.enabled=true;
         var rainMesh=new Batch();rainMesh.B(0,0,0,.7f,3.55f,.793f,0xCEEEFF);
         var r=drizzle.GetComponent<ParticleSystemRenderer>();r.mesh=rainMesh.Bake();r.sharedMaterial=Mat("Rain");
+        // Particle collisions use a small shape cache, which the many
+        // separate fittings can saturate. Test rain against the actual three
+        // permanent roofs as well. Keep rain visible through the openings.
+        if(wakeCamp67.Count!=0){
+            var rooms=new Vector4[6];
+            for(int i=0;i<wakeCamp67.Count;i++){
+                var b=wakeCamp67[i];
+                float angle=b.yaw*Deg2Rad;
+                rooms[2*i]=new Vector4(b.x,b.z,Cos(angle),Sin(angle));
+                rooms[2*i+1]=new Vector4(b.hx+.34f,b.hz+.34f,b.Deck-.18f,b.Deck+2*WakeCampBlock67.Storey);
+            }
+            var bounds=new MaterialPropertyBlock();
+            bounds.SetVectorArray("_CampRoof67",rooms);bounds.SetFloat("_CampRain67",1);
+            r.SetPropertyBlock(bounds);
+        }
         var em=drizzle.emission;em.enabled=true;em.rateOverTime=0;drizzle.Play();
         var sound=fx["rain"];
         rainSound=gameObject.AddComponent<AudioSource>();rainSound.clip=sound;rainSound.loop=true;rainSound.volume=0;rainSound.Play();

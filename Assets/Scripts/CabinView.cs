@@ -10,6 +10,7 @@ public partial class Frontline
     class Cabin{
         public Transform root,needle,power,stick;
         public Rig host;
+        public int hero;
         public Renderer[] hull;
         public int style=-1,seat=-1,value=-1;
         public Mesh speed;
@@ -29,7 +30,7 @@ public partial class Frontline
         }
         cabin.value=-1;cabin.speed=null;
         cabin.root=Node("驾驶舱",default,cam.transform).transform;
-        cabin.style=r.type;cabin.seat=seat;
+        cabin.style=r.type;cabin.seat=seat;cabin.hero=heroIndex;
         cabin.needle=cabin.power=cabin.stick=null;
         int pad=r.Heavy?0x3B4D50:r.Wing?0x263746:r.Rotor?0x404C5C:r.Boat?0xB6BAA8:0x554937;
         int edge=r.Heavy?0xC09046:r.Wing?0x64E7D7:r.Rotor?0x5FA9B9:r.Boat?0xDE612E:0xF5A039;
@@ -49,10 +50,10 @@ public partial class Frontline
                     b.B(0,-.007f,0,1.12f,.061f,.072f,steel);
                     for(int s=-1;s<=1;s+=2){
                         b.B(s*.47f,0,0,.20f,.091f,.096f,carbon);
-                        b.B(s*.44f,-.032f,-.038f,.119f,.123f,.096f,0x505944);
                         b.B(s*.35f,-.034f,.034f,.143f,.031f,.06f,pad);
                     }
-                    cabin.stick=b.Place("摩托车把",V(0,-.909f,.881f),false,cabin.root,wrist).transform;
+                    cabin.stick=b.Place("摩托车把",V(0,-.728f,.881f),false,cabin.root,wrist).transform;
+                    DriverHands67(.45f,true);
                 }else{
                     b.B(0,-.852f,.85f,.535f,.126f,.364f,carbon);
                     for(int s=-1;s<=1;s+=2)b.B(s*.44f,-.93f,.84f,.13f,.091f,.413f,steel);
@@ -186,7 +187,7 @@ public partial class Frontline
         int seat=vr?0:player.seat;
         if(cabin.host!=r||cabin.seat!=seat){
             ClearCabin();
-            if(cabin.style!=r.type||cabin.seat!=seat)BuildCabin(r,seat);
+            if(cabin.style!=r.type||cabin.seat!=seat||cabin.hero!=heroIndex)BuildCabin(r,seat);
             cabin.host=r;
             cabin.hull=r.go.GetComponentsInChildren<Renderer>(true);
             foreach(var x in cabin.hull)if(x)x.forceRenderingOff=true;

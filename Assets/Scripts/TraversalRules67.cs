@@ -61,5 +61,9 @@ internal static class TraversalRules67
     internal static float SwimTarget(float water,float soil,bool dive) =>
         dive ? Math.Min(water-SurfaceFoot,Math.Max(water-DeepestFoot,soil+.09f)) : water-SurfaceFoot;
 
+    // Long saved beach crossings can arch over restored buildings or trees.
+    // Keep the in-game search order and the offline sweep in sync.
+    internal static int SpanChoices67(bool longCrossing)=>longCrossing?16:5;
+    internal static float SpanLift67(int index)=>index<5?.45f+index*.75f:4+(index-5)*1.5f;
     internal static float LineRise(float t,float lift) => .22f+lift*(float)Math.Sin(Math.PI*t);
 }

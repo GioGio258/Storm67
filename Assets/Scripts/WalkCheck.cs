@@ -44,6 +44,12 @@ public partial class Frontline
         Check(!mast.ruin&&Abs(rain-WeatherCycle67.Sample(arena,climate,0).rain)<.02f,"free walk shows the map starting weather and keeps landmarks");
         for(int i=0;i<SiteCount;i++){
             PageTo(Page.Orders);OrderFromMap(i);yield return new WaitForSeconds(.47f);
+            if(wakeCamp67.Count==3&&layout.points[i].id==(Assault?"2A":"B")){
+                var b=wakeCamp67[0];
+                Check(Distance(player.Pos,b.World(7.58f,0,b.bays[1]))<.2f&&
+                    Vector3.Dot(LookDirection,Y(b.yaw)*Vector3.left)>.91f,"courtyard trial faces the west entrance");
+                yield return Snap("CampArrival",true,1440,810);
+            }
             Check(active&&Distance(player.Pos,SiteAt(i))<15.2f&&!player.swimming&&TraceGround(player.Pos,out _,.16f,.21f),"flag stop "+Letter(i)+" p="+player.Pos);
         }
         player.reserve[0]=0;player.rounds[0]=0;player.kit=0;Recharge(player);
@@ -55,8 +61,8 @@ public partial class Frontline
         Check(bolts.Count==count+1&&player.tosses==0&&player.orbAt>Time.time,"unlimited throw keeps its cooldown");
         pitch=68;third=false;
         yield return new WaitForSeconds(.24f);
-        Check(armLib==null?firstBody&&firstBody.activeSelf:heroIndex>=0&&travelBody&&travelBody.gameObject.activeSelf,
-            "free walk uses the same first-person body selection as the match, with an explicit stock fallback");
+        Check(heroIndex>=0&&ShowingBody67,
+            "free walk uses the same skinned first-person body as the match");
         for(int i=0;i<4;i++){
             int old=selected;WalkRole(1);
             Check(selected==(old+1)%4&&player.role==selected&&player.Live,"change class "+i);

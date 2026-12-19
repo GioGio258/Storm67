@@ -19,6 +19,7 @@ public partial class Frontline
         IndexSurveyedFacades();
     }
     bool AdmitSurveyRoom(Room room){
+        if(SitePalaceAt(room.x,room.z,Max(room.width,room.depth)*.58f))return false;
         if(HotelBreach){
             foreach(var x in new[]{room.Left,room.x,room.Right})
             foreach(var z in new[]{room.South,room.z,room.North})
@@ -49,7 +50,7 @@ public partial class Frontline
         if(Abs(Soil(room.x,room.z)-room.ground)>.52f)return false;
         bool Close(float x,float z,float dx,float dz)=>
             DistrictActivation67.Inside(room,x,z,dx,dz);
-        foreach(var h in houses)if(Close(h[0],h[1],7.5f,7.7f))return false;
+        if(InRestoredRoom(room.x,room.z,.5f*Sqrt(room.width*room.width+room.depth*room.depth)))return false;
         foreach(var o in objectives)if(Close(o[0],o[1],o[4]+.45f,o[5]+.6f))return false;
         foreach(var o in garages)if(Close(o[0],o[1],3.5f,4.1f))return false;
         foreach(var f in layout.points){

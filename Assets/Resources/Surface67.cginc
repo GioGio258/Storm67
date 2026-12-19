@@ -17,12 +17,21 @@
  float4x4 AM_RoadVP;
  float4 AM_Head,AM_Forward,AM_Pools[8],AM_Room;
  float AM_Ceiling;
+ float4 _CampDeck67; // foundation, storey, half width, half length
  float _Ground;
  sampler2D _Sectors;
  float hash(float2 p){
     float3 t=frac(p.xyx*float3(.1031,.1030,.0973));
     t+=dot(t,t.yzx+33.33);
     return frac((t.x+t.y)*t.z);
+ }
+ // World-aligned wet patches. The old second sine vanished at distance
+ // leaving a single high contrast, repeating diagonal across whole blocks.
+ float WetPatch67(float2 p){
+    float2 tile=floor(p), t=frac(p);
+    t=t*t*(3.-2.*t);
+    return lerp(lerp(hash(tile),hash(tile+float2(1,0)),t.x),
+                lerp(hash(tile+float2(0,1)),hash(tile+1.),t.x),t.y);
  }
  #if defined(S67_TERRAIN)
  #include "Shore67.cginc"
@@ -164,11 +173,27 @@
         c+=i.col.rgb*float3(1.,.844,.679)*energy*(.68+.21*n.y+.136*AM_Night);
     }
     #if !defined(FIRST_PERSON67)
+    #if !defined(S67_TERRAIN)
+    // Only the permanent barracks frame and its fittings carry this property.
+    // Local coordinates keep the dry boundary on the rotated masonry.
+    if(_CampDeck67.y>0.){
+        float2 offset=abs(mul(unity_WorldToObject,float4(i.w,1.)).xz);
+        float h=i.w.y-_CampDeck67.x;
+        if(all(offset<_CampDeck67.zw)&&h>-.027&&h<2.*_CampDeck67.y+.016){
+            insideRoom=true;
+            float up=1.-frac(max(h,0.)/_CampDeck67.y);
+            float falloff=1./(1.+up*up*1.5);
+            c+=i.col.rgb*float3(1.,.799,.56)*(.13+.168*AM_Night)*falloff*(.81+.16*n.y);
+        }
+    }
+    #endif
     if(!insideRoom&&n.y>.48&&AM_Wet>.001&&i.col.a>.9){
         float2 water=floor(i.w.xz*4)*.25;
         float thread=hash(floor(i.w.xz*17));
         float units=saturate(1-dist*.017);
-        float mask=.5+.24*sin(water.x*1.35+water.y*2)+.18*cos(water.x*3.1-water.y)*units+.09*thread*units;
+        float pools=WetPatch67(water*.32+float2(61.4,83.7));
+        float grit=hash(floor(water*1.51));
+        float mask=.5+(pools-.5)*(.35+.32*units)+(.21*(grit-.5)+.09*(thread-.5))*units;
         float fresnel=pow(1-saturate(dot(n,view)),2.);
         float film=(.142+.41*smoothstep(.52,.74,mask))*AM_Wet;
         float3 mirror=lerp(AM_Haze,AM_Sky,saturate(view.y*1.66));

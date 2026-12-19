@@ -80,8 +80,17 @@ public partial class Frontline
             }
             Physics.SyncTransforms();
             float startY=KitPoint(rover).y;
-            for(int i=0;i<17;i++)StepToy(rover,new Vector2(0,1),0,1/32f);
-            Check(KitPoint(rover).y>startY+.57f,"rover climbs three risers using game collision");
+            for(int k=0;k<3;k++){
+                int hz=k==0?32:k==1?21:120;
+                rover.go.transform.position=stairRoot.transform.position-Up(.049f);
+                for(int i=0;i<CeilToInt(.53f*hz);i++)StepToy(rover,new Vector2(0,1),0,1f/hz);
+                float ascent=KitPoint(rover).y-startY;
+                Debug.Log($"S67_STEPS hz={hz} rise={ascent:F3} forward={stairRoot.transform.InverseTransformPoint(KitPoint(rover)).z:F3}");
+                Check(ascent>.57f,"rover climbs three risers using game collision at "+hz);
+                for(int i=0;i<CeilToInt(.33f*hz);i++)StepToy(rover,new Vector2(0,-1),0,1f/hz);
+                var back=stairRoot.transform.InverseTransformPoint(KitPoint(rover));
+                Check(back.z<.20f&&Abs(back.y)<.15f,"rover can reverse down the same steps at "+hz+" "+back);
+            }
             Destroy(stairRoot);rover.go.transform.position=before;
             yield return new WaitForSeconds(.27f);
             var lead=Y(rover.heading)*Vector3.forward;
@@ -118,6 +127,13 @@ public partial class Frontline
         SelectKit(a,3);yield return new WaitForSeconds(.31f);
         Check(hand.GetComponent<MeshFilter>().sharedMesh.bounds.size.x<.22f&&hand.localPosition.y<-.19f&&
             HandKitModel(Rover)!=HandKitModel(ScoutToy),"different compact remotes sit below the HUD crosshair");
+        // Planting the detector imposes the live equipment recovery. A
+        // click in that interval must not spend the aircraft or start its view.
+        if(a.fireAt>Time.time){
+            testFire=true;yield return null;testFire=false;
+            Check(!InKitView&&a.fourStock>0,"detector recovery preserves the scout aircraft");
+            yield return new WaitForSeconds(Max(.04f,a.fireAt-Time.time+.04f));
+        }
         testFire=true;yield return new WaitForSeconds(.10f);testFire=false;
         var drone=FindOwnDevice(a,ScoutToy);
         Check(drone!=null&&InKitView&&drone.hp==50,"scout slot launches a 50-HP observation toy");
@@ -157,12 +173,22 @@ public partial class Frontline
             Check(shots>fired&&a.kit==0,"ordinary gear selection and player fire input resume");
 
             var subject=fleet.Find(r=>r.homeTeam==side&&r.Land&&r.reserved);
+            Check(subject!=null,"a deployment vehicle exists for mine contact");
             if(subject!=null){
                 var at=p+XZ(11,-7.4f);
                 var driven=GroundKit(foe,KitMine,at,20);
                 driven.born=Time.time-1;
                 subject.pos=at+XZ(.14f,.19f);subject.motionStart=at+XZ(2.26f,0);
-                subject.blocked=false;
+                // A reservation is not present on the battlefield. Test the
+                // production filter both before deployment and after a driver exits.
+                subject.blocked=false;subject.hp=subject.max;
+                if(subject.Parked){
+                    VehicleMineTest(driven);
+                    Check(!driven.gone,"hidden deployment reserves cannot trigger a mine");
+                }
+                subject.unmanned=Time.time;
+                subject.go.transform.SetPositionAndRotation(subject.pos,Y(0));subject.go.SetActive(true);
+                Physics.SyncTransforms();
                 float health=subject.hp;
                 VehicleMineTest(driven);
                 Check(driven.gone&&gameMinesTriggered==count+2&&subject.hp<health,"vehicle contact uses the same game blast event and deals damage");

@@ -6,5 +6,5 @@ void LowerBodyContour67(float3 world){
     if(_LowerBody67<.5)return;
     float3 eye=_WorldSpaceCameraPos-world;
     clip(dot(_PersonalFloor67,float4(world,1)));
-    clip(min(eye.y-.28,dot(eye,eye)-.36*.36));
+    clip(min(eye.y-.115,dot(eye,eye)-.165*.165));
 }

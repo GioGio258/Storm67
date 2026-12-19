@@ -6,8 +6,35 @@ using static Clay;
 
 public partial class Frontline
 {
+    IEnumerator CheckDrivingHands67(){
+        for(int type=0;type<vehicles.Length;type++){
+            var car=fleet.Find(v=>v.homeTeam==side&&v.type==type&&(v.Bike?!v.mapOff:v.reserved));
+            Check(car!=null,"exam vehicle "+type);
+            if(car==null)continue;
+            ChooseLocalPlayer(type%Characters.players.Length);
+            car.blocked=false;car.go.SetActive(true);
+            var p=car.Boat?car.pad:car.Air?TestRoad(9)+Up(56):TestRoad(9);
+            car.pos=p;car.yaw=car.aim=78;car.go.transform.SetPositionAndRotation(p,Y(78));
+            PutPlayer(TestRoad(8),TestRoad(9));
+            Check(Board(player,car),"board "+type);
+            cockpit=true;autoView=false;testTurn=.57f;testGas=.19f;
+            yield return new WaitForSeconds(.42f);
+            Check(cabin.root&&cabin.root.gameObject.activeInHierarchy&&cabin.stick&&!ShowingBody67&&
+                !ActiveArmView&&!usingToolSkin,"exclusive first-person cabin "+type);
+            if(cabin.stick){
+                var hands=cabin.stick.GetComponentsInChildren<SkinnedMeshRenderer>();
+                Check(hands.Length>0&&System.Array.TrueForAll(hands,h=>h.enabled&&h.sharedMesh.boneWeights.Length>0&&
+                    (!SourceActors67||h.sharedMesh.name.StartsWith("Hands/"+Characters.actor+"/"))),
+                    "finger rig follows steering "+type);
+            }
+            yield return Snap(SectorKey+"Grip"+type,false,1280,720);
+            testTurn=testGas=0;cockpit=false;ReleaseOnSet();
+            yield return null;
+        }
+    }
     IEnumerator DriveTrial(){
         QuietTest();
+        if(Command("-grips")){yield return CheckDrivingHands67();yield break;}
         int hz=Command("-fasttick")?60:Command("-coarsetick")?21:32;
         Time.captureDeltaTime=1f/hz;
         Check(shoulders!=null&&shoulders.Length==655360,"crush data loaded");
@@ -110,7 +137,7 @@ public partial class Frontline
         }
         Check(crushedCells>prior+5&&dirtyTiles.Count==0&&lostCells>0,"low shoulder physically broken "+(crushedCells-prior));
         Debug.Log($"S67_CHASSIS {SectorKey} rate={hz} cells={crushedCells} props={crushedProps} hp={tank.hp}");
-        Check(System.Array.TrueForAll(watchposts,post=>!post.ruin)&&bridges.TrueForAll(b=>!b.ruin),"crush retains sites and crossing");
+        Check(System.Array.TrueForAll(sites,site=>site.post&&site.post.activeSelf)&&bridges.TrueForAll(b=>!b.ruin),"crush retains sites and crossing");
         ReleaseOnSet();
     }
 }

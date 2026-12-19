@@ -21,7 +21,14 @@ public partial class Frontline
         Time.captureDeltaTime=1f/hz;
         var name=SectorKey;
         for(int i=0;i<vehicles.Length;i++){
-            var r=fleet.Find(v=>v.type==i&&v.reserved&&v.team==side);
+            var r=fleet.Find(v=>v.type==i&&v.homeTeam==side&&(v.Bike?!v.mapOff:v.reserved));
+            Check(r!=null,"vehicle available "+i);
+            if(r==null)continue;
+            if(r.Bike){
+                Check(!r.reserved&&r.Seats==2&&Mounted(r,0)==MountMode.Transport&&Mounted(r,1)==MountMode.Transport,
+                    "map motorcycles have two unarmed seats");
+                continue;
+            }
             Check(Mounted(r,0)==(r.Wing?MountMode.WingAuto:i==2?MountMode.Cluster:MountMode.Cannon),"first slot "+i);
             Check(Mounted(r,1)==(i==2?MountMode.Auto:i==1?MountMode.Lobber:r.Boat?MountMode.Mortar:MountMode.Transport),"second seat "+i);
             Check(Mounted(r,2)==MountMode.Transport,"troop carrier "+i);
@@ -101,6 +108,9 @@ public partial class Frontline
         }
         var target=fleet.Find(v=>v.Heavy&&v.reserved&&v.team!=side);
         void SetTarget(Vector3 point){
+            // A deployment-only reserve is invulnerable and normally hidden
+            // until it is deployed. Exercise the same state as a vacated tank.
+            target.unmanned=Time.time;
             target.pos=point;target.yVel=0;target.speed=0;target.v=default;target.blocked=false;target.hp=target.max;
             target.go.SetActive(true);target.go.transform.SetPositionAndRotation(point,Y(0));Physics.SyncTransforms();
         }

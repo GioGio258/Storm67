@@ -142,7 +142,7 @@ public partial class Frontline
         public int floors,style,index,front;
         public string label;
         public bool damaged,ruin,landmark,rubble,pavement;
-        public bool span,fort,permanent,guarded;
+        public bool span,permanent,guarded;
         public bool customLock,gameFrame,clearable;
         public float resistance=.235f,hardnessScale=1;
         public float[] baseline,lost,shell;
@@ -250,8 +250,7 @@ public partial class Frontline
             int minPieces=Min(Max(3,baseline.Length+2),Max(1,pieces.Count-2));
             for(int i=pieces.Count-1;i>=0;i--){
                 Piece b=pieces[i];
-                // Legacy landmarks and field posts keep their existing behavior.
-                // Numbered stations have no indestructible steel or token remnant.
+                // Protected frames provide durable tactical cover near objectives.
                 if(!span&&!clearable&&Skeleton(b))continue;
                 if(!span&&!clearable&&!b.userPiece&&pieces.Count<=minPieces)continue;
                 float hardness=hardnessScale*Solids.Hardness[(int)b.matter];
@@ -298,6 +297,7 @@ public partial class Frontline
         public Color c;public float expires,split,crack,peakFall,release,nextHaze;
         public Vector3 velocity,angular;
         public bool landed;
+        public SpanLoss67 sourceSpan;
         public List<Piece> shape;public Vector3 source;
         public Facade[] awaitingContact;
     }
@@ -317,8 +317,15 @@ public partial class Frontline
         BuildingDust(h,band,n-band);
         h.floors=band;collapseCount+=n-band;if(band==0&&!h.span&&blocks.Contains(h))felled++;
         At("collapse",h.origin,.89f);Cloud(h.origin+Up(1),5,16);Jolt(h.origin,.52f);
-        for(int a=0;a<groups.Length;a++)FallGroup(h,groups[a],a/4,false);
-        if(band==0&&!h.span&&!h.rubble&&!h.fort)StartCoroutine(SettleRubble(h,n));
+        // Only roofed cargo may form persistent ground cover. A chair or
+        // upper-storey chandelier must not spawn a pile below the building.
+        SpanLoss67 debris=null;
+        if(h.style==1&&h.clearable&&!h.span&&band==0){
+            debris=new SpanLoss67{extent=h.bounds,hit=h.damageOrigin,origin=h.origin};
+            foreach(var pack in groups)if(pack!=null)foreach(var b in pack)
+                if(b.solid)debris.removed+=b.damage==null?RoundToInt(64*b.s.x*b.s.y*b.s.z):b.damage.count/125;
+        }
+        for(int a=0;a<groups.Length;a++)FallGroup(h,groups[a],a/4,false,debris);
     }
     void FractureStep(){
         int budget=3,plumes=6;
@@ -354,6 +361,7 @@ public partial class Frontline
             bool impact=!a.landed&&Time.time>=a.split&&a.peakFall>=3.47f&&velocity.y> -a.peakFall*.273f;
             if(impact){
                 a.landed=true;debrisLandings++;
+                if(a.sourceSpan!=null)SettleSpan67(a.sourceSpan,p,a.c);
                 if(plumes-->0){
                     float height=Min(3.7f,a.mesh.bounds.extents.y+.6f);
                     var contact=TraceGround(p,out var floor,.46f,height)?floor.point:p-Up(height*.71f);

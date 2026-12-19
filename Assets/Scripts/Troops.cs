@@ -8,7 +8,7 @@ public partial class Frontline
 {
     static readonly string[] roles={"突击","医疗","工程","侦察"};
     static readonly string[] bodies={"Lancer","Medic","Builder","Oracle"};
-    static readonly string[] calls={"流星","银狐","风铃","远洋","飞羽","岩雀","夜行","波峰","山猫","光锥","极地","青鸟","赤鲸","山岚","灯火","碎浪","时差","弧线","织云","火石","猎风","白桦","闪电","沉默","山雨","秋水","夜莺","雷鸣","织星","雪豹","铁杉","冰川","荒漠","星图","裂谷","荒原","清风","黑盐","暮光","棱镜","风笛","深空","暴雪","指北","山谷","素影","紫电","心流","刺猬","回声","暗礁","墨竹","落霞","北极","鹞鹰","锋线","霜冻","虹彩","银杉","雷光","黑曜","绿洲","霓彩","星河","雷鸟","潜光","星芒"};
+    static readonly string[] calls={"Viktor[bot]","Erik[bot]","Lukas[bot]","Marek[bot]","Niklas[bot]","Sofia[bot]","Jonas[bot]","Anders[bot]","Matteo[bot]","Luca[bot]","Hugo[bot]","Emil[bot]","Kasper[bot]","Tomas[bot]","Pavel[bot]","Oskar[bot]","Felix[bot]","Milan[bot]","Dario[bot]","Ivan[bot]","Piotr[bot]","Jakub[bot]","Mikkel[bot]","Soren[bot]","Rafael[bot]","Diego[bot]","Alvaro[bot]","Stefan[bot]","Anton[bot]","Bruno[bot]","Otto[bot]","Henrik[bot]","Klaus[bot]","Dieter[bot]","Jurgen[bot]","Lars[bot]","Nils[bot]","Axel[bot]","Rolf[bot]","Uwe[bot]","Claude[bot]","Luc[bot]","Pierre[bot]","Henri[bot]","Jules[bot]","Andre[bot]","Marcel[bot]","Rene[bot]","Marco[bot]","Paolo[bot]","Enzo[bot]","Gino[bot]","Dante[bot]","Rocco[bot]","Nico[bot]","Sven[bot]","Karel[bot]","Vaclav[bot]","Zdenek[bot]","Tadeusz[bot]","Radek[bot]","Bastian[bot]","Finn[bot]","Leif[bot]"};
     class Unit {
         public readonly Refuge rest=new Refuge();
         public readonly FootRoute route=new FootRoute();
@@ -52,6 +52,8 @@ public partial class Frontline
         public byte cableChoice;
         public Vector3 cableProgress;
         public Cable lastCable;
+        public int shoreAt;
+        public float shoreWait;
         public int[] rounds=new int[2],reserve=new int[2];
         public int primary,tosses,tools,fourStock,showItem=-1;
         public float fourAt,toolAt,stimEnd,bloom,settleAt,nextGear;
@@ -504,10 +506,15 @@ public partial class Frontline
         float bump=shake*shakeScale;
         float aimSpan=Seat==null&&InfantryTuning67.Get(a.Spell,out var stats)?Max(.05f,stats.adsTime):.148f;
         zoom=MoveTowards(zoom,aiming?1:0,dt/aimSpan);
-        moveBob+=dt*Min(10,a.speed)*1.84f;
+        // Two footfalls per cycle; a continuous phase keeps the camera,
+        // equipment and footwear in time through starts, turns and landings.
+        bool strideView=Seat==null&&a.Live&&!a.swimming&&!a.glide&&!a.prone&&a.cable==null&&!vr;
+        if(strideView)moveBob=4*PI*a.legCycle-.58f;
+        else moveBob+=dt*Min(10,a.speed)*1.84f;
         Vector3 p=a.Eye;
         float amount=Clamp01(a.speed/7.3f)*(1-zoom*.7f);
-        float lift=Sin(moveBob)*.039f*amount;
+        if(strideView)amount*=1-Max(a.legBlend.Air,a.legBlend.Slide);
+        float lift=Sin(moveBob)*.029f*amount;
         float lean=0;
         var rot=Quaternion.Euler(pitch,yaw,0);
         float fov=fieldOfView;
@@ -523,7 +530,7 @@ public partial class Frontline
                 Vector3 target=p+rot*V(.616f,.371f,-(aiming?1.932f:3.72f));
                 p=Chase(p,target);rot=Quaternion.LookRotation(a.Eye+LookDirection*32-p);
             }else{
-                p+=Y(yaw)*V(Cos(moveBob*.51f)*.037f*amount,lift-.136f*Clamp01((landTime-Time.time)*3.58f),0);
+                p+=Y(yaw)*V(Cos(moveBob*.5f)*.023f*amount,lift-.136f*Clamp01((landTime-Time.time)*3.58f),0);
                 lean=Sin(moveBob*.5f)*.913f*amount;
             }
             if(a.cable!=null){

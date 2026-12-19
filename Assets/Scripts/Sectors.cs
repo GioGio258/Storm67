@@ -15,8 +15,7 @@ public partial class Frontline
     static Frontline region;
     short[] elevations,undisturbed;
     byte[] routes,onChart,albedo;
-    float[][] positions,berths,houses,crossings,foliage;
-    readonly List<Transform> sweeps=new List<Transform>();
+    float[][] positions,berths,crossings,foliage;
     readonly List<Transform> buoys=new List<Transform>();
     static int Corner(int x,int z)=>Clamp(x+Center,0,1088)+TerrainSize*Clamp(z+Center,0,1088);
     static float Soil(float x,float z){
@@ -158,6 +157,7 @@ public partial class Frontline
             float depth=(paving?.31f:.53f)*Clamp01((force-2.32f)*.38f)*f*Min(1,r*.48f);
             int next=Max(RoundToInt(raw)-(paving?46:68),elevations[k]-RoundToInt(100*depth));
             if(next>=elevations[k])continue;
+            FootingChanged67(x,z,elevations[k]);
             loss+=elevations[k]-next;elevations[k]=(short)next;
         }
         if(loss==0)return;
@@ -356,11 +356,12 @@ public partial class Frontline
             undisturbed=(short[])elevations.Clone();
             ReadStudioGround();
             albedo=rd.Block(count*3);routes=rd.Block(count);onChart=rd.Block(CW*CH);
-            positions=rd.Group(2);berths=rd.Group(2);houses=rd.Group(3);
+            positions=rd.Group(2);berths=rd.Group(2);rd.Group(3); // retired outpost slots
             crossings=rd.Group(6);foliage=rd.Group(6);objectives=rd.Group(6);garages=rd.Group(4);
             protectedPads=objectives;
-            ReadPlacements();
+            ReadPassages67();ReadPlacements();
             if(HotelBreach)SetLobbyGround();
+            PlanSitePalaces();SetSitePalaceGrounds();
             JoinGroundRim(elevations);JoinGroundRim(undisturbed);
             ProtectDistricts();PlaceServicesRoadside();SurveyWakeRooms();
             wearAtlas=new Texture2D(2,2,TextureFormat.RGBA32,true,true){wrapMode=TextureWrapMode.Clamp,anisoLevel=4,filterMode=FilterMode.Trilinear};
@@ -382,14 +383,18 @@ public partial class Frontline
                 t.filter=go.GetComponent<MeshFilter>();t.renderer.enabled=false;
                 byte[] contactData=tile.solid>0?rd.Contacts(tile.solid):null;
                 bool adjusted=false;
-                if(tile.runs>0){
+                if(type==1&&tile.runs>0)t.runs=rd.Runs(tile.runs);
+                else if(tile.runs>0){
                     var stock=rd.Runs(tile.runs);
                     t.runs=RemoveSurveyFittings(t,stock);
                     if(HotelBreach)t.runs=CarveLobbies(t,t.runs);
+                    if(wakeCamp67.Count>0)t.runs=CarveSitePalaces(t,t.runs);
                     adjusted=!ReferenceEquals(stock,t.runs);
                     var key=Vector3Int.RoundToInt((t.origin+V(320,8,256))/16);
                     if(field.ContainsKey(key))throw new InvalidDataException("Duplicate sector tile");
                     field.Add(key,t);
+                    var original=(fs as PointRepairStream67)?.TakeOriginalRuns();
+                    NoteCuts67(t,original??stock,key);
                 }
                 if(adjusted)remodeled.Add(t);
                 else if(contactData!=null){

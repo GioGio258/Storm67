@@ -1,6 +1,6 @@
 # 运行优化检查
 
-此目录仅用于测试，不会打进游戏。以 0.11.0 原始地图为基准。两类检查不能互相替代。
+此目录仅用于测试，不会打进游戏。基准为本次重修的两张 V677 地图。离线和实机检查分别覆盖数据与运行表现。
 
 ## 1. 不开 Unity 的数据回归
 
@@ -9,12 +9,14 @@
 ```powershell
 git lfs pull
 dotnet run -c Release --project Production/RuntimeChecks
+# 只校验地图及建筑数据
+dotnet run -c Release --project Production/RuntimeChecks -p:MapOnly=true -- Assets/StreamingAssets
 ```
 
 如果地图在其他目录，可在命令末尾追加 `-- "D:\路径\StreamingAssets"`。不需要额外 NuGet 包。测试会完整读取原始地图用于比较，内存占用**不是**游戏内存。若修改了地图，原始文件的 SHA-256 校验会按设计失败。
 
 - 直接编译游戏使用的 `SectorReader67`、`CostBuckets67` 和 `FrameGlyphs67`。
-- 每张地图先检查原始散列，再在文件流与不可回退短读流两种方式下检查高度、地表、图集、分块、LOD、面片顺序、碰撞数据、体素段与尾数据。另测错误输入、旧尾格式、超大块及恰好填满一页的情况。
+- 每张地图先检查版本散列和已清空的编号楼记录，再在文件流与不可回退短读流两种方式下检查高度、地表、图集、分块、LOD、面片顺序、碰撞数据、体素段与尾数据。另测错误输入、旧尾格式、超大块及恰好填满一页的情况。
 - 用固定种子生成 64 张 305 × 239 网格，比较整数桶队列和 .NET 优先队列算出的每格代价。覆盖重复起点、降权、平局、障碍、非对称边、扩容及复用 A* 暂存区。此项不模拟场景中的物理采样和玩家行为。
 - 构造两条威克岛旧槽位的**自定义测试路线**，按约 0.25 游戏单位检查双端干地、沿线净空及地图静态碰撞。还通过合成水域回归两岸乘索、两段串联、双向、删一条不影响另一条、阵营边界、短途步行和 5,760 个独立参考代价。
 - 验证 21、60、120 Hz 下的 30 秒撤离与普通越界、两队遮罩编码、游泳装备限制、滑索挂接和乘坐判定、潜水深度及换气边界。
@@ -92,37 +94,81 @@ Windows 在 Unity 重新构建后，从工程根目录运行：
 - 核对城区双方每次推进后的复活点，空车不瞬移；若旧车位变成黑区，待合法泊位确认才恢复。威克岛测试所有防区的逼仄道路以及西航母两条第二段实际落地。
 - 用不同本地方案验证两地图天气互不改写，切图/撤销/重置恢复目标，不出现局内天气轮播文字。本次不验证 PICO 实机遥控。
 
-## 6. 机库室内、编号站与桥栏
+## 6. 室内通行、承重与桥栏
 
-离线测试从原版威克岛 25 cm 体素中定位征服 **B 一号机库**。核对西侧机修楼和四处机库边缘房间的门外净空、楼梯、落脚点及受损后保留的掩体；两个模式的旗点和部署样本都不挪动。核对跨四个分块的承托、断开的接触面及搜索预算边界，并验证房间停用时可保留原建筑体素。地图散列和 3,070 个原始分块仍按原版回归校验。
-
-从 Unity 重新构建 Windows EXE 后，在项目根目录分别运行：
+先用 Git LFS 拉取两张完整地图。在项目根目录运行离线测试。
 
 ```powershell
-& '.\Windows\67风云.exe' -s67-architecture -logFile WakeArchitecture.log
-& '.\Windows\67风云.exe' -s67-architecture -strip -logFile StripArchitecture.log
-& '.\Windows\67风云.exe' -s67-district -logFile WakeMasonry.log
-& '.\Windows\67风云.exe' -s67-district -strip -logFile StripMasonry.log
-& '.\Windows\67风云.exe' -s67-cover -strip -logFile StripBridgeRepair.log
+pwsh -File Production/Map67.ps1 -Stage Check
+dotnet run --project Production/PointRepairs/Tests -c Release -- Assets/StreamingAssets
+dotnet run --project Production/SprintSlideChecks -c Release -- Assets/StreamingAssets/Wake.v67
 ```
 
-- 从威克岛 B 西侧机修楼和机库内四处边房的门进入，走到楼梯上层，不需要跳跃。另从两头检查走廊，查看机库中央通道和旗点仍可通行。
-- 沿两层反复打击房间并检查 `S67_ARCHITECTURE`：玻璃、家具、门、几处上角和有限的底层侧墙消失；楼板、承重墙、楼梯仍拦截与承托，不应出现空气墙或悬着的墙皮。
-- 在两张地图各选一栋编号观察站，观察楼体塌完、地表残块停止滚动后仍可躲在其后。其它构筑物依旧有自己的耐久和固定规则。验证开车碰栏只破坏碰到的分段，邻段仍挡住车辆，桥面不受碾压破坏。另检查城区天桥断裂和复原。
-- 以上是重新构建后的桌面入口。离线几何和 C# 编译不能替代 Unity 的角色移动、PhysX、渲染和实际帧时间；本次未做 PICO 专项。
+地图检查会核对分组与文件散列。门窗测试对照立柱和开口覆盖前后的体素、碰撞、模式和自定义冲突。动作与承重测试包含跨块承重、连续开洞、底部挖空、对角接触、步频及动作衔接。地图与模式的范围见[通行与承重清单](../Architecture67.md)。
 
-### 两图其余区域
+### Windows 实机复测
 
-不必重下载地图。离线再读取两张原版的体素，通过 38 个候选的室内通道、开门范围和适合双层的楼梯净空回归。受保护的位置即使通过几何测试也不一定在该局启用。完整名单见[扩建清单](../Architecture67.md)。
+在项目根目录对最新的 Windows 成品执行。各组顺序运行，每次执行结束后检查退出码和日志中的 `S67_DONE`。
 
 ```powershell
-& '.\Windows\67风云.exe' -s67-architecture -districts -logFile WakeDistricts.log
-& '.\Windows\67风云.exe' -s67-architecture -districts -strip -logFile StripDistricts.log
+$null = New-Item -ItemType Directory -Force -Path '.\Logs'
+$exe = (Resolve-Path '.\Windows\67风云.exe').Path
+function Invoke-Storm67Check([string]$name, [string]$options) {
+    $args67 = "-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile `"$PWD\Logs\$name.log`" $options"
+    $run = Start-Process -FilePath $exe -ArgumentList $args67 -WorkingDirectory "$PWD\Windows" -WindowStyle Hidden -Wait -PassThru
+    if ($run.ExitCode -ne 0 -or !(Select-String -Path ".\Logs\$name.log" -Pattern 'S67_DONE .*failures=0\b')) { throw $name }
+}
+foreach ($map in 'Wake','Strip') {
+    $area = if ($map -eq 'Wake') { '' } else { '-strip' }
+    foreach ($mode in 'Conquest','Breach') {
+        $variant = if ($mode -eq 'Breach') { '-breach' } else { '' }
+        Invoke-Storm67Check "$map$mode-Walks" "-s67-architecture -passages -skipshots $area $variant"
+        Invoke-Storm67Check "$map$mode-Check" "-s67-architecture -bearingscan -skipshots $area $variant"
+        Invoke-Storm67Check "$map$mode-Routes" "-s67-routes -skipshots $area $variant"
+        Invoke-Storm67Check "$map$mode-Cover" "-s67-cover -skipshots $area $variant"
+    }
+    Invoke-Storm67Check "$map-Rooms" "-s67-architecture -districts -skipshots $area"
+    Invoke-Storm67Check "$map-Supports" "-s67-architecture -supports -fine $area"
+    Invoke-Storm67Check "$map-Edits" "-s67-studio -cityparts -skipshots $area"
+}
+Invoke-Storm67Check 'Hotel' '-s67-architecture -strip -breach -lobbies -skipshots'
+Invoke-Storm67Check 'Wake-Deck' '-s67-cables -carrier -skipshots'
+Invoke-Storm67Check 'Wake-Deck-Breach' '-s67-cables -carrier -breach -skipshots'
+Invoke-Storm67Check 'Legs' '-s67-sprint -legviews -fine'
+Invoke-Storm67Check 'Sprint' '-s67-sprint -skipshots'
+Invoke-Storm67Check 'Wake-Controls' '-s67-drive -grips -fine'
+Invoke-Storm67Check 'Strip-Controls' '-s67-drive -grips -strip -fine'
+# 以下两项用于安装了 LocalBody67.pack 的机器。后一项写入 600 帧。
+Invoke-Storm67Check 'Actors' '-s67-sprint -legviews -expectbody -fine'
+Invoke-Storm67Check 'Field' '-s67-sprint -fieldview -expectbody -fine'
 ```
 
-读取 `S67_ARCH_DISTRICT` 的本局数量，并核对遍历的门口、楼梯、受损后的固定结构。另开正常档确认自定义区域不会被覆盖。本次未在 Unity 实机执行这两条命令，也未重建成品或适配 PICO。
+在成品目录上一级的 `Captures` 下核对四份 `.bearing` 文件。各快照记录装载后的地形、全体可玩建筑层、当局门窗和固定框架。使用安装了 NumPy、SciPy、Numba 和 Pillow 的 Python 复算连通分量。
 
-此处使用游戏加载器同一套激活计划来测试整批候选，而不只单测每栋模型。用原始固定区和补给坐标筛查，离线路径生成了威克岛征服 12 / 突破 11、拉斯维加斯征服 20 / 突破 20 个新增房间；这些是原始数据基线，不是 Unity 内的实际局数。正式加载还会重新核对补给点和玩家方案。确认第 5 项之后可生成、被禁用时原体素不裁剪，以及新房间没有互相挡住门口。
+```powershell
+$files = foreach ($name in 'WakeConquest','WakeBreach','StripConquest','StripBreach') {
+    (Get-Item -LiteralPath ".\Captures\$name.bearing" -ErrorAction Stop).FullName
+}
+python Art/Bearing67.py @files
+if ($LASTEXITCODE) { throw '发现无支撑结构或快照无效' }
+```
+
+- `S67_WALKS` 用角色控制器按两个方向过门、走廊和楼梯。`S67_PASSAGES` 另以 18 厘米以内的间距检查脚下地面与站立净空。突破 1A、2B 的专用区域单独执行 `-lobbies`。用 `S67_ARCH_DISTRICT` 查看该局各分区实际启用的房间。
+- `S67_BEARING` 测试威克岛西港仓库和城区双柱招牌。只破坏下部，局部受损时应保留上层，断开最后的支撑后上层射线命中数应归零。`S67_SETTLED` 核对撞击、二次破裂、刚体回收与落地掩体。每块残骸需要有支撑，后续爆炸仍能将其击碎。桥栏可分段碾断，威克岛桥面保留，城区天桥可修复。
+- `S67_SKIN` 对本地五套角色比对真实蒙皮顶点、鞋底和墙面。`S67_FOOT`、`S67_LEGS` 覆盖墙前跑动、台阶、蹲伏、滑铲姿态和腿长约束。使用 `-stockarms` 时检查公开版的曲面手套和作战服。
+- 安装了原模后，`-expectbody` 会在未加载五套角色时报告失败。检查 `S67_RIG Blender`、五条 `S67_GAIT` 与 `Gait0000.png` 到 `Gait0599.png`。每套角色各 120 帧，以每秒 30 帧回放。驾驶检查覆盖两张地图的不同驾驶位。
+- 在真实对局中还可从雷达站四个方向进入大厅，走东侧楼梯到屋顶，或从北岸游到 1B。两种模式都应看不到后加编号楼，断柱后应能穿过原楼板的高度。
+
+### 北岸营房复查
+
+```powershell
+& '.\Windows\67风云.exe' -s67-architecture -passages -camp -fine -logFile Camp.log
+& '.\Windows\67风云.exe' -s67-architecture -passages -camp -breach -skipshots -logFile CampBreach.log
+```
+
+- `S67_CAMP_TRACES` 应记录 32 处走廊房门、6 座楼梯及 2,938 个墙面和屋顶接合处采样点。另对三栋楼逐层检查 12 处屋顶碰撞标高。两种模式的 `S67_WALKS` 各含 232 次单向行走，覆盖原有威克岛路线和营房两层的主廊、侧道、房门与楼梯。检查 `S67_DONE` 是否为零失败。
+- 试走从征服 B 或突破 2A 的院子出发，沿青色地毯两侧的门进入西营房。检查窗边隔墙没有直通天花板的缝，楼梯口能从侧面转出，窗和隔墙破坏后可穿过原碰撞位置。使用 `-s67-walk` 核对出生视角。
+- 追加 `-campfilm` 可以按每秒 30 帧记录从庭院到二楼宿舍的 600 帧画面。保留足够磁盘空间并移除 `-skipshots` 才会写入图片。
 
 ### 击杀反馈
 

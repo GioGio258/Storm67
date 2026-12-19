@@ -138,10 +138,16 @@ public partial class Frontline : MonoBehaviour
         yield return BuildCarriers();
         BuildOutposts();BuildWakeRooms();
         if(HotelBreach)BuildLobbies();
-        LoadParts();ReadStudioLots();BuildServices();Physics.SyncTransforms();if(arena==1)BuildCables();Physics.SyncTransforms();TerrainDecor();
+        BuildSitePalaces();
+        IndexCores67();yield return SeatOpenings67();
+        LoadParts();ReadStudioLots();
+        if(plan.Count!=0)IndexCores67();
+        BuildServices();Physics.SyncTransforms();if(arena==1)BuildCables();Physics.SyncTransforms();TerrainDecor();
         progress=.45f;yield return null;
         SetupSites();SeaSetup();Physics.SyncTransforms();DetailReferenceDistricts();if(Naval){BuildCables();Physics.SyncTransforms();}progress=.55f;yield return null;
         yield return BakeNavigation();
+        SeatCampLandings67();
+        yield return PrepareShorePaths67();
         yield return PrepareFronts();
         yield return PrepareCableNavigation();
         AssembleFleet();yield return PrepareMotorPools();
@@ -226,7 +232,7 @@ public partial class Frontline : MonoBehaviour
         ui?.Release();ui=null;
         if(ashMesh)Destroy(ashMesh);
         if(ashTexture)Destroy(ashTexture);
-        if(wrist)Destroy(wrist);if(firstBodyMaterial)Destroy(firstBodyMaterial);if(tubeRoundMesh)Destroy(tubeRoundMesh);if(revolverRoundsMesh)Destroy(revolverRoundsMesh);
+        if(wrist)Destroy(wrist);if(tubeRoundMesh)Destroy(tubeRoundMesh);if(revolverRoundsMesh)Destroy(revolverRoundsMesh);
         if(pulseMesh)Destroy(pulseMesh);
         CloseCableStudio();
         foreach(var line in cables)DisposeSpan(line);

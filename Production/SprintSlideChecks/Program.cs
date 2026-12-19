@@ -3,6 +3,7 @@ static partial class Program
     static void Require(bool ok,string check){if(!ok)throw new InvalidOperationException(check);}
     static void Main(string[] args){
         WeaponPortraitChecks();
+        LoadPathChecks();
         ReferenceRooms();
         ReferenceCorrections(args);
         SprintSlideRules();

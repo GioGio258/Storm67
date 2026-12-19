@@ -120,20 +120,23 @@ public partial class Frontline
                 m.B(x,.239f,-.046f,.054f,.027f,.04f,s<0?teal:edge);
                 m.B(x+.041f*s,.182f,-.059f,.025f,.032f,.037f,amber);
             }
-            // Small glove plates and wrist cuffs around each moving control.
-            m.B(x,.08f,-.043f,.113f,.184f,.117f,leather);
-            m.B(x+s*.014f,.081f,-.101f,.092f,.135f,.035f,0x434A3B);
-            for(int i=0;i<4;i++){
-                m.B(x-s*.012f,.026f+i*.039f,.014f,.131f,.035f,.101f,0x313D38);
-                m.B(x+s*.059f,.026f+i*.039f,-.05f,.018f,.033f,.072f,0x70705A);
+            // On desktop the control and the driver's hands are separate meshes.
+            if(vr){
+                m.B(x,.08f,-.043f,.113f,.184f,.117f,leather);
+                m.B(x+s*.014f,.081f,-.101f,.092f,.135f,.035f,0x434A3B);
+                for(int i=0;i<4;i++){
+                    m.B(x-s*.012f,.026f+i*.039f,.014f,.131f,.035f,.101f,0x313D38);
+                    m.B(x+s*.059f,.026f+i*.039f,-.05f,.018f,.033f,.072f,0x70705A);
+                }
+                m.Box(V(x-s*.066f,.094f,-.06f),V(.057f,.135f,.064f),C(0x474E42),Quaternion.Euler(0,0,31*s));
+                m.B(x,-.032f,-.078f,.139f,.061f,.138f,carbon);
+                m.Box(V(x+s*.019f,-.141f,-.104f),V(.141f,.163f,.142f),C(0x555943),Quaternion.Euler(12,0,14*s));
             }
-            m.Box(V(x-s*.066f,.094f,-.06f),V(.057f,.135f,.064f),C(0x474E42),Quaternion.Euler(0,0,31*s));
-            m.B(x,-.032f,-.078f,.139f,.061f,.138f,carbon);
-            m.Box(V(x+s*.019f,-.141f,-.104f),V(.141f,.163f,.142f),C(0x555943),Quaternion.Euler(12,0,14*s));
         }
         m.B(0,0,0,.387f,.125f,.096f,carbon);
         m.B(0,.039f,-.046f,.117f,.029f,.029f,edge);
-        cabin.stick=m.Place("方向控制",V(0,rim?-.92f:-.813f,.865f),false,cabin.root,wrist).transform;
+        cabin.stick=m.Place("方向控制",V(0,rim?-.878f:-.769f,.865f),false,cabin.root,wrist).transform;
+        DriverHands67(radius,false,rim);
     }
     readonly Batch readout=new Batch();
     readonly int[] codes={63,6,91,79,102,109,125,7,127,111};

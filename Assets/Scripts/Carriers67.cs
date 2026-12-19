@@ -49,6 +49,7 @@ public partial class Frontline
             for(int j=t*2;j<t*2+2;j++){
                 var a=launches[j];var b=transfers[j];
                 if(a!=null&&Corridor(p,a.a,a.b,23)||b!=null&&Corridor(p,b.a,b.b,23))return true;
+                if(b?.shoreWalk!=null&&b.shoreWalk.Length>0&&Corridor(p,b.b,b.shoreWalk[b.shoreWalk.Length-1],9))return true;
             }
         }
         return false;
@@ -277,8 +278,88 @@ public partial class Frontline
         }
         return null;
     }
+    // Carrier landings follow the outer headlands, beyond the last row
+    // of the 2 m flow grid. Find a short, dry connection to that grid once
+    // after trees, trunks, walls and the terrain colliders have been built.
+    IEnumerator PrepareShorePaths67(){
+        if(!Naval)yield break;
+        for(int j=0;j<transfers.Length;j++){
+            var drop=transfers[j];
+            if(drop==null)continue;
+            var start=drop.Landing(true);
+            var sibling=(j&1)==1?transfers[j-1]?.shoreWalk:null;
+            var path=drop.shoreWalk=ShoreWalk67(start,j<2,sibling);
+            if(exam)Debug.Log($"S67_BEACH lane={j} from={start} steps={path.Length} exit={(path.Length>0?path[path.Length-1]:start)}");
+            yield return null;
+        }
+    }
+    Vector3[] ShoreWalk67(Vector3 start,bool north,Vector3[] sibling){
+        // One-metre samples in local coordinates. Forward always means inland.
+        const int width=49,depth=51,home=width*6+width/2;
+        var parent=new int[width*depth];
+        var place=new Vector3[parent.Length];
+        var queue=new int[parent.Length];
+        parent[home]=-1;place[home]=start;queue[0]=home;
+        int head=0,tail=1,best=-1;
+        int[] directions={width,width+1,width-1,1,-1,-width,-width+1,-width-1};
+        bool Clear(Vector3 from,Vector3 to){
+            var ray=to-from;
+            return Abs(ray.y)<.62f&&
+                (ray.sqrMagnitude<.0001f||!Physics.CapsuleCast(from+Up(.55f),from+Up(1.48f),.38f,
+                    ray.normalized,out _,ray.magnitude,Scenery,QueryTriggerInteraction.Ignore));
+        }
+        while(head<tail){
+            int i=queue[head++];var p=place[i];
+            int cell=Cell(p);
+            if(p.z<limitZ-3&&p.x> -limitX+3&&footCost[cell]!=0&&footCost[cell]<=25&&
+               feet[north?0:SiteCount-1][cell]<INF&&Clear(p,spot[cell])){
+                if(best<0)best=i;
+                // Give adjacent lanes distinct hand-offs where the shore
+                // allows. Keep a shared exit if a player-built wall blocks one.
+                if(sibling==null||sibling.Length==0||Distance(spot[cell],sibling[sibling.Length-1])>=3.9f){
+                    best=i;break;
+                }
+            }
+            foreach(int d in directions){
+                int n=i+d;
+                if((uint)n>=parent.Length||parent[n]!=0||n%width==0||n%width==width-1)continue;
+                int forward=n/width-6,sideStep=n%width-width/2;
+                var at=start+(north?XZ(sideStep,-forward):XZ(forward,sideStep));
+                at.y=Height(at);
+                if(at.y<WaterY+.18f||!SafeSpot(at,out var target,.39f,false)){
+                    parent[n]=-1;continue;
+                }
+                if(!Clear(p,target))continue;
+                place[n]=target;parent[n]=i;queue[tail++]=n;
+            }
+        }
+        if(best<0)return System.Array.Empty<Vector3>();
+        var result=new List<Vector3>{spot[Cell(place[best])]};
+        for(int k=best;k!=home;k=parent[k])result.Add(place[k]);
+        result.Reverse();return result.ToArray();
+    }
+    bool LeaveShore67(Unit u,float dt){
+        var route=u.lastCable?.shoreWalk;
+        if(route==null||u.shoreAt>=route.Length)return false;
+        while(u.shoreAt<route.Length&&Flat(route[u.shoreAt]-u.Pos).sqrMagnitude<.39f*.39f){
+            u.shoreAt++;u.shoreWait=0;
+        }
+        if(u.shoreAt>=route.Length)return false;
+        var delta=Flat(route[u.shoreAt]-u.Pos);
+        // Let normal obstacle recovery take over if combat or a new wreck
+        // interrupts the route. Never snap a unit across the beach.
+        if((u.shoreWait+=dt)>1.7f||delta.sqrMagnitude>9f||u.ride!=null||u.swimming||u.glide){
+            u.shoreAt=route.Length;return false;
+        }
+        var dir=delta.normalized;
+        u.yaw=Heading(dir);u.go.transform.rotation=Y(u.yaw);
+        MoveMan(u,dir,Min(5.65f,delta.magnitude*7),false,dt);
+        Pose(u,dt);return true;
+    }
     bool BotEmbark(Unit u,float dt){
-        if(!Naval||!Offshore(u.Pos)||u.swimming||u.glide)return false;
+        if(!Naval)return false;
+        if(LeaveShore67(u,dt))return true;
+        if(!Offshore(u.Pos)||u.swimming||u.glide||u.ride!=null)return false;
         int k=AtSea(u.Pos.x,u.Pos.z);
         if(k<0)return false;
         int j=k<2?2*k+(u.id&1):k-2;

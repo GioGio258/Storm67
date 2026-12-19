@@ -12,6 +12,7 @@ public partial class Frontline
         public string label;
         public Vector3 a,b,look,foot,head;
         public Vector3? dockA,dockB;
+        public Vector3[] shoreWalk;
         public float vertical,lip,run,time,clearance=-.88f;
         public bool crossing,drain,authored,linear;
         public readonly List<Unit> riders=new List<Unit>();
@@ -66,13 +67,9 @@ public partial class Frontline
             pick.clearance=preferred;
             if(CableCorridorClear(pick)){c=pick;return true;}
         }
-        for(float lift=.45f;lift<=3.51f;lift+=.75f){
-            pick.clearance=lift;
-            if(CableCorridorClear(pick)){c=pick;return true;}
-        }
-        // Previously saved long crossings may now have trees under their route.
-        if(Naval&&gap>60)for(float lift=4;lift<=19;lift+=1.5f){
-            pick.clearance=lift;
+        int count=TraversalRules67.SpanChoices67(Naval&&gap>60);
+        for(int i=0;i<count;i++){
+            pick.clearance=TraversalRules67.SpanLift67(i);
             if(CableCorridorClear(pick)){c=pick;return true;}
         }
         return false;

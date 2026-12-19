@@ -85,7 +85,9 @@ public partial class Frontline
         return g;
     }
     void PromoteTower(Vector3Int key,Facade parent,HashSet<Vector3Int> chunks){
-        ushort[] source=UnpackTower(parent);
+        ushort[] source;
+        if(parent.runs!=null){OpenTile(parent);source=parent.grid;}
+        else source=UnpackTower(parent);
         var sub=new ushort[64*64*64];
         parent.renderer.gameObject.SetActive(false);
         for(int piece=0;piece<8;piece++){
@@ -118,6 +120,7 @@ public partial class Frontline
         }
     }
     void ApplyCityPlan(HashSet<Vector3Int> chunks){
+        loadPath=null; // authoring can add support as well as remove it
         foreach(var id in new List<Vector3Int>(chunks))if(id.y>=2){
             var key=TowerTile(id);
             if(highBlocks.TryGetValue(key,out var high)&&high.renderer.gameObject.activeSelf)

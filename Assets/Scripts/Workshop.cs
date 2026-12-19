@@ -62,8 +62,9 @@ public partial class Frontline
     IEnumerator ResetCheck(){
         if(loadStep==0){
             QuietTest();
-            var a=blocks.Find(h=>!h.guarded&&!h.permanent&&!h.landmark);BreakFloors(a,0);a.Bake();
-            Check(a.ruin&&playing,"made change before reset");
+            var a=blocks.Find(h=>!h.permanent&&!h.landmark&&!h.ruin);
+            if(a!=null){BreakFloors(a,0);a.Bake();}
+            Check(a!=null&&a.ruin&&playing,"made change before reset");
             loadStep=1;roundChecks=checks;roundErrors=errors;
             Restart(false);yield break;
         }

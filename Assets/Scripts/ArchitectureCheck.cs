@@ -14,6 +14,8 @@ public partial class Frontline
             yield return null;
         }
         testMove=default;
+        if(Distance(player.Pos,target)>=.3f)
+            DebugContacts67(player.Pos+Flat(target-player.Pos).normalized*.53f,step);
         Check(player.Live&&Distance(player.Pos,target)<.3f,step+" at "+player.Pos);
     }
     IEnumerator TryRoomWalk(Shell room,bool after){
@@ -28,18 +30,116 @@ public partial class Frontline
         Check(Abs(player.Pos.y-p.y-Storey)<.24f,room.label+phase+" is standing on the upper floor, not below it");
         yield return WalkPiece(p+V(-.36f,Storey,StairHead+.69f),room.label+phase+" crosses upper landing");
     }
+    void DebugContacts67(Vector3 p,string step){
+        foreach(var c in Physics.OverlapCapsule(p+Up(.36f),p+Up(1.5f),.35f,Scenery,QueryTriggerInteraction.Ignore))
+            Debug.Log($"S67_OBSTRUCTION {step} probe={p:F2} {c.name} center={c.bounds.center:F2} size={c.bounds.size:F2}");
+    }
+    IEnumerator SurveyPassages67(){
+        QuietTest();
+        // Exercise the same standing controller and step size as a soldier, in
+        // both directions. An empty capsule inside a room alone is not enough.
+        var probe=Node("Passage walk test",default,null,Human);
+        var walker=probe.AddComponent<CharacterController>();
+        var live=player.cc;
+        walker.radius=live.radius;walker.height=live.height;walker.center=live.center;
+        walker.stepOffset=live.stepOffset;walker.skinWidth=live.skinWidth;
+        walker.slopeLimit=live.slopeLimit;walker.minMoveDistance=live.minMoveDistance;
+        int traces=0;
+        void Walk(Vector3 start,Vector3 end,string label){
+            traces++;
+            walker.enabled=false;probe.transform.position=start+Up(.073f);walker.enabled=true;
+            walker.Move(Up(-.2f));
+            var line=Flat(end-start);
+            int count=CeilToInt(line.magnitude/.139f);
+            for(int i=1;i<=count;i++){
+                walker.Move(line/count-Up(.089f));
+                var here=probe.transform.position;
+                if((Flat(here-start)-line*((float)i/count)).sqrMagnitude>.104f)break;
+            }
+            var at=probe.transform.position;
+            if(Flat(at-end).sqrMagnitude>=.132f)DebugContacts67(at+line.normalized*.42f,label);
+            Check(Flat(at-end).sqrMagnitude<.132f&&Abs(at.y-end.y)<.332f,
+                "soldier "+label+" reached "+at.ToString("F2")+" target="+end.ToString("F2"));
+        }
+        void Both(Vector3 from,Vector3 to,string name){
+            Walk(from,to,name+" +");Walk(to,from,name+" -");
+        }
+        int tested=0,ok=0,samples=0,sideCount=0;
+        foreach(var b in roomRoutes){
+            // The breakthrough hotel and rotunda have their own floors,
+            // arches and tests. Test the shared street grid outside those cuts.
+            if(HotelBreach){
+                bool custom=false;
+                for(float q=0;q<=2*b.run;q+=.4f){
+                    var v=b.Start+b.Along*q;
+                    if(LobbyCut(v.x,b.y+1,v.z)){custom=true;break;}
+                }
+                if(custom){Debug.Log("S67_AUTHORED "+b.title);continue;}
+            }
+            tested++;
+            Both(b.Start,b.End,b.title);
+            if(b.CrossDoors){
+                sideCount++;
+                Both(b.SideStart,b.SideEnd,b.title+" 侧门");
+            }
+            int faults=0,steps=CeilToInt(b.run*2/.18f);
+            for(int k=0;k<=steps;k++){
+                var p=Vector3.Lerp(b.Start,b.End,(float)k/steps);
+                bool ground=Physics.Raycast(p+Up(.32f),Vector3.down,out var hit,.68f,Scenery,QueryTriggerInteraction.Ignore);
+                if(ground)p.y=hit.point.y;
+                var blockers=Physics.OverlapCapsule(p+Up(.367f),p+Up(1.558f),.321f,Scenery,QueryTriggerInteraction.Ignore);
+                if(!ground||blockers.Length!=0){
+                    if(faults++==0)Debug.Log($"S67_PASSAGE_BLOCK {b.title} {p:F2} ground={ground} object={(blockers.Length>0?blockers[0].name:"floor")}");
+                }
+                samples++;
+            }
+            if(faults==0)ok++;
+            Check(faults==0,"continuous standing passage "+b.title+" faults="+faults);
+        }
+        if(arena==0){
+            Both(V(-66.5f,1.25f,184.5f),V(-66.5f,1.25f,202),"radar south");
+            Both(V(-69.25f,1.25f,217.3f),V(-69.25f,1.25f,203),"radar north");
+            Both(V(-48.93f,1.25f,200.25f),V(-66.5f,1.25f,200.25f),"radar east");
+            Both(V(-85,1.25f,201.5f),V(-64.5f,1.25f,201.5f),"radar west annex");
+            Both(V(-76,5,169.36f),V(-66,5,169.36f),"south annex");
+            Both(V(-61.25f,1.25f,200.18f),V(-61.25f,5.5f,210.22f),"radar stairs");
+        }
+        bool camp=arena==0&&Command("-camp");
+        if(camp)CampWalks67(Both);
+        walker.enabled=false;Destroy(probe);
+        Debug.Log($"S67_WALKS count={traces} pairedSideDoors={sideCount} shape={walker.height:F2} radius={walker.radius:F3}");
+        Debug.Log($"S67_PASSAGES {SectorKey} {ModeName} clear={ok}/{tested} plan={roomRoutes.Length} samples={samples}");
+        Check(!blocks.Exists(h=>h.label.StartsWith("观测站 ")),"no later numbered buildings");
+        if(arena==0){
+            Check(Land(AtGround(-85,127))&&Wet(AtGround(-90,140))&&Wet(AtGround(-85,143)),"1B islet and open channel");
+            if(Assault){
+                var island=layout.points[1];
+                Check(!InFlag(sites[1],AtGround(-85,149)),"capturing 1B requires crossing the inlet");
+                for(int k=0;k<island.spawns.Length;k+=2){
+                    var p=AtGround(island.spawns[k],island.spawns[k+1]);
+                    Check(Land(p)&&SafeSpot(p,out var floor)&&InFootprint(sites[1],floor),"dry 1B spawn "+k/2+" "+p);
+                }
+            }
+            foreach(var p in new[]{V(-64.52f,34.2f,203.2f),V(-79.84f,20.4f,201.56f),V(-71.04f,18.1f,169.36f)}){
+                Check(Physics.Raycast(p+Up(3),Vector3.down,out var shell,5.2f,Scenery,QueryTriggerInteraction.Ignore),
+                    "solid radar crown at "+p+" hit="+shell.point);
+            }
+            Observe(V(-98,29,161),V(-65,12,197),65);yield return Snap("RestoreRadar",false,1280,720);
+            Observe(V(-86,39,90),V(-84,0,135),62);yield return Snap("RestoreCay",false,1280,720);
+            Observe(V(-67,2.92f,191.62f),V(-62,2.78f,203),76);yield return Snap("RestoreSignal",false,1280,720);
+            Observe(V(-84,1,126),V(-83,.74f,121),77);yield return Snap("RestoreShed",false,1280,720);
+        }
+        foreach(int j in arena==0?new[]{7,16,25}:new[]{8,10,18,20,34}){
+            var b=roomRoutes[j];
+            Observe(b.Start+b.Along*1.03f+Up(1.61f),b.End+Up(1.56f),79);
+            yield return Snap("Restore"+SectorKey+j,false,1100,620);
+        }
+        if(camp)yield return CampViews67();
+    }
     IEnumerator PlayArchitecture(){
         QuietTest();
-        int configured=0;
-        for(int i=0;i<SiteCount;i++){
-            var site=watchposts[i];
-            if(site==null||site.ruin)continue;
-            configured++;
-            Check(site.pieces.Exists(part=>part.matter==Matter.Glass)&&site.pieces.Exists(part=>part.role==Role.Fixture),
-                "new objective building includes glazing and furnishings "+Letter(i));
-        }
-        Debug.Log($"S67_SITE_HOUSES {SectorKey} {ModeName} houses={configured} doors={siteDoors.Count}");
-        Check(siteDoors.Count>0,"map has active objective doors without changing imported footprints");
+        Check(roomRoutes.Length==(arena==0?30:47),"surveyed rooms loaded in this mode");
+        Debug.Log($"S67_SITE_HOUSES {SectorKey} {ModeName} interiors={roomRoutes.Length} doors={siteDoors.Count}");
         var door=siteDoors.Find(d=>d.house!=null&&d.panel&&d.solid.enabled);
         if(door!=null){
             var initial=door.panel.position;
@@ -94,8 +194,8 @@ public partial class Frontline
         }
 
         if(Command("-districts")){
-            Check(districtRooms.Count>5&&districtRooms.Count+wakeRooms.Count==buildingSurvey.Count,
-                "all admitted rooms were built, including catalog entries beyond five");
+            Check(districtRooms.Count+wakeRooms.Count==buildingSurvey.Count,
+                "all non-overlapping district rooms are active");
             foreach(var spec in buildingSurvey.Rooms){
                 if(spec.OriginalHangar)continue;
                 var h=districtRooms.Find(shell=>shell.label==spec.name);
@@ -118,36 +218,7 @@ public partial class Frontline
             }
         }
 
-        // All 67–70 observation stations use the same demolishable rule, on both maps.
-        var chosen=blocks.Find(b=>b.clearable&&b.floors>=2);
-        Check(blocks.FindAll(b=>b.clearable).Count==4,"four numbered stations on "+SectorKey);
-        if(chosen!=null){
-            int ruins=groundedRuins;
-            var point=chosen.origin;int key=chosen.index;
-            Observe(point+V(-12f,9.3f,-16.13f),point+Up(2),58);yield return Snap(SectorKey+"NumberedBuilding",false);
-            for(int n=0;n<3&&!chosen.ruin;n++)for(int x=-1;x<=1&&!chosen.ruin;x++)for(int z=-1;z<=1&&!chosen.ruin;z++){
-                Displace(point+V(x*4.88f,2.04f,z*4.6f),7.65f,9.1f,false);
-                yield return null;
-            }
-            yield return new WaitForSeconds(1.2f);
-            Physics.SyncTransforms();
-            var rubble=barriers.Find(b=>b.rubble&&b.gameFrame&&b.index==key);
-            Check(chosen.ruin&&(!chosen.go||!chosen.go.activeInHierarchy)&&groundedRuins==ruins+1&&rubble!=null,
-                "numbered station completely replaced by grounded rubble");
-            if(rubble!=null){
-                int grounded=0,covers=0;
-                foreach(var b in rubble.pieces)if(b.role==Role.Core&&b.solid){
-                    var p=b.p+rubble.origin;
-                    if(p.y-b.s.y*.5f<=Soil(p.x,p.z)+.012f)grounded++;
-                    var start=p+V(0,.23f,-b.s.z*.65f);
-                    if(Physics.Raycast(start,Vector3.forward,out var hit,b.s.z*1.32f,Scenery,QueryTriggerInteraction.Ignore)&&
-                        hit.collider.gameObject==rubble.go)covers++;
-                }
-                Check(grounded>=3&&covers>=2,"settled stones touch their ground and block a low line of sight");
-            }
-            Observe(point+V(-9.8f,6.75f,-11.3f),point+Up(.7f),54);yield return Snap(SectorKey+"SolidRubble",false);
-        }
-
+        Check(!blocks.Exists(h=>h.label.StartsWith("观测站 ")),"no numbered stations on "+SectorKey);
         var bridge=bridges[1];
         var fence=bridge.rails[bridge.rails.Count*3/4];
         var direction=arena==0?Vector3.forward:Vector3.right;
@@ -170,6 +241,8 @@ public partial class Frontline
             Physics.SyncTransforms();
             Check(railsCrushed>prior&&(!fence.collider||!fence.collider.enabled),
                 "crawling ground hull removes the hit rail and its collider");
+            foreach(var q in Physics.RaycastAll(deck+Up(.7f),Vector3.down,1.49f,Scenery,QueryTriggerInteraction.Ignore))
+                Debug.Log($"S67_DECK67 deck={deck:F2} {bridge.label} ruin={bridge.ruin} damaged={bridge.damaged} hit={q.collider.name} point={q.point:F3}");
             Check(!bridge.ruin&&bridge.floors==1&&!bridge.damaged&&TraceGround(deck,out var floor,.7f,.79f)&&
                 floor.collider.gameObject==bridge.go,"crushing does not damage the deck");
             Check(bridge.rails.Exists(r=>r.collider&&r.collider.enabled),"unhit rails are not deleted");

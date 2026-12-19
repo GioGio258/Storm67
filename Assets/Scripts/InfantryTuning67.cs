@@ -1,5 +1,10 @@
 using System;
+#if STORM67_DATA_CHECKS
+using System.Text.Json;
+#pragma warning disable CS0649 // Populated by the offline JSON reader.
+#else
 using UnityEngine;
+#endif
 
 internal static class InfantryTuning67 {
     [Serializable] internal sealed class Band { public float start,near,far; }
@@ -28,7 +33,12 @@ internal static class InfantryTuning67 {
     [Serializable] sealed class Table { public Profile[] profiles; }
     static Profile[] slots;
     internal static void Load(){
+#if STORM67_DATA_CHECKS
+        var data=JsonSerializer.Deserialize<Table>(System.IO.File.ReadAllText("Assets/Resources/Tide/Firearms67.json"),
+            new JsonSerializerOptions{IncludeFields=true});
+#else
         var data=JsonUtility.FromJson<Table>(Resources.Load<TextAsset>("Tide/Firearms67").text);
+#endif
         if(data.profiles.Length!=12)throw new InvalidOperationException("Firearm table mismatch");
         slots=data.profiles;
     }
@@ -42,9 +52,18 @@ internal static class InfantryTuning67 {
             var band=p.bands[i];
             if(distance<band.start)continue;
             if(i+1==p.bands.Length)return band.near;
-            return Mathf.Lerp(band.near,band.far,(distance-band.start)/(p.bands[i+1].start-band.start));
+            float t=(distance-band.start)/(p.bands[i+1].start-band.start);
+#if STORM67_DATA_CHECKS
+            return band.near+(band.far-band.near)*Math.Clamp(t,0f,1f);
+#else
+            return Mathf.Lerp(band.near,band.far,t);
+#endif
         }
         return p.near;
     }
+#if STORM67_DATA_CHECKS
+    internal static float Cone(float degrees)=>MathF.Tan(degrees*(MathF.PI/180));
+#else
     internal static float Cone(float degrees)=>Mathf.Tan(degrees*Mathf.Deg2Rad);
+#endif
 }

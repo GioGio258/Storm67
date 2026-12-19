@@ -136,7 +136,7 @@ internal sealed class ArmView67 {
     float relief;
     static readonly Quaternion Hold=Quaternion.Euler(1,-3,0);
     internal Vector3 Muzzle(Vector3 alt)=>cedarTube?cedarTube.TransformPoint(cedarTip):muzzle?muzzle.position:alt;
-    internal ArmView67(ArmLibrary67 lib,string key,Transform root,bool world,string scope){
+    internal ArmView67(ArmLibrary67 lib,string key,Transform root,bool world,string scope,ArmLibrary67 characters=null){
         this.root=root;this.lib=lib;this.key=key;
         bool lod=world&&lib.Has(key+"LOD.mesh");
         lib.Model(lod?key+"LOD":key,root,joints,!world);
@@ -148,7 +148,10 @@ internal sealed class ArmView67 {
         }
         joints.TryGetValue("Wep_Muzzle_FX",out muzzle);
         if(joints.TryGetValue("Wep_Align_body",out var housing))housing.SetParent(align,false);
-        if(!world)lib.Model("Arms"+lib.actor,root,joints,true);
+        if(!world){
+            var person=characters??lib;
+            person.Model("Arms"+person.actor,root,joints,true);
+        }
         if(!lod&&lib.Has(key+"Parts.anim")){
             lib.Model(key+"Parts",root,joints,!world);
             parts=new ArmFilm67(lib,key+"Parts",root,joints,true);

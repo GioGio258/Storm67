@@ -80,7 +80,10 @@ public partial class Frontline
         u.v=jump?(u==player?Flat(LookDirection).normalized:ride.facing)*4.7f:default;
         u.vy=jump?3.77f:0;
         u.grounded=Time.time-.361f;u.fireAt=Max(u.fireAt,Time.time+.211f);
-        if(u!=player){u.lastCable=ride.line;u.reboardAt=Time.time+5.5f;}
+        if(u!=player){
+            u.lastCable=ride.line;u.reboardAt=Time.time+5.5f;
+            u.shoreAt=finished&&ride.sign>0?0:int.MaxValue;u.shoreWait=0;
+        }
         if(finished){
             cableJourneys++;
             if(u!=player){botJourneys++;if(ride.line.authored)cableFinished++;}

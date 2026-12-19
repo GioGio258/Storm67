@@ -6,19 +6,29 @@ using static Clay;
 
 public partial class Frontline
 {
-    bool RoadFree(Vector3 at,float w,float d){
-        for(int u=RoundToInt(at.x-w);u<=RoundToInt(at.x+w);u++)
-            for(int v=RoundToInt(at.z-d);v<=RoundToInt(at.z+d);v++)
-                if(RoadAt(u,v))return false;
+    static bool ClearRoadEdge67(Shell h){
+        // Survey actual solids at street height, including projecting stairs
+        // and trim. A room's empty courtyard is not its collision footprint.
+        foreach(var b in h.pieces){
+            if(!b.solid)continue;
+            Vector3 p=h.origin+b.p,extent=b.s*.5f;
+            // The route raster has one-metre, centre-sampled cells. Only a
+            // positive overlap enters the lane. A shared boundary has no area.
+            for(int x=FloorToInt(p.x-extent.x-.5f)+1;x<CeilToInt(p.x+extent.x+.5f);x++)
+                for(int z=FloorToInt(p.z-extent.z-.5f)+1;z<CeilToInt(p.z+extent.z+.5f);z++){
+                    if(!RoadAt(x,z))continue;
+                    float grade=Soil(x,z);
+                    if(p.y+extent.y<=grade+.08f||p.y-extent.y>=grade+3.7f)continue;
+                    Debug.Log($"S67_SETBACK {h.label} solid={p} extent={extent} lane={x},{z} grade={grade}");
+                    return false;
+                }
+        }
         return true;
     }
     IEnumerator StreetCheck(){
         int checkedLots=0;
         foreach(var h in blocks){
-            if(h.style==4&&System.Array.Exists(watchposts,p=>p==h)&&Drain(System.Array.IndexOf(watchposts,h)))continue;
-            float w=h.style==4?2.825f:h.style==0?8:arena==0?7:8;
-            float d=h.style==4?2.51f:h.style==0?8:arena==0?7:2;
-            Check(RoadFree(h.origin,w,d),"setback "+h.label+" "+h.origin);
+            Check(ClearRoadEdge67(h),"setback "+h.label+" "+h.origin);
             checkedLots++;
         }
         foreach(var box in barriers)if(box.style==1&&!box.span){
@@ -30,11 +40,8 @@ public partial class Frontline
             Check(RoadFree(s.point,axial?2.01f:.57f,axial?.57f:2.01f),"road clear of cover "+s.point);
             checkedLots++;
         }
-        int k=arena==0?3:0;
-        var station=blocks[k];
         var source=arena==0?XZ(-108,-96):XZ(-143,-25);
-        Check(Flat(ParcelHome(station)-source).magnitude<.05f&&Distance(station.origin,source)>16&&
-            StudioId(station)==(arena==0?"lot.-1080.-960.137.137":"lot.-1430.-250.137.137"),"strength records follow relocated station");
+        Check(!blocks.Exists(h=>h.label.StartsWith("观测站 ")),"no numbered stations at relocated or old lots");
         var a=arena==0?XZ(-112,-87):XZ(-166,-60);
         var b=arena==0?XZ(-92,-107):XZ(-126,-7);
         var dir=(b-a).normalized;
@@ -47,12 +54,11 @@ public partial class Frontline
             if(colliders.Length==0)samples++;
         }
         Check(samples==25,"free vehicle corridor "+samples+"/25");
-        Debug.Log($"S67_STREET {SectorKey} lots={checkedLots} samples={samples} mode={mode} original={source} moved={station.origin}");
+        Debug.Log($"S67_STREET {SectorKey} lots={checkedLots} samples={samples} mode={mode} original={source}");
         yield return OpenByMark();
         yield return OpenLabTab(1);
-        labStructure=designBuildings.IndexOf(station);
-        FrameLot();labYaw=arena==0?53:234;labRange=arena==0?60:59;
-        labCenter=Vector3.Lerp(station.origin,AtGround(source.x,source.z),.36f)+Up(2.43f);
+        labYaw=arena==0?53:234;labRange=arena==0?60:59;
+        labCenter=AtGround(source.x,source.z)+Up(2.43f);
         labPitch=43;StudioMotion(0);
         hoverPoint=new Vector2(-1,-1);
         yield return Snap(SectorKey+"Junction");

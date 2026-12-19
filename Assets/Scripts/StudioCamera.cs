@@ -50,7 +50,7 @@ public partial class Frontline
         designBuildings.Clear();
         foreach(var h in blocks)if(!h.pavement&&!h.ruin&&!h.rubble)designBuildings.Add(h);
         foreach(var h in barriers)if(!h.pavement&&!h.ruin&&!h.rubble&&!designBuildings.Contains(h))designBuildings.Add(h);
-        labStructure=Max(0,designBuildings.FindIndex(h=>!h.span&&!h.landmark&&h.floors==3&&h.width>10));
+        labStructure=Max(0,designBuildings.FindIndex(h=>!h.permanent&&!h.span&&!h.landmark&&h.gameFrame&&h.floors>=1));
         labItem=0;labType=0;labVehicle=false;labZone=Min(SiteCount-1,Assault?0:2);sectionKey=null;
         labCenter=StartingLand();
         labYaw=arena==0?158:27;labPitch=49;labRange=52;
@@ -122,8 +122,27 @@ public partial class Frontline
     void FrameLot(){
         var b=CurrentBox;
         labCenter=b.center;
-        labPitch=33;labYaw=arena==0?-32:147;
+        float startYaw=arena==0?-32:147;
+        labPitch=33;labYaw=startYaw;
         labRange=Clamp(b.size.magnitude*1.74f,13,154);
+        var house=LabShell;
+        if(house==null||!house.gameFrame)return;
+        // Surveyed rooms often sit inside a second imported facade. Find
+        // an actual sight line before centering the editing reticle.
+        var offset=V((.5f-SceneX/W)*2*Tan(24*Deg2Rad)*cam.aspect,.012f,-1);
+        foreach(float distance in new[]{labRange,b.size.magnitude*.91f,b.size.magnitude*.62f})
+        foreach(float pitchAngle in new[]{33f,14f,53f}){
+            for(int k=0;k<16;k++){
+                float direction=startYaw+(k%2==0?k:-k)*11.25f;
+                var from=labCenter+Quaternion.Euler(pitchAngle,direction,0)*offset*distance;
+                if(from.y<Height(from)+.44f||Physics.CheckSphere(from,.18f,Scenery,QueryTriggerInteraction.Ignore))continue;
+                var aim=labCenter-from;
+                if(!Physics.Raycast(from,aim.normalized,out var pick,aim.magnitude+b.extents.magnitude,
+                    Scenery&~(1<<Detail),QueryTriggerInteraction.Ignore)||pick.collider.gameObject!=house.go)continue;
+                labPitch=pitchAngle;labYaw=direction;labRange=distance;
+                return;
+            }
+        }
     }
     float FittedZoneRange(){
         var source=originalLines[labZone];var e=ZoneChange(working,labZone);

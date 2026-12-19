@@ -9,6 +9,7 @@
     <Compile Include="../../Assets/Scripts/SprintSlide67.cs" />
     <Compile Include="../../Assets/Scripts/DesktopRules67.cs" />
     <Compile Include="../../Assets/Scripts/LegMotion67.cs" />
+    <Compile Include="../../Assets/Scripts/LoadPath67.cs" />
     <Compile Include="../../Assets/Scripts/MapFleetRules67.cs" />
     <Compile Include="../../Assets/Scripts/BuildingGeometry67.cs" />
     <Compile Include="../../Assets/Scripts/GroundSpikeFix67.cs" />

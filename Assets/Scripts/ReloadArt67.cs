@@ -194,12 +194,13 @@ public partial class Frontline
             "revolver stocks six rounds and five spare fills");
         pitch=47;WeatherChange(3,true);
         yield return null;yield return null;
-        Check(firstBody&&firstBody.activeSelf&&!player.rig.gameObject.activeSelf&&
-            firstBodyMaterial.renderQueue<=2500&&hand.GetComponent<MeshRenderer>().sharedMaterial.renderQueue<=2500,
-            "rainy first-person view has opaque equipped gun and separate torso and legs");
+        Check(ShowingBody67&&!player.rig.gameObject.activeSelf&&
+            travelBody.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial.renderQueue<=2500&&
+            hand.GetComponent<MeshRenderer>().sharedMaterial.renderQueue<=2500,
+            "rainy first-person view has opaque equipment and independent skinned body");
         yield return Snap("OpaqueFrontBody");
         third=true;yield return null;yield return null;
-        Check(!firstBody.activeSelf&&player.rig.gameObject.activeSelf,"third-person uses original model only");
+        Check(!ShowingBody67&&player.rig.gameObject.activeSelf,"third-person uses original model only");
         third=false;pitch=0;ApplyClimate();
         for(int k=0;k<FirearmCount;k++){
             player.primary=k==4?old:k;player.kit=k==4?1:0;player.recharge=0;

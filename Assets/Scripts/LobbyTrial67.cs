@@ -35,7 +35,7 @@ public partial class Frontline
             Check(feet[3][goalCell]<INF,"AI reaches 2B from side "+team);
         }
         Check(!InFlag(sites[3],Palace(11,17,0))&&InFlag(sites[3],Palace(11,.15f,0)),"roof excluded from capture");
-        Check(watchposts[0].ruin&&watchposts[3].ruin,"no kiosk at renovated objectives");
+        Check(!blocks.Exists(h=>h.style==4)&&Distance(FlagBase67(3),Palace(0,.15f,0))<3.9f,"real flag in the hall with no kiosk at renovated objectives");
         void Passage(Vector3 a,Vector3 b,string name){
             int n=Max(1,CeilToInt((b-a).magnitude*4));
             for(int i=0;i<=n;i++){
@@ -80,7 +80,10 @@ public partial class Frontline
         yield return Photo("Zip",V(-42,17,-98),V(-33,5,-60),83);
         yield return Photo("East",V(8,2,-66),V(-6,3,-56),77);
         yield return Photo("Stairs",Hotel(7,2,-11),Hotel(21,4,-12),76);
-        EnterWalk(true);
+        // The trial is already in a live round. Use the same destination
+        // as the lobby shortcut without trying to start a second round.
+        walking=true;
+        WalkJump(cables.Count+System.Array.FindIndex(layout.points,p=>p.id=="2B"));
         Check(walking&&walkIndex==cables.Count+3&&Corridor(Focus,Palace(0,0,10),Palace(0,0,19),2)&&Focus.y<1.3f,
             "direct Breakthrough 2B free-walk entrance opens in the actual rotunda");
         foreach(string label in new[]{"天鹅绒卡座","礼堂 · 水晶环灯","黄铜镶边吧台","鎏金棕榈盆景"}){

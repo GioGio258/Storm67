@@ -172,7 +172,11 @@ public partial class Frontline
             var hq=HQ(team);
             Check(Land(hq)&&InTheatre(hq,false)&&SafeSpot(hq,out _,.324f,false),"HQ is dry and safe "+team+" "+hq);
             bool supplied=false;
-            foreach(var g in garages)if(g[3]==team&&Distance(Mark(g),ShoreHQ(team))<=ServiceRadius)supplied=true;
+            foreach(var g in garages)if(g[3]==team){
+                float d=Distance(Mark(g),ShoreHQ(team));
+                bool roadside=InRestoredRoom(ShoreHQ(team).x,ShoreHQ(team).z,2.3f);
+                supplied|=d<=ServiceRadius||roadside&&d<=2*ServiceRadius&&BaseService67(team,ShoreHQ(team));
+            }
             Check(supplied,"service point at base "+team);
             for(int j=0;j<SiteCount;j++){
                 var road=ShoreHQ(team);
@@ -208,7 +212,7 @@ public partial class Frontline
             if(arena==1&&data.alt< -3)Check(!InFlag(s,Flat(s.pos))&&!InFlag(s,s.pos+Up(60)),"street and aircraft excluded from tunnel "+id);
             if(data.name=="一号机库")Check(s.layered,"hangar is covered "+id);
             if(data.name=="北岸营区"||data.name=="沉船平台"||data.name=="南岸库区")Check(!s.layered,"open site has no height restriction "+id);
-            Check(shelters.FindAll(t=>t.site==i&&t.tall).Count==2&&shelters.FindAll(t=>t.site==i&&!t.tall).Count==1&&watchposts[i]!=null&&watchposts[i].ruin==RemoveWakePost(i),"objective cover and post presence "+id);
+            Check(shelters.FindAll(t=>t.site==i&&t.tall).Count==2&&shelters.FindAll(t=>t.site==i&&!t.tall).Count==1&&sites[i].post&&sites[i].post.activeSelf,"objective cover and flag presence "+id);
             var team=s.owner>=0?s.owner:side;
             var pos=RegisteredLanding(s.pos,team);
             Check(InTheatre(pos,false)&&Land(pos),"spawn around "+id+" "+pos);
@@ -337,6 +341,7 @@ public partial class Frontline
         yield return Dress(2,TestRoad(),TestRoad(18));
         for(int i=0;i<vehicles.Length;i++){
             var target=fleet.Find(r=>r.type==i&&r.team!=side&&r.reserved);
+            if(target==null)continue; // Bikes only exist as automated traffic, no reserved enemy seat.
             var saved=target.pos;var h=target.hp;
             if(target.Wing)target.go.SetActive(true);
             target.pos=TestRoad(13);target.go.transform.position=target.pos;Physics.SyncTransforms();
@@ -438,7 +443,8 @@ public partial class Frontline
         if(air!=null){
             air.pos=V(468,58,279);BoundaryStep(11f);
             Check(active&&away==0,"pilot can leave infantry zone");
-            air.pos=V(518,56,279);BoundaryStep(9.5f);
+            // The Wake flight envelope includes both offshore carriers.
+            air.pos=V(arena==0?1046:518,56,279);BoundaryStep(9.5f);
             Check(active&&away>9&&pilotBoundary,"flight zone notice");
             BoundaryStep(.55f);
             Check(!a.Live&&a.ride==null&&page==Page.Deploy&&!System.Array.Exists(air.crew,c=>c==a),"pilot redeployed");

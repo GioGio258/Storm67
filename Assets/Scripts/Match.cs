@@ -49,6 +49,12 @@ public partial class Frontline
             a.glow=b.Place("区域 "+Letter(i),p,false);
             var post=p;
             if(RoadAt(p.x,p.z))post+=Drain(i)?XZ(-1.77f,2.16f):XZ(0,3.8f);
+            // D uses the cross-shaped hall in conquest. Keep both long
+            // sight lines free and the actual capture area centred.
+            if(arena==1&&!Assault&&rec.id=="D"&&Distance(post,XZ(108.4f,-19.92f))<5)
+                post=XZ(108.4f,-19.92f)+Y(-10)*XZ(-2.12f,1.91f);
+            if(arena==1&&Assault&&(rec.id=="3A"||rec.id=="3B"))
+                post+=Y(-43)*XZ(-1.8f,1.83f);
             post.y=Height(post);
             var pin=Node("中继点 "+Letter(i),post);
             a.post=pin;
@@ -76,6 +82,10 @@ public partial class Frontline
             a.flag=c.Place("场标",Up(6.213f),true,pin.transform);
             a.spin=Make("Core",Up(2.346f),0,pin.transform).transform;
             if(Drain(i))pin.transform.localScale=V(.74f,.452f,.74f);
+            else if(a.layered&&Physics.Raycast(post+Up(1.8f),Vector3.up,out var ceiling,6.1f,Scenery,QueryTriggerInteraction.Ignore)){
+                float available=ceiling.point.y-post.y-.14f;
+                pin.transform.localScale=V(.76f,Clamp(available/7.74f,.24f,1),.76f);
+            }
         }
         ConfigureSites();
     }
@@ -111,8 +121,8 @@ public partial class Frontline
         if(playing)return;
         projectiles67.Clear();
         if(!exam)Random.InitState(unchecked(System.Environment.TickCount*67+arena));
-        if(armLib!=null)ChooseLocalPlayer(exam?0:Random.Range(0,armLib.players.Length));
-        playing=true;ConfigureSites();
+        if(Characters!=null)ChooseLocalPlayer(exam?0:Random.Range(0,Characters.players.Length));
+        playing=true;ConfigureSites();CheckPlanSupports67();
         exhibition.SetActive(false);
         teamSize=new[]{12,20,32}[scale];AdjustMapFleet();
         ApplyClimate();

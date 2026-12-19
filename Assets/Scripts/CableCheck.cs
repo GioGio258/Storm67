@@ -160,18 +160,36 @@ public partial class Frontline
                     }
                 }
             }
-            var bot=actors.Find(u=>u!=player&&u.team==t);
-            Spawn(bot,RegisteredLanding(InitialHQ(t),t));bot.goal=CurrentFocus(t);
-            int completed=botJourneys;
-            for(int k=0;k<1700&&botJourneys<completed+2;k++){
-                if(bot.cable!=null)StepCable(bot,1/32f);
-                else{
-                    bot.cableAfter=0;
-                    if(!BotEmbark(bot,1/32f))break;
+            for(int lane=t*2;lane<2*t+2;lane++){
+                var bot=actors.Find(u=>u!=player&&u.team==t&&(u.id&1)==(lane&1));
+                Spawn(bot,RegisteredLanding(InitialHQ(t),t));bot.goal=CurrentFocus(t);
+                int completed=botJourneys;
+                for(int k=0;k<1700&&botJourneys<completed+2;k++){
+                    if(bot.cable!=null)StepCable(bot,1/32f);
+                    else{
+                        bot.cableAfter=0;
+                        if(!BotEmbark(bot,1/32f))break;
+                    }
                 }
+                var span=transfers[lane];
+                Check(botJourneys==completed+2&&span!=null&&bot.lastCable==span&&Land(bot.Pos)&&
+                    AtSea(bot.Pos.x,bot.Pos.z)<0&&Distance(bot.Pos,span.Landing(true))<.6f,
+                    "AI leaves the second span at the actual shore "+lane+" "+bot.Pos);
+                bool legal=GroundZone(t,bot.Pos);
+                for(int k=0;k<480&&BotEmbark(bot,1/32f);k++)
+                    legal&=GroundZone(t,bot.Pos)&&!bot.swimming;
+                int cell=Cell(bot.Pos);
+                Debug.Log($"S67_BEACH_EXIT lane={lane} end={bot.Pos} legal={legal} step={bot.shoreAt} cost={footCost[cell]}");
+                Check(legal&&!Offshore(bot.Pos)&&Land(bot.Pos)&&footCost[cell]!=0&&footCost[cell]<=25&&
+                    feet[bot.goal][cell]<INF&&span?.shoreWalk!=null&&span.shoreWalk.Length>0&&
+                    Distance(bot.Pos,span.shoreWalk[span.shoreWalk.Length-1])<.65f,
+                    "AI walks off the shore to a reachable dry grid cell "+lane+" "+bot.Pos);
+                Retire(bot);
             }
-            Check(botJourneys==completed+2&&!Offshore(bot.Pos)&&Land(bot.Pos),"AI connects at transfer platform "+t+" "+bot.Pos);
-            Retire(bot);
+            var left=transfers[t*2]?.shoreWalk;
+            var right=transfers[t*2+1]?.shoreWalk;
+            Check(left!=null&&right!=null&&left.Length>0&&right.Length>0&&
+                Distance(left[left.Length-1],right[right.Length-1])>=3.9f,"distinct hand-offs into island routes "+t);
             if(t==side){
                 OpenDeploy();deployCar=2;Deploy();testJump=true;
                 yield return new WaitForSeconds(1.8f);testJump=false;

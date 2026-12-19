@@ -79,18 +79,15 @@ public partial class Frontline
         Check(shelters.Count==3*SiteCount&&objectives.Length==4*SiteCount,"all permanent cover groups and field posts");
         InspectShelters("before");VerifyCoverDamage();
         for(int k=0;k<SiteCount;k++){
-            var h=watchposts[k];var p=h.origin;
+            var p=FlagBase67(k);
             Check(Distance(p,SiteAt(k))<sites[k].radius,"post location in zone "+Letter(k));
             ZoneView(k,out var look,out var offset);
             Observe(look+offset,look,61);
             yield return Snap(name+"Cover"+k,false);
             Displace(p+V(2.42f,1.26f,1.14f),.36f,1.38f,false);
-            Check(RemoveWakePost(k)?h.floors==0&&h.ruin:h.floors>0&&!h.ruin,"post presence "+k);
+            Check(!blocks.Exists(h=>h.style==4)&&sites[k].post.activeSelf,"flag present with no kiosk "+k);
             Wave(player,p+Up(1.08f),7.2f,172,7.6f,true,skyLite);
-            if(!RemoveWakePost(k))Check(h.guarded&&h.damaged&&!h.ruin&&h.floors>0&&h.floors<=h.baseline.Length&&h.pieces.Count>0,
-                "walls damaged, skeleton stands at "+Letter(k)+" floors="+h.floors+" pieces="+h.pieces.Count);
-            Check(!h.pieces.Exists(b=>b.matter==Matter.Glass&&b.band==0&&b.solid) &&
-                !h.pieces.Exists(b=>b.matter==Matter.Timber&&b.band==0&&b.solid&&b.s.y>1.8f),"door and windows removed "+Letter(k));
+            Check(sites[k].post&&sites[k].post.activeSelf,"objective marker survives "+Letter(k));
             yield return new WaitForSeconds(.316f);
             if(k==2)yield return Snap(name+"Burst",false);
             foreach(var s in shelters)if(s.site==k){

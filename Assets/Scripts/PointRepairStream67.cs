@@ -22,7 +22,23 @@ internal sealed class PointRepairStream67 : Stream {
     readonly long size;
     long pos;
     int next,used;
-    byte[] decoded;
+    byte[] decoded,previousRecord;
+    long repairedEnd=-1;
+
+    // The loader applies mode-specific openings before it carves rooms.
+    // Retain a single unpatched record so the support pass sees both cuts.
+    // Only the reader at the exact end of this tile can retrieve its runs.
+    internal byte[] TakeOriginalRuns(){
+        if(pos!=repairedEnd||previousRecord==null)return null;
+        byte[] raw=previousRecord;
+        previousRecord=null;
+        int count=BitConverter.ToInt32(raw,36);
+        if((uint)count>64*64*64||count*6>raw.Length-40)
+            throw new InvalidDataException("Original objective runs");
+        var runs=new byte[count*6];
+        Buffer.BlockCopy(raw,raw.Length-runs.Length,runs,0,runs.Length);
+        return runs;
+    }
     internal PointRepairStream67(Stream stock,byte[] pack,Predicate<Feature> accept,List<Feature> accepted){
         this.stock=stock;this.pack=pack;size=stock.Length;
         if(!stock.CanSeek||stock.Position!=0||pack==null)return;
@@ -84,6 +100,8 @@ internal sealed class PointRepairStream67 : Stream {
                     k+=n;
                 }
                 if(zip.ReadByte()!=-1)throw new InvalidDataException("Objective tile length");
+                previousRecord=source;
+                repairedEnd=pos+total+decoded.Length;
                 stock.Position=s.end;used=0;
             }
             int take=Math.Min(count-total,decoded.Length-used);Buffer.BlockCopy(decoded,used,b,offset+total,take);

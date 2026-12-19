@@ -162,9 +162,13 @@ public partial class Frontline
         if(vr)wrist.renderQueue=2563;
         wrist.SetFloat("_Hand",1);
         for(int k=0;k<equipment.Length;k++)cuffs[k]=Sleeve(vr?equipment[k]:HandKitModel(k));
-        glove=Sleeve("LeadHand");hold=Sleeve("HoldHand");if(!vr)BuildReloadGloves();
-        var renderers=new List<Renderer>(glove.GetComponentsInChildren<Renderer>(true));
-        renderers.AddRange(hold.GetComponentsInChildren<Renderer>(true));stockHands=renderers.ToArray();
+        if(vr){glove=Sleeve("LeadHand");hold=Sleeve("HoldHand");return;}
+        // Keep the existing animation sockets. All visible hands now use
+        // skinned fingers, including the frame in which equipment changes.
+        glove=Node("Lead socket",default,cam.transform,PersonalLayer);
+        hold=Node("Grip socket",default,cam.transform,PersonalLayer);
+        glove.SetActive(false);hold.SetActive(false);
+        BuildReloadGloves();
     }
     void HideGloves(){
         HideArmView();ShowToolSkin(false);
@@ -219,7 +223,7 @@ public partial class Frontline
         }
         float propCycle=feeding?0:cycling;
         float focus=SmoothStep(0,1,zoom)*(1-cycling)*(1-.94f*boltLift);
-        float swing=Sin(moveBob*.537f)*amount*(1-.83f*focus);
+        float swing=Sin(moveBob*.5f)*amount*(1-.83f*focus);
         float bob=Cos(moveBob)*amount*(1-.85f*focus);
         float weight=cuff==2?1.25f:cuff==4?.75f:1;
         float damp=1-Exp(-dt*12/weight);

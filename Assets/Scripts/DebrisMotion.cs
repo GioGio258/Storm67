@@ -28,7 +28,7 @@ public partial class Frontline
     }
     int staggeredDrops,debrisLandings,debrisWet;
     float nextDebrisSound;
-    void FallGroup(Shell h,List<Piece> pack,int level,bool panel){
+    void FallGroup(Shell h,List<Piece> pack,int level,bool panel,SpanLoss67 sourceSpan=null){
         if(pack==null||pack.Count==0)return;
         var box=new Bounds(pack[0].p,Vector3.zero);
         foreach(var b in pack)box.Encapsulate(new Bounds(b.p,b.s));
@@ -60,7 +60,7 @@ public partial class Frontline
         }else{rb.velocity=velocity;rb.angularVelocity=spin;}
         float life=Clamp(Sqrt(Max(1,center.y-Height(center))*.203f)+1.013f,1.39f,3.5f);
         falling.Add(new DebrisBlock{body=rb,mesh=part.GetComponent<MeshFilter>().sharedMesh,c=color,
-            source=box.center,release=start,velocity=velocity,angular=spin,peakFall=-velocity.y,
+            source=box.center,sourceSpan=sourceSpan,release=start,velocity=velocity,angular=spin,peakFall=-velocity.y,
             expires=start+life,split=start+.29f,shape=pack.Count>7&&!panel?pack:null,
             crack=start+Clamp(life*.56f+Random.Range(-.198f,.178f),.66f,1.73f)});
         if(!rb.isKinematic)Burst(center,color,20,3.7f,.033f,.095f);

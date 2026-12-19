@@ -24,7 +24,6 @@ public partial class Frontline
     int ExhibitIndex=>exhibits[tourTab];
     int ExhibitCount=>tourTab==0?3:tourTab==1?bridges.Count/4:tourTab==2?SiteCount:tourTab==4?vehicles.Length:tourTab==5?equipment.Length+1:1;
     Shell SurveyBridge=>bridges[exhibits[1]*4+1];
-    Shell SurveyPost=>watchposts[exhibits[2]];
     void BeginSurvey(int tab){
         if(playing||transition)return;
         if(nextSurvey>=0){exhibits[tab]=nextSubject;nextSurvey=-1;}
@@ -73,6 +72,7 @@ public partial class Frontline
         HideExhibit();
         tourTab=tab;exhibits[tab]=ExhibitIndex%ExhibitCount;
         showStart=Time.time;turntable=pitchTable=0;inspectZoom=1;
+        if(tab==3){WeatherChange(0,true);SetTime();}
         if(tab>=4)BuildExhibit();
         SurveyMotion(0);
     }
@@ -149,12 +149,12 @@ public partial class Frontline
         if(transition||TourBusy)return;
         if(tourTab==0){SelectExhibit(1);return;}
         if(tourTab>=4){CycleExhibit(1);return;}
-        if(tourTab==2&&(SurveyPost.damaged||RemoveWakePost(ExhibitIndex)&&!shelters.Exists(s=>s.site==ExhibitIndex&&s.Standing))){RefreshSurvey(false);return;}
+        if(tourTab==2&&LiveCover67(ExhibitIndex)==0){RefreshSurvey(false);return;}
         touchedAt[tourTab]=Time.time;tourDirty=true;
         if(tourTab==1&&SurveyBridge.ruin){RepairWay(null,SurveyBridge);return;}
         if(tourTab==3){WeatherChange(weather==0?3:weather==3?2:weather==2?1:0);return;}
-        var p=tourTab==1?SurveyBridge.origin+Up(.12f):SurveyPost.origin+Up(1.08f);
-        if(tourTab==2&&RemoveWakePost(ExhibitIndex)){
+        var p=tourTab==1?SurveyBridge.origin+Up(.12f):FlagBase67(ExhibitIndex)+Up(1.08f);
+        if(tourTab==2){
             foreach(var wall in shelters)if(wall.site==ExhibitIndex)Displace(wall.point+Up(.81f),3.7f,6.1f,false);
         }else Displace(p,7.2f*.842f,7.6f,false);
         ImpactFx(p,7.2f,skyLite,true);
@@ -216,7 +216,8 @@ public partial class Frontline
             aim=SiteAt(k)+Up(1.094f)+XZ(-1.7f,0);
             offset=V(3.1f,1.49f,-12.43f);return;
         }
-        Vector3 direction=Flat(watchposts[k].origin-SiteAt(k)).normalized;
+        Vector3 direction=Flat(FlagBase67(k)-SiteAt(k)).normalized;
+        if(direction.sqrMagnitude<.01f)direction=Y(23+57*k)*Vector3.forward;
         aim=SiteAt(k)+Up(1.32f);
         offset=-direction*16.59f+Up(9.78f)+Y(90)*direction*5.61f;
         if(WakeConquest&&k==1||arena==0&&Assault&&k==0)offset=V(3.2f,14.7f,15.2f);

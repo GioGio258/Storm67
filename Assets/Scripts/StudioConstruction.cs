@@ -68,9 +68,7 @@ public partial class Frontline
             }else if(highBlocks.TryGetValue(TowerTile(key),out var upper)&&upper.collider==hit.collider){
                 face.kind=Matter.Masonry;
             }else{
-                // The graded pad is an immutable floor and supports new work.
-                if(hit.normal.y<.88f||go.name!="观测站地基")return false;
-                face.soil=true;
+                return false;
             }
         }
         face.axis=face.soil?1:Dominant(hit.normal);

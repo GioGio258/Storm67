@@ -47,16 +47,15 @@ public partial class Frontline
         Box(x,y,width,4,teal);
         Bold("据点掩护",x,y+29,20,paper);
         for(int k=FirstActive;k<FirstActive+VisibleCount;k++){
-            var h=watchposts[k];float top=y+54+(k-FirstActive)*58;
+            int standing=LiveCover67(k);float top=y+54+(k-FirstActive)*58;
             Box(x,top,width,50,panel,.86f);
-            int c=h.ruin?gold:h.damaged?0xF5C779:muted;
+            int c=standing==0?gold:standing<3?0xF5C779:muted;
             Diamond(x+23,top+25,14,TintOf(sites[k].owner));
             Bold(Letter(k),x+23,top+24,14,ink,1);
             Bold(sites[k].name,x+44,top+16,15,paper);
-            Text(h.ruin?"无哨站":h.damaged?"门窗受损":"哨站完好",x+44,top+35,13,c);
+            Text(standing==0?"掩体已毁":standing<3?"部分受损":"掩体完好",x+44,top+35,13,c);
             for(int j=0;j<3;j++){
-                int m=k*3+j;
-                Box(x+125+10*j,top+30,7,9,shelters[m].body.enabled?teal:mid);
+                Box(x+125+10*j,top+30,7,9,j<standing?teal:mid);
             }
         }
         y+=71+VisibleCount*58;

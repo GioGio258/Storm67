@@ -4,7 +4,17 @@ using static UnityEngine.Mathf;
 using static Clay;
 
 public partial class Frontline {
-    ArmLibrary67 armLib;
+    // Character and weapon libraries have independent lifetimes. A freshly
+    // exported avatar is usable even on a machine without custom weapons.
+    ArmLibrary67 armLib,wardrobe;
+    ArmLibrary67 Characters=>wardrobe??armLib;
+    bool SourceActors67=>wardrobe!=null&&wardrobe.players.Length==5;
+    static ArmLibrary67 OpenLibrary67(string name,bool actors){
+        string path=System.IO.Path.Combine(Application.streamingAssetsPath,name);
+        if(!System.IO.File.Exists(path))return null;
+        try{return new ArmLibrary67(path,actors);}
+        catch(System.Exception e){Debug.LogWarning(name+" disabled: "+e.Message);return null;}
+    }
     readonly Dictionary<int,ArmView67> armViews=new Dictionary<int,ArmView67>();
     readonly Dictionary<int,GameObject> displayGuns=new Dictionary<int,GameObject>();
     readonly HashSet<int> invalidViews=new HashSet<int>();
@@ -14,17 +24,18 @@ public partial class Frontline {
     Vector3 ArmMuzzle(Vector3 alt)=>shownArm.Muzzle(alt);
     void OpenArmPack(){
         System.Array.Clear(sightPowers,0,sightPowers.Length);
-        if(vr||Command("-stockarms"))return;
-        string path=System.IO.Path.Combine(Application.streamingAssetsPath,"LocalArms67.pack");
-        if(!System.IO.File.Exists(path))return;
-        try{
-            armLib=new ArmLibrary67(path);
-            Debug.Log("S67_LOCAL_ARMS ready");
-        }catch(System.Exception e){Debug.LogWarning("Local pack disabled: "+e.Message);CloseArmPack();}
+        if(vr)return;
+        if(!Command("-stockarms")){
+            wardrobe=OpenLibrary67("LocalBody67.pack",true);
+            armLib=OpenLibrary67("LocalArms67.pack",false);
+        }
+        if(Characters==null)wardrobe=OpenLibrary67("Patrol67.pack",true);
+        if(armLib!=null)Debug.Log("S67_LOCAL_ARMS ready");
+        Debug.Log("S67_RIG "+(SourceActors67?"Blender":armLib!=null?"Legacy":wardrobe!=null?"Patrol":"Equipment only"));
     }
     void CloseArmPack(){
         ReleaseSightPreview();
-        ResetLocalActor();
+        ResetLocalActor();wardrobe?.Dispose();wardrobe=null;
         foreach(var t in displayGuns.Values)if(t)Destroy(t);
         ArmView67.ResetLens();displayGuns.Clear();armLib?.Dispose();armLib=null;
     }
@@ -50,7 +61,7 @@ public partial class Frontline {
         var root=ArmLibrary67.Node("Local "+t.key,cam.transform);
         root.gameObject.layer=PersonalLayer;root.gameObject.SetActive(false);
         try{
-            result=new ArmView67(armLib,t.key,root,false,CurrentSight(k));
+            result=new ArmView67(armLib,t.key,root,false,CurrentSight(k),Characters);
             armViews.Add(k,result);return result;
         }catch(System.Exception error){
             invalidViews.Add(k);Destroy(root.gameObject);Debug.LogWarning("Stock view "+t.key+": "+error);return null;

@@ -98,7 +98,7 @@ public partial class Frontline
         }
     }
     bool FreeForProp(Vector3 p,float w){
-        if(Foundation(p,w)||UpperLane(p)||HotelBreach&&LobbyCut(p.x,1,p.z))return false;
+        if(Foundation(p,w)||UpperLane(p)||HotelBreach&&LobbyCut(p.x,1,p.z)||SitePalaceAt(p.x,p.z,3.2f))return false;
         // Don't put lamp posts or scenery in the grid cells connecting registered spawn markers.
         foreach(var rec in layout.points){
             if(Abs(rec.x-p.x)>65||Abs(rec.z-p.z)>65)continue;
@@ -111,7 +111,6 @@ public partial class Frontline
         return true;
     }
     void EnvironmentMotion(float dt){
-        foreach(var f in sweeps)if(f)f.Rotate(Vector3.up,23*dt,Space.World);
         for(int i=0;i<buoys.Count;i++){var b=buoys[i];var p=b.position;p.y=WaterY+.088f*Sin(Time.time*1.94f+i*.939f);b.position=p;b.rotation=Quaternion.Euler(5*Sin(Time.time*1.51f+i),0,3*Cos(Time.time*2.15f+i));}
         AnimateSites(dt);
         if(!playing&&page!=Page.Survey)PoseDisplay(dt);

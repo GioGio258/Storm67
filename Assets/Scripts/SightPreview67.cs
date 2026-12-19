@@ -47,7 +47,7 @@ public partial class Frontline {
                 benchGun=null;
                 InfantryTuning67.Get(benchSlot,out var profile);
                 var model=ArmLibrary67.Node(profile.key,benchCamera.transform);
-                try{benchGun=new ArmView67(armLib,profile.key,model,false,id);}
+                try{benchGun=new ArmView67(armLib,profile.key,model,false,id,Characters);}
                 catch{model.gameObject.SetActive(false);Destroy(model.gameObject);throw;}
             }else if(config.index!=previewSetup.index||previewFailed)benchGun.Mount(id,false);
             benchGun.root.gameObject.SetActive(true);

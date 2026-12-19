@@ -4,6 +4,7 @@ using static ReloadMotion67;
 static partial class Program
 {
     static void ReloadMotion(){
+        InfantryTuning67.Load();
         // Actual per-model animation cue windows are parsed from the source
         // rather than replacing them with a fixture that only exercises one gun.
         var source=File.ReadAllText(Path.Combine("Assets","Scripts","ReloadArt67.cs"));
@@ -60,9 +61,7 @@ static partial class Program
             BoltPhase(2,shot,0,.76f,true)==0&&BoltPhase(2,shot,.998f,.76f,true)==0,"only empty reload cycles at the tail, cancellation resets");
         Require(InspectTurns==4,"four claw spins");
         for(int i=0;i<12;i++){
-            bool tuned=InfantryTuning67.Get(i,out var slot);
-            Require(tuned==(i<8),"only the eight matching infantry slots tuned");
-            if(!tuned)continue;
+            Require(InfantryTuning67.Get(i,out var slot),"profile for slot "+i);
             Require(slot.clip>0&&slot.empty>=slot.tactical&&slot.head>=1&&slot.hip>=slot.sight,"valid timings and spread");
             Require(Math.Abs(slot.near-InfantryTuning67.Damage(i,0))<.001f,"near power matches");
             for(int d=0;d<225;d++)Require(InfantryTuning67.Damage(i,d)>0,"positive range damage");
@@ -92,7 +91,9 @@ static partial class Program
             Require(Math.Abs(TraversalRules67.FlightDamage(false,false,205,hp)-Math.Max(205,.8f*hp))<.001f,
                 "TV/lock rotor game health");
         }
-        Require(InfantryTuning67.ScattergunPellets==16&&InfantryTuning67.ScattergunCone==.8f,"two-layer pellet gameplay");
+        Require(InfantryTuning67.Get(6,out var scatter)&&scatter.pellets==16&&scatter.spread.pelletCone==.8f&&
+            InfantryTuning67.Get(11,out var pump)&&pump.pellets==12&&pump.spread.pelletCone==.8f,
+            "independent pellet profiles");
         Console.WriteLine("PASS Wake sector 3 wedge hull and direct hit air vehicle health");
         Require(InfantryTuning67.Get(RevolverItem,out var wheel)&&wheel.clip==RevolverCapacity&&wheel.clip==6&&
             stock[RevolverItem].GetProperty("clip").GetInt32()==RevolverCapacity,
@@ -117,7 +118,7 @@ static partial class Program
         Require(!optics.Contains("BoltReveal")&&!view.Contains("BoltReveal")&&view.Contains("UpdateFirstBody(a,dt)"),
             "bolt animation cannot override scope mask or FOV and body has a separate renderer");
         Console.WriteLine("PASS opaque foreground contract, low revolver pose at four rates, scoped bolt staging");
-        Console.WriteLine("PASS eight matching game profiles, four claw turns and strict bolt deadline");
+        Console.WriteLine("PASS twelve matching game profiles, four claw turns and strict bolt deadline");
         Console.WriteLine("PASS reload art: twelve assets, ten distinct swaps sampled at four rates, cylinder/tube exceptions, shot and empty bolt phases");
     }
 }

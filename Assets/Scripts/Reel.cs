@@ -84,7 +84,7 @@ public partial class Frontline
             else if(f<261)TrailerBanner("外海航线    /    Mark VI","桥下通行",(f-123)/138f);
             else if(f<346)TrailerBanner("雷达栈桥    /    双方步兵接触","争夺桥面",(f-261)/85f);
             else if(f<594)TrailerBanner("地面载具    /    装甲对抗","双向交火",(f-444)/150f);
-            else if(f<766)TrailerBanner("沿岸观测站    /    局部破坏","上层失去支撑",(f-594)/172f);
+            else if(f<766)TrailerBanner("西港仓库    /    局部破坏","上层失去支撑",(f-594)/172f);
             else TrailerBanner("天气变化    /    能见度下降","雷雨越过海湾",(f-766)/134f);
         }else if(ActionCamera(f))TrailerBanner("主干道    /    32 对 32 人机对战","交叉火力",1);
         else if(f<126)TrailerBanner("02    /    拉斯维加斯大道","飞越霓虹街区",f/126f);
@@ -143,7 +143,6 @@ public partial class Frontline
         ClearCabin();
     }
     Rig reelRival;
-    Shell reelHouse;
     int reelFirstShots,reelFirstBreak,reelHits,reelUnits;
     void NewSet(){
         ReleaseOnSet();ClearSet();
@@ -262,24 +261,17 @@ public partial class Frontline
     void DemolitionTake(int f,int duration){
         if(f==0){
             NewSet();
-            reelHouse=blocks.Find(h=>!h.permanent&&!h.landmark&&!h.ruin&&h.floors==3&&h.width>10);
-            var point=reelHouse.origin;
-            PutPlayer(Landing(point+XZ(19,12),side,1,4,false),point+Up(6));player.invulnerable=Time.time+8;
-            reelFirstBreak=collapseCount;
+            PutPlayer(Landing(BreakTarget67+XZ(19,15),side,1,4,false),BreakLook67);
+            player.invulnerable=Time.time+8;
+            reelFirstBreak=failedSpans;
         }
-        var h=reelHouse;var home=h.origin;float t=f/(float)duration;
-        var aim=home+Up(5.34f-2.42f*SmoothStep(0,1,(t-.37f)*2.16f));
-        var pos=home+(arena==0?V(10.71f-5.84f*t,11.8f-1.362f*t,-17.2f):V(13-8.6f*t,8.42f-3.41f*t,22));
-        Observe(pos,aim,arena==0?54:49);
-        if(f==25||f==46||f==57||f==69||f==81){
-            int j=f==25?0:f==46?1:f==57?2:f==69?3:4;
-            Vector3 offset=Y(j*90)*XZ(-2.87f,arena==0?-6.35f:6.35f);
-            var point=home+offset+Up(j==0?2.13f:5.87f);
-            Wave(player,point,7.58f,152,8.64f,true,amber);
-        }
+        float t=f/(float)duration;
+        Observe(BreakView67+V(-6*t,-1.65f*t,2*t),BreakLook67-Up(SmoothStep(0,arena==0?1.2f:9f,(t-.43f)*2.2f)),arena==0?54:58);
+        for(int i=0;i<BreakSteps67;i++)
+            if(f==22+RoundToInt(i*53f/(BreakSteps67-1)))StrikeFoundation67(i,true);
         if(f==duration-1){
-            Check(collapseCount>reelFirstBreak&&!h.ruin&&h.floors==1,"upper storeys collapsed, supporting frame remains");
-            Debug.Log($"S67_MASONRY {Location} lost={collapseCount-reelFirstBreak} delayed={staggeredDrops} impacts={debrisLandings} cracks={secondCracks}");
+            Check(failedSpans>reelFirstBreak,"observed gravity collapse of an original map structure");
+            Debug.Log($"S67_MASONRY {Location} spans={failedSpans-reelFirstBreak} delayed={staggeredDrops} impacts={debrisLandings} cracks={secondCracks}");
         }
     }
     void WakeCut(int f){

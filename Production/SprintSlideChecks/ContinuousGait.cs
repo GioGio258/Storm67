@@ -70,14 +70,14 @@ static partial class Program
         foreach(float speed in new[]{5.683f,8.41f}){
             float run=LegMotion67.Run(speed),v=LegMotion67.VisualSpeed(speed),half=LegMotion67.StepHalf(run,0),share=LegMotion67.Share(run,0);
             float hz=LegMotion67.Cadence(v,half,share);
-            Require(hz<(speed>8?1.04f:.86f)&&hz>(speed>8?.94f:.66f),"walk and sprint no longer share a fast plateau");
+            Require(Math.Abs(60/hz-(speed>8?30:50))<2,"cadence tracks the source stride periods at 60 fps");
             foreach(int fps in new[]{24,30,60,120,144}){
                 float phase=0;int wraps=0;
                 for(int k=0;k<fps*10;k++){float next=LegMotion67.Cycle(phase,1f/fps,v,half,share);if(next<phase)wraps++;phase=next;}
                 Require(Math.Abs(wraps+phase-10*hz)<.002f,"visual stride rate survives FPS changes");
             }
         }
-        Require(LegMotion67.Cadence(25,.2f,.7f)==1.02f,"foot cadence is bounded at game sprint speed");
+        Require(Math.Abs(LegMotion67.Cadence(25,.2f,.7f)-1.92f)<.0001f,"foot cadence is bounded at game sprint speed");
         Require(LegMotion67.FootLift(0,1)<.014f&&LegMotion67.FootLift(1,1)<.022f,"crouch walk stays close to the floor at all speeds");
         Require(LegMotion67.LoopTail(.87f)==0&&LegMotion67.LoopTail(1)==1,"imported loop crossfade reaches precisely the authored start");
         Require(LegMotion67.PlayLandingVoice(false,false,false)&&!LegMotion67.PlayLandingVoice(true,false,false)&&

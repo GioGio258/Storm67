@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
-// Optional, local-only mesh and motion library. Never looks outside StreamingAssets.
+// Local mesh and motion archives. Only open files under StreamingAssets.
 internal sealed class ArmLibrary67 : IDisposable {
     [Serializable] internal sealed class Rail {
         public string key,mount;
@@ -32,17 +32,19 @@ internal sealed class ArmLibrary67 : IDisposable {
     readonly Dictionary<string,Surface[]> geometry=new Dictionary<string,Surface[]>();
     readonly List<Object> owned=new List<Object>();
     internal T Own<T>(T asset) where T:Object {owned.Add(asset);return asset;}
-    internal ArmLibrary67(string path){
+    internal ArmLibrary67(string path,bool charactersOnly=false){
         shader=Resources.Load<Shader>("ImportedArms67");
         if(!shader||!shader.isSupported)throw new InvalidDataException("Shader unsupported");
         file=new ZipArchive(File.OpenRead(path),ZipArchiveMode.Read);
         try{
-            if(!Has("storm67-armory-v1"))throw new InvalidDataException("Weapon pack version");
+            if(!Has(charactersOnly?"storm67-actors-v1":"storm67-armory-v1"))throw new InvalidDataException("Archive version");
             players=Encoding.UTF8.GetString(Bytes("players")).Split('\n');
-            if(players.Length!=5||!Has("Travel.anim"))throw new InvalidDataException("First-person rigs");
+            if(players.Length<1||players.Length>5||!charactersOnly&&(players.Length!=5||!Has("Travel.anim")))
+                throw new InvalidDataException("First-person rigs");
             foreach(var hero in players)if(!Has("Arms"+hero+".mesh")||!Has("Legs"+hero+".mesh"))
                 throw new InvalidDataException("Player "+hero);
             actor=players[0];
+            if(charactersOnly)return;
             rails=JsonUtility.FromJson<Rails>(Encoding.UTF8.GetString(Bytes("Optics.json"))).items;
             sights=JsonUtility.FromJson<Sights>(Encoding.UTF8.GetString(Bytes("SightCatalog.json"))).items;
             var keys=Encoding.UTF8.GetString(Bytes("storm67-armory-v1")).Split('\n');
@@ -94,6 +96,12 @@ internal sealed class ArmLibrary67 : IDisposable {
     }
     Texture2D Image(int id,bool normal){
         if(textures.TryGetValue(id,out var t))return t;
+        if(!normal&&Has(id+".png")){
+            t=Own(new Texture2D(2,2,TextureFormat.RGBA32,true,false));
+            if(!t.LoadImage(Bytes(id+".png"),true))throw new InvalidDataException("Cloth texture "+id);
+            t.name="Fabric "+id;t.filterMode=FilterMode.Trilinear;t.anisoLevel=4;
+            textures.Add(id,t);return t;
+        }
         using(var r=Reader(id+".tex")){
             int w=Count(r,8192),h=Count(r,8192);
             var format=(TextureFormat)r.ReadInt32();int mips=Count(r,16);
@@ -110,6 +118,7 @@ internal sealed class ArmLibrary67 : IDisposable {
         m=Own(new Material(shader){enableInstancing=true});
         m.SetFloat("_Cut",cut);m.SetFloat("_View",view?1:0);
         if(main!=0)m.mainTexture=Image(main,false);
+        if(main!=0&&Has(main+".png"))m.SetFloat("_Actor67",1);
         if(normal!=0){m.SetTexture("_NormalTex",Image(normal,true));m.SetFloat("_Detail",1);}
         materials.Add(key,m);return m;
     }
@@ -297,6 +306,7 @@ internal sealed class ArmLibrary67 : IDisposable {
                 }
                 skin.bones=Array.ConvertAll(s.bones,k=>joints.TryGetValue(k,out var b)?b:root);
                 skin.rootBone=root;skin.sharedMesh=mesh;skin.updateWhenOffscreen=true;
+                skin.quality=SkinQuality.Bone4;
                 renderer=skin;
             }else{
                 t.gameObject.AddComponent<MeshFilter>().sharedMesh=s.mesh;

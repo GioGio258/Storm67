@@ -57,8 +57,11 @@ public partial class Frontline
     IEnumerator CityTrial(){
         if(loadStep==1){
             checks=roundChecks;errors=roundErrors;
-            Check(Applied&&ModifiedGame&&plan.Count==(labTower==default?2:3),"district edits read from save");
+            Check(Applied&&ModifiedGame&&plan.Count==(labTower==default?4:5),"district edits read from save");
+            CommitSectors(true);Physics.SyncTransforms();
             TestCityPartData();
+            Check(HasCell(labSeam+V(0,-1,1),Matter.Timber)&&HasCell(labSeam+V(0,.5f,1),Matter.Air),
+                "loading the saved cut drops the cap and preserves the foot");
             Check(playing&&navReady&&page==Page.Deploy,"district available at deployment");
             Debug.Log($"S67_CITY {SectorKey} seam={labSeam} building={labStreet} high={labTower} edits={plan.Count}");
             System.IO.File.Delete(StudioPath);
@@ -69,7 +72,9 @@ public partial class Frontline
         labSeam=FindBoundary();
         Check(labSeam!=default,"two adjacent tiles available "+labSeam);
         if(labSeam==default)yield break;
-        TrialEdit(CityBrush(labSeam,V(2,1,1),Matter.Steel));
+        // A grounded pier straddling two 16 m districts. Leave a separate
+        // cap, then remove its footing before saving the design.
+        TrialEdit(CityBrush(labSeam-Up(.75f),V(2,2.5f,1),Matter.Steel));
         Check(HasCell(labSeam-Vector3.right*.4f,Matter.Steel)&&HasCell(labSeam+Vector3.right*.4f,Matter.Steel),"cross-tile preview");
         ChangeHistory(false);
         Check(!HasCell(labSeam+Vector3.right*.4f,Matter.Steel)&&!HasCell(labSeam-Vector3.right*.4f,Matter.Steel),"undo across chunk seam");
@@ -107,6 +112,9 @@ public partial class Frontline
             Check(slot.grid==null,"evict modified grid");
         }
         TestCityPartData();
+        TrialEdit(CityBrush(labSeam+V(0,-.25f,1),V(1,2.5f,.5f),Matter.Timber));
+        TrialEdit(CityBrush(labSeam+V(0,-.25f,1),V(1,.5f,.5f),Matter.Timber,BuildMode.Remove));
+        Check(HasCell(labSeam+V(0,.5f,1),Matter.Timber),"unseated top is editable in studio");
         yield return StudioTransition(1,W-80,39);
     }
 }

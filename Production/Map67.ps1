@@ -23,6 +23,17 @@ function Test-Storm67Sectors {
     if ($atlas.regions.Count -ne 2) {throw '区域数量异常'}
     for ($i=0; $i -lt 2; $i++){
         $region=$atlas.regions[$i]
+        $key=[IO.Path]::GetFileNameWithoutExtension($sectors[$i])
+        $plan=Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $root "Assets/Resources/Tide/${key}Passages.json") | ConvertFrom-Json
+        if($plan.bays.Count -ne @(30,47)[$i] -or ($plan.bays.title | Sort-Object -Unique).Count -ne $plan.bays.Count){
+            throw "室内通道表不完整 $key"
+        }
+        foreach($bay in $plan.bays){
+            if($bay.run -le 1 -or $bay.width -lt 2 -or [Math]::Abs($bay.x) -ge 320 -or [Math]::Abs($bay.z) -ge 256) {
+                throw "通道坐标异常 $($bay.title)"
+            }
+        }
+        Write-Output "S67_INTERIORS_OK $key corridors=$($plan.bays.Count)"
         $flags=@($region.conquest.points.id) -join ''
         if ($flags -cne @('ABCDEFG','ABCDE')[$i] -or $region.breakthrough.points.Count -ne @(10,6)[$i]) { throw "据点分组错误 $i" }
         if ($i -eq 0) {
@@ -78,4 +89,16 @@ foreach ($i in 0,1) {
 }
 Invoke-Storm67Stage $Python @((Join-Path $art 'Surface67.py'))
 Invoke-Storm67Stage $Python @((Join-Path $art 'Pack67.py'),'both')
+# Pack67 emits the initial terrain, bridges and skyline. Reapply the measured
+# architecture before building the per-mode door overlays for this edition.
+$streaming=Join-Path $root 'Assets/StreamingAssets'
+$survey=Join-Path $logs 'MapSurvey67'
+$cooked=Join-Path $survey 'cooked'
+Invoke-Storm67Stage $Python @((Join-Path $art 'Restore67.py'),'--base',$streaming,'--out',$cooked)
+foreach($key in 'Wake','Strip'){
+    Copy-Item -LiteralPath (Join-Path $cooked "$key.v67") -Destination $streaming -Force
+    Copy-Item -LiteralPath (Join-Path $cooked "${key}Passages.json") -Destination (Join-Path $root 'Assets/Resources/Tide') -Force
+    Copy-Item -LiteralPath (Join-Path $survey "${key}Openings67.bytes") -Destination (Join-Path $root 'Production/PointRepairs/Survey') -Force
+}
+Invoke-Storm67Stage $Python @((Join-Path $PSScriptRoot 'PointRepairs/PackTiles.py'),$streaming)
 Test-Storm67Sectors

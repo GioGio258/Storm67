@@ -170,6 +170,8 @@ public partial class Frontline
         else if(Command("-s67-radar"))yield return RadarTrial();
         else if(Command("-s67-street"))yield return StreetCheck();
         else if(Command("-s67-haze"))yield return HazeCheck();
+        else if(Command("-s67-sprint")&&Command("-fieldview"))yield return FieldViews67();
+        else if(Command("-s67-sprint")&&Command("-legviews"))yield return PersonalViews67();
         else if(Command("-s67-sprint"))yield return SprintTrial();
         else if(Command("-s67-polish"))yield return PresentationTrial();
         else if(Command("-s67-lanes"))yield return LaneTest();
@@ -198,6 +200,9 @@ public partial class Frontline
         else if(Command("-s67-surge"))yield return StormCheck();
         else if(Command("-s67-tour"))yield return SurveyCheck();
         else if(Command("-s67-district"))yield return DistrictCheck();
+        else if(Command("-s67-architecture")&&Command("-bearingscan"))yield return SurveyTopology67();
+        else if(Command("-s67-architecture")&&Command("-supports"))yield return StructuralTrial67(true);
+        else if(Command("-s67-architecture")&&Command("-passages"))yield return SurveyPassages67();
         else if(Command("-s67-architecture")&&Command("-lobbies"))yield return LobbyTrial();
         else if(Command("-s67-architecture"))yield return PlayArchitecture();
         else if(Command("-s67-sea"))yield return SeaCheck();

@@ -110,6 +110,7 @@ public partial class Frontline
         Check(u.tools==1,"resupply after detonation");
         yield return Dress(2,TestRoad(3),TestRoad(9)+Up(1.15f));
         var hostile=fleet.Find(r=>r.team!=side&&r.reserved&&r.type==0);
+        hostile.blocked=false;hostile.go.SetActive(true);
         hostile.go.transform.position=hostile.pos=TestRoad(7);
         hostile.go.transform.rotation=Y(90);hostile.yaw=90;Physics.SyncTransforms();
         SelectKit(u,5);Face(hostile.pos+Up(1.314f));yield return new WaitForSeconds(.4f);

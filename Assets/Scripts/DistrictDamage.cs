@@ -91,7 +91,8 @@ public partial class Frontline
         return false;
     }
     static int KeepCells(Facade t)=>t.keepDesign>=0?t.keepDesign:Max(32,t.total*3/10);
-    void RemoveCell(Facade t,int cell){
+    void RemoveCell(Facade t,int cell,bool notify=true){
+        if(notify)InvalidateBearing(t,cell);
         if(t.removed==null){t.removed=new BitArray(64*64*64);woundedTiles++;}
         // A partially chipped cell can be hit repeatedly. It left the coarse
         // grid on the first chip; keep the count stable across cache eviction.
@@ -104,6 +105,7 @@ public partial class Frontline
         Vector3Int lo=Vector3Int.FloorToInt((p-Vector3.one*extent)/16);
         Vector3Int hi=Vector3Int.FloorToInt((p+Vector3.one*extent)/16);
         int pieces=0;float best=1e5f;
+        lastFootingHit=point;
         supportSeeds.Clear();
         int firstCells=hit.cells;
         for(int x=lo.x;x<=hi.x;x++)for(int y=lo.y;y<=hi.y;y++)for(int z=lo.z;z<=hi.z;z++){
@@ -131,7 +133,9 @@ public partial class Frontline
                 if((role==BuildingGeometry67.Role.GroundPanel||role==BuildingGeometry67.Role.UpperPanel)&&
                     (radius<.66f||force<2.28f*t.hardnessScale))continue;
                 bool assigned=role!=BuildingGeometry67.Role.Stock;
-                if(!assigned&&t.alive<=KeepCells(t))continue;
+                // The per-tile reserve used to leave a floating fraction of
+                // the last storey. Only small cuts retain that reserve.
+                if(!structural&&!assigned&&t.alive<=KeepCells(t))continue;
                 int count;
                 bool chipped=t.edges.TryGetValue(cell,out var fragment);
                 if((chipped||!assigned&&size<.85f&&t.edges.Count<112)&&(size<.214f||d>Pow(size-.214f,2))){
@@ -218,10 +222,12 @@ public partial class Frontline
         }else if(t.seams)t.seams.SetActive(false);
     }
     void CommitSectors(bool flush=false){
+        TraceLoads67(flush);
         float until=Time.realtimeSinceStartup+.0031f;
         while(dirtyTiles.Count>0){
             Refresh(dirtyTiles.Dequeue());
             if(!flush&&Time.realtimeSinceStartup>until)break;
         }
+        if(dirtyTiles.Count==0)ReleaseSpans67(flush);
     }
 }

@@ -73,6 +73,14 @@ public partial class Frontline
             var s=sites[n];walkLabel=Letter(n)+"   "+s.name;
             point=Landing(s.pos,side,5.25f,11.02f,false);
             toward=s.pos;
+            if(wakeCamp67.Count==3&&layout.points[n].id==(openedBreach?"2A":"B")){
+                var b=wakeCamp67[0];
+                // Start in the courtyard facing the west entrance and its
+                // through route. Live deployments still use the normal pads.
+                if(SafeSpot(b.World(7.58f,0,b.bays[1]),out var yard,.39f,false)){
+                    point=yard;toward=b.World(-1.4f,1.49f,b.bays[1]);
+                }
+            }
             if(rotundaBuilt&&openedBreach&&layout.points[n].id=="2B"){
                 var photo=Palace(.68f,.18f,15.5f);
                 if(SafeSpot(photo,out var foyer,.34f,false)&&foyer.y<1.3f)point=foyer;

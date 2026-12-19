@@ -98,119 +98,10 @@ public partial class Frontline
         }
     }
     static readonly string[] digits={"75557","26227","71747","71717","55711","74717","74757","71111","75757","75717"};
-    static void Number(Shell h,int val,float x,float y,float z,float unit,int color,int face=-1){
-        string code=val.ToString("00");
-        for(int j=0;j<code.Length;j++){
-            string f=digits[code[j]-'0'];
-            for(int r=0;r<5;r++)for(int k=0;k<3;k++){
-                if(((f[r]-'0')&(4>>k))==0)continue;
-                h.B(x-face*unit*((j-(code.Length-1)*.5f)*4+k-1),y+(2-r)*unit,z,unit*1.013f,unit*1.012f,.056f,color,Matter.Plaster,false,.16f);
-            }
-        }
-    }
-    Shell Station(float x,float z,int n,int trim,int code,float width=14,float depth=14){
-        var h=new Shell(AtGround(x,z),width,depth,n,0,0,"观测站 "+code,blocks.Count){guarded=ProtectedLot(x,z),clearable=true,resistance=.39f};
-        float a=width*.5f,b=depth*.5f;
-        StationPad(h,trim);
-        int roof=arena==0?0xBBC1BB:0xCDB99A;
-        int wall=arena==0?0xDADDD2:0xDCC197;
-        for(int i=0;i<n;i++){
-            h.Floor(i);
-            float y=i*4;
-            int cl=i==0?0x697771:wall;
-            for(int s=-1;s<=1;s+=2){
-                for(int t=-1;t<=1;t+=2){
-                    h.B((a-.179f)*s,y+1.991f,(b-.179f)*t,.581f,3.98f,.58f,metal,Matter.Frame,true);
-                    h.B((a+.09f)*s,y+1.844f,(b-.18f)*t,.218f,3.696f,.657f,trim,Matter.Plaster);
-                    h.B((a-.22f)*s,y+.468f,(b-.226f)*t,.792f,.914f,.815f,dark,Matter.Stone,true);
-                }
-                for(int axis=0;axis<2;axis++){
-                    float extent=axis==0?a:b,plane=axis==0?b:a;
-                    void Panel(float u,float lift,float outwards,float w,float ht,float d,int c,Matter m,bool solid=false,float tag=1){
-                        if(axis==0)h.B(u,y+lift,(plane+outwards)*s,w,ht,d,c,m,solid,tag);
-                        else h.B((plane+outwards)*s,y+lift,u,d,ht,w,c,m,solid,tag);
-                    }
-                    bool door=i==0&&(axis==0||s==-1);
-                    Panel(0,3.457f,-.176f,extent*2-.5f,.579f,.371f,cl,Matter.Masonry,true);
-                    Panel(0,3.814f,.013f,extent*2+.22f,.219f,.488f,metal,Matter.Tile,true);
-                    Panel(0,3.625f,.136f,extent*2+.375f,.171f,.241f,trim,Matter.Plaster);
-                    float gap=1.64f,side=(extent-gap-.417f);
-                    for(int q=-1;q<=1;q+=2){
-                        float mid=q*(gap+side*.5f);
-                        Panel(mid,.576f,-.177f,side,1.151f,.371f,cl,Matter.Masonry,true);
-                        Panel(mid,1.203f,-.106f,side,.143f,.549f,metal,Matter.Tile,true);
-                        Panel(q*gap,1.632f,-.162f,.373f,3.267f,.485f,trim,Matter.Frame,true);
-                        Panel(q*gap,1.648f,.097f,.145f,3.291f,.082f,dark,Matter.Plaster);
-                        int bays=side>5?3:2;
-                        for(int k=0;k<bays;k++){
-                            float u=q*(gap+side*(k+.5f)/bays);
-                            float w=side/bays;
-                            bool tint=k==0||((q+s+axis+i+code)%3==0);
-                            if(tint){
-                                Panel(u,2.211f,-.172f,w-.093f,1.901f,.114f,0x315062,Matter.Glass,true,.522f);
-                                Panel(u,2.821f,-.103f,w-.099f,.267f,.055f,0x81A6B0,Matter.Glass,false,.582f);
-                            }
-                            if(k>0)Panel(u-q*w*.5f,2.213f,-.176f,.125f,1.91f,.165f,dark,Matter.Steel,true);
-                            Panel(u,3.061f,-.079f,w,.166f,.317f,trim,Matter.Timber);
-                        }
-                        Panel(mid,.218f,.022f,side,.334f,.076f,metal,Matter.Masonry);
-                    }
-                    if(!door){
-                        Panel(0,1.623f,-.151f,gap*2-.231f,3.244f,.462f,i==0?trim:cl,Matter.Masonry,true);
-                        for(int k=0;k<4;k++)Panel(0,2.034f+.163f*k,.106f,1.886f,.091f,.213f,metal,Matter.Steel);
-                    }else{
-                        Panel(0,3.155f,.441f,3.862f,.152f,1.716f,dark,Matter.Frame,true);
-                        Panel(0,3.174f,1.275f,3.891f,.176f,.221f,trim,Matter.Timber);
-                        Panel(0,3.019f,.731f,2.246f,.125f,.163f,0xFFF2C0,Matter.Glass,false,.129f);
-                        for(int k=-1;k<=1;k+=2)Panel(k*1.831f,1.566f,.193f,.118f,1.281f,.106f,0xC7FEFF,Matter.Glass,false,.15f);
-                    }
-                }
-            }
-            // Stack parallel flights and leave a full-height gallery for the return path.
-            Fittings(h,i,code,trim,a,b);
-            float stairX=a-2.27f;
-            float margin=1.23f;
-            float floorY=y+3.872f,slot=3.973f;
-            int slab=i==n-1?roof:0x838981;
-            h.B((stairX-margin-a)*.5f,floorY,0,a+stairX-margin,.256f,depth,slab,Matter.Tile,true);
-            h.B((stairX+margin+a)*.5f,floorY,0,a-stairX-margin,.256f,depth,slab,Matter.Tile,true);
-            for(int s=-1;s<=1;s+=2){
-                h.B(stairX,floorY,s*(b+slot)*.5f,margin*2,.256f,b-slot,slab,Matter.Tile,true);
-                h.B(-2.2f,y+3.631f,s*b*.61f,3.363f,.151f,.329f,0xFFEAC1,Matter.Glass,false,.137f);
-            }
-            for(int k=0;k<18;k++){
-                float q=slot*(2f*(k+.5f)/18-1);
-                h.B(stairX,y+(k+1)*4f/18-.126f,q,2.348f,.252f,slot/9+.008f,k%2==0?0x8B9696:0x737E81,Matter.Tile,true);
-                h.B(stairX-1.11f,y+(k+1)*4f/18+.014f,q,.135f,.047f,slot/9,amber,Matter.Plaster);
-            }
-            h.B(-a+1.246f,y+.734f,2.804f,1.812f,1.485f,1.372f,metal,Matter.Timber,true);
-            for(int k=0;k<5;k++)h.B(-a+1.252f,y+.249f+k*.238f,2.103f,1.331f,.108f,.031f,k%3==0?amber:dark,Matter.Plaster);
-            if(i%2==0)h.B(-a+1.22f,y+.755f,-3.464f,1.73f,1.473f,1.664f,0xA07C4F,Matter.Timber,true);
-            if(i==n-1){
-                for(int s=-1;s<=1;s+=2){
-                    h.B(0,y+4.348f,b*s,width+.291f,.697f,.405f,trim,Matter.Masonry,true);
-                    h.B(a*s,y+4.348f,0,.369f,.697f,depth,wall,Matter.Masonry,true);
-                    h.B(0,y+4.72f,b*s,width+.457f,.091f,.479f,ivory,Matter.Tile);
-                    h.B(0,y+2.113f,(b+.244f)*s,3.12f,2.721f,.219f,dark,Matter.Timber);
-                    Number(h,code,0,y+2.174f,(b+.39f)*s,.357f,ivory,s);
-                }
-            }
-        }
-        h.Floor(n-1);
-        float top=n*4;
-        Cornice(h,n,code,a,b,trim);
-        h.B(-a+2.14f,top+.773f,-1.62f,2.573f,1.546f,3.283f,metal,Matter.Steel,true);
-        for(int k=0;k<9;k++)h.B(-a+2.107f,top+1.563f,-2.924f+k*.338f,2.283f,.094f,.169f,dark,Matter.Steel);
-        h.B(-a+1.2f,top+2.49f,b-1.227f,.153f,4.986f,.174f,metal,Matter.Frame,true);
-        for(int i=0;i<5;i++)h.B(-a+1.2f,top+2.81f+i*.458f,b-1.227f,2.67f-i*.342f,.097f,.171f,metal,Matter.Steel);
-        h.B(-a+1.2f,top+5.057f,b-1.227f,.175f,.387f,.182f,0xFF3726,Matter.Glass,false,.116f);
-        h.Bake();blocks.Add(h);
-        return h;
-    }
     Shell Container(float x,float z,int color,bool across=false,float y=0){
         RepositionCargo(ref x,ref z);
         float w=across?6.26f:2.73f,d=across?2.73f:6.26f;
-        var h=new Shell(AtGround(x,z,y),w,d,1,1,0,"中转箱",barriers.Count){resistance=.162f};
+        var h=new Shell(AtGround(x,z,y),w,d,1,1,0,"中转箱",barriers.Count){clearable=true,resistance=.275f};
         void B(float a,float b,float c,float u,float v,float l,int col,bool solid=false,Matter kind=Matter.Timber){
             if(across)h.B(a,b,c,u,v,l,col,kind,solid);
             else h.B(c,b,a,l,v,u,col,kind,solid);
@@ -233,7 +124,7 @@ public partial class Frontline
     Shell ScreenWall(float x,float z,bool across,float broad=5,float high=1.243f,bool fort=false,int paint=0){
         float thick=fort?.486f:.82f;
         int col=paint==0?(arena==0?0xA29F8B:0xBE8A62):paint;
-        var h=new Shell(AtGround(x,z),across?broad:thick,across?thick:broad,1,2,0,fort?"临时壁垒":"防浪墙",barriers.Count){resistance=fort?.41f:.34f,fort=fort};
+        var h=new Shell(AtGround(x,z),across?broad:thick,across?thick:broad,1,2,0,fort?"临时壁垒":"防浪墙",barriers.Count){resistance=fort?.41f:.34f,clearable=!fort};
         int n=Max(1,RoundToInt(broad/2));
         for(int i=0;i<n;i++){
             float w=broad/n,p=(i+.5f)*w-broad*.5f;
@@ -273,13 +164,6 @@ public partial class Frontline
 
     void BuildOutposts(){
         ReadStreetPlan();
-        int k=0;
-        foreach(var lot in houses){
-            int[] colours=arena==0?new[]{0x377884,0xC4673A,0x5E736B,0xCCA53E}:new[]{0x823952,0x459295,0xCD6940,0x38556A};
-            if(!NumberedStationInsideFlag(lot[0],lot[1]))
-                Station(lot[0],lot[1],(int)lot[2],colours[k],67+k,13.7f,13.7f);
-            k++;
-        }
         if(arena==0){
             Radome();
             Container(75,184,0xAD5C36,true);

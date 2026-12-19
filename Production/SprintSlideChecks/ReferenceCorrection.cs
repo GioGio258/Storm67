@@ -56,18 +56,27 @@ static partial class Program {
             float wakeGap=Seam(ReadHeights(wake));
             Console.WriteLine($"PASS all fine/coarse seams on both maps; maximum original difference {wakeGap:F2}/{vegasGap:F2} game units");
         }
-        var actual=(short[])original.Clone();
+        // The published Strip now bakes the measured spikes before fitting
+        // the interior sills. Exercise the compatibility reader on the exact
+        // recorded legacy centimetres and the already repaired terrain.
+        var stock=(short[])original.Clone();
+        foreach(var rise in GroundSpikeFix67.Rises)for(int i=0;i<rise.Length;i+=4)
+            stock[(rise[i+1]+544)*side+rise[i]+544]=rise[i+2];
+        var actual=(short[])stock.Clone();
         var stats=GroundSpikeFix67.Apply(1,actual,side);
-        Require(stats.patches==37&&stats.vertices==385,"all verified corrections match the published native heightfield");
-        Require(actual.Where((x,k)=>x!=original[k]).Count()==385&&
-            actual.Where((x,k)=>x>original[k]).Count()==0,"only targeted height deltas");
-        Require(GroundSpikeFix67.Apply(1,actual,side)==(0,0)&&GroundSpikeFix67.Apply(0,original,side)==(0,0),
-            "repair doesn't affect the other map and already repaired or modified patches are ignored");
+        Require(stats.patches==37&&stats.vertices==385,"legacy rises match their recorded heights");
+        Require(actual.Where((x,k)=>x!=stock[k]).Count()==385&&
+            actual.Where((x,k)=>x>stock[k]).Count()==0,"only remove the targeted rises");
+        Require(GroundSpikeFix67.Apply(1,actual,side)==(0,0)&&GroundSpikeFix67.Apply(0,stock,side)==(0,0),
+            "no duplicate changes or changes to the other map");
         int protectedCell=(GroundSpikeFix67.Rises[0][1]+544)*side+GroundSpikeFix67.Rises[0][0]+544;
-        var personalized=(short[])original.Clone();
+        var personalized=(short[])stock.Clone();
         var withSave=GroundSpikeFix67.Apply(1,personalized,side,i=>i==protectedCell);
-        Require(withSave.patches==36&&personalized[protectedCell]==original[protectedCell],
+        Require(withSave.patches==36&&personalized[protectedCell]==stock[protectedCell],
             "a saved edit preserves its entire terrain patch");
-        Console.WriteLine($"PASS Vegas native ground: {stats.patches} isolated rises, {stats.vertices} vertices; no other heights changed");
+        var current=(short[])original.Clone();
+        Require(GroundSpikeFix67.Apply(1,current,side)==(0,0)&&current.SequenceEqual(original),
+            "current heights include all matching legacy corrections");
+        Console.WriteLine($"PASS Vegas native ground pre-baked, {stats.vertices} legacy vertices covered by compatibility checks");
     }
 }

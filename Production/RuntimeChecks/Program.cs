@@ -39,7 +39,7 @@ static partial class Program
     {
         byte[] raw = File.ReadAllBytes(path);
         Require(Convert.ToHexString(SHA256.HashData(raw)).Equals(sha256, StringComparison.OrdinalIgnoreCase),
-            $"{path}: expected original 0.11.0 map. Check git lfs pull.");
+            $"{path}: expected restored V677 map. Check git lfs pull.");
         foreach (bool vr in new[] { false, true })
         {
             int cursor = 0, pages = 0, tileCount = 0, words = 0, byteCapacity = 0;
@@ -86,6 +86,7 @@ static partial class Program
             {
                 var group = reader.Group(columns);
                 Require(Int() == group.Length, "group length");
+                if (columns == 3) Require(group.Length == 0, "numbered outposts were retired");
                 foreach (float[] row in group) Bytes(MemoryMarshal.AsBytes(row.AsSpan()));
             }
             var atlas = reader.Atlas();
@@ -301,28 +302,30 @@ static partial class Program
     static int Main(string[] args)
     {
         string folder = args.Length > 0 ? args[0] : Path.Combine("Assets", "StreamingAssets");
-        Glyphs();
         Transit();
         CablePaths();
+        FrontRecovery();
+#if !MAP_CHECKS
+        Glyphs();
         SquadControl();
         CrowdNeighbors();
-        FrontRecovery();
         KitAndWeather();
         KillConfirmations();
         PresentationTuning();
         ReloadMotion();
+        AudioDesign(args.Length>1?args[1]:Path.Combine("Assets","Resources","Tide","Foley67.bytes"));
+#endif
         WestShore(Path.Combine(folder,"Wake.v67"));
         CrossTileSupport();
         RoadsideCrushing();
         DistrictRefits(Path.Combine(folder,"Wake.v67"),0);
         DistrictRefits(Path.Combine(folder,"Strip.v67"),1);
         WakeArchitecture(Path.Combine(folder,"Wake.v67"),Path.Combine("Assets","Resources","Tide","Routes.json"));
-        AudioDesign(args.Length>1?args[1]:Path.Combine("Assets","Resources","Tide","Foley67.bytes"));
         CorruptInput();
         PageBoundaries();
         Paths();
-        Map(Path.Combine(folder, "Wake.v67"), 0, "abc4d98816e6ec334a8e7d1775c8d270b167127dd75d67f34a3a55f6a8f8a18c", 812);
-        Map(Path.Combine(folder, "Strip.v67"), 1, "f2142c18db98ab67bd9774cf7afe8ada1bcd5ca2e35c078aa86832ca5211ce1c", 2258);
+        Map(Path.Combine(folder, "Wake.v67"), 0, "5e0ec6cd3e6a943f902c28770aa5f2e421629106d447fd778970cbc954dece9b", 813);
+        Map(Path.Combine(folder, "Strip.v67"), 1, "4d6f2a8ddf3d1db025cc05cd898a98e166c5554b74ab67dda47ceb66f77f5380", 2317);
         return 0;
     }
 }

@@ -125,9 +125,9 @@ static partial class Program
         Require(retained>70000&&hangar[(int)Role.Core]>58000&&hangar[(int)Role.UpperPanel]>1700&&
             hangar[(int)Role.GroundPanel]>40&&hangar[(int)Role.Fixture]>3500,"hangar frame and opening groups are distinct");
         var data=JsonDocument.Parse(File.ReadAllText(routesPath)).RootElement.GetProperty("regions")[0];
-        var flag=data.GetProperty("conquest").GetProperty("points")[1];
-        Require(flag.GetProperty("id").GetString()=="B"&&flag.GetProperty("name").GetString()=="一号机库","correct map flag");
-        Require(groups[2].Length==4&&groups[3].Length==5,"numbered stations and road bridges unchanged");
+        var flag=data.GetProperty("conquest").GetProperty("points").EnumerateArray().Single(f=>f.GetProperty("name").GetString()=="一号机库");
+        Require(flag.GetProperty("id").GetString()=="C"&&Math.Abs(flag.GetProperty("x").GetSingle()-228)<2.1f,"current hangar flag and position");
+        Require(groups[2].Length==0&&groups[3].Length==5,"no numbered stations and all road bridges retained");
         var markers=new List<(float x,float z)>();
         foreach(string mode in new[]{"conquest","breakthrough"}){
             foreach(var point in data.GetProperty(mode).GetProperty("points").EnumerateArray()){
