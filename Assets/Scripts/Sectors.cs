@@ -32,8 +32,6 @@ public partial class Frontline
             int deck=AtSea(x,z);
             if(deck>=0){top=region.fleetDecks[deck].origin.y;return true;}
         }
-        if(region!=null&&region.RemadeFloor(x,z,out top))return true;
-        if(region!=null&&region.Remade)return false;
         if(arena!=0||x< -155||x>126||(Abs(z-215)>4&&Abs(z-156.15f)>5&&Abs(z+48)>4.1f&&Abs(z-32)>4))return false;
         foreach(var h in region.bridges){
             if(!h.ruin&&h.floors>0&&Abs(x-h.origin.x)<=h.width*.5f+.045f&&Abs(z-h.origin.z)<h.depth*.5f){
@@ -336,7 +334,7 @@ public partial class Frontline
         }
     }
     IEnumerator<object> ReadSector(string sectorName){
-        var fs=OpenRemadeSector()??OpenSector(sectorName);
+        var fs=OpenSector(sectorName);
         if(fs==null)yield break;
         sectorProps=new MaterialPropertyBlock();sectorMat=Mat("Sector");
         district=Node(Location+" · 06").transform;
@@ -352,7 +350,7 @@ public partial class Frontline
                 for(int i=0;i<terrainOverride.Length;i+=2)keep.Add(terrainOverride[i]);
                 customized=keep.Contains;
             }
-            var spikeFix=GroundSpikeFix67.Apply(Remade?0:arena,elevations,TerrainSize,customized);
+            var spikeFix=GroundSpikeFix67.Apply(arena,elevations,TerrainSize,customized);
             if(exam)Debug.Log($"S67_TERRAIN_SPIKES {Location} patches={spikeFix.patches} vertices={spikeFix.vertices}");
             undisturbed=(short[])elevations.Clone();
             ReadStudioGround();
@@ -363,7 +361,7 @@ public partial class Frontline
             ReadPlacements();
             if(HotelBreach)SetLobbyGround();
             JoinGroundRim(elevations);JoinGroundRim(undisturbed);
-            ProtectDistricts();PlaceServicesRoadside();if(!Remade)SurveyWakeRooms();
+            ProtectDistricts();PlaceServicesRoadside();SurveyWakeRooms();
             wearAtlas=new Texture2D(2,2,TextureFormat.RGBA32,true,true){wrapMode=TextureWrapMode.Clamp,anisoLevel=4,filterMode=FilterMode.Trilinear};
             if(!wearAtlas.LoadImage(rd.Atlas(),true))throw new InvalidDataException("Sector atlas");
             SetGround();
@@ -417,7 +415,7 @@ public partial class Frontline
                 if(Time.realtimeSinceStartup>=until){yield return null;until=Time.realtimeSinceStartup+.0038f;}
             }
         }
-        if(!Remade)BuildBridges();
+        BuildBridges();
         Debug.Log($"S67_SECTOR {Location} tiles={facades.Count} destructible={field.Count} quads={loadedFaces} collision={loadedContacts} pads={berths.Length} vegetation={foliage.Length}");
         progress=.4f;yield return null;
     }

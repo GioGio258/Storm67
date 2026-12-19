@@ -24,10 +24,6 @@ internal static class FrontRecovery67
     internal static (float x,float z) CornerAnchor(int lane)=>lane switch {
         0=>(-156,261),1=>(-147,253),2=>(-307,6),_=>(-297,3)
     };
-    internal static (float x,float z) RemadeAnchor(int lane)=>lane switch {
-        0=>(-153.81573f,262.38943f),1=>(-141.4813f,250.09949f),
-        2=>(-308.14674f,-.30334f),_=>(-297.84674f,-5.67296f)
-    };
     internal static bool CornerLanding(int lane,float x,float z,float dry,float openSea,float spacing)=>
         dry>=.32f&&openSea<=.07f&&spacing>=6.5f&&
         (lane<2?z>=244&&z<=274&&x>=-175&&x<=-135:x>=-318&&x<=-284&&z>=-9&&z<=14);

@@ -19,34 +19,8 @@ public partial class Frontline
         }
         return true;
     }
-    IEnumerator RemadeSurveyCheck(){
-        // Click the lobby control and the preview's actual HUD controls. Space
-        // and the main action button enter the same TriggerExhibit method.
-        yield return Tap(832,H-41);
-        Check(page==Page.Survey&&tourTab==0&&!playing,"open rebuilt survey from lobby");
-        yield return Tap(W-325,H-87);
-        Check(tourTab==1&&ExhibitIndex==0&&SurveyBridge==null&&SurveyBridgeCount==(arena==0?4:3),
-            "overview enters the real read-only bridge preview");
-        for(int i=0;i<SurveyBridgeCount;i++){
-            Check(tourTab==1&&ExhibitIndex==i&&!tourDirty&&
-                Vector3.Distance(cam.transform.position,V(SurveyRemadeBridge.deck.x,SurveyRemadeBridge.deck.top,SurveyRemadeBridge.deck.z))<40,
-                "camera frames generated deck "+i);
-            TriggerExhibit();
-        }
-        Check(tourTab==1&&ExhibitIndex==0&&!tourDirty&&scarCount==0,"Space cycles bridge camera without fabricating damage");
-        yield return Tap(W-113,H-148);
-        Check(ExhibitIndex==1,"bridge HUD next item");
-        yield return Tap(px,52);
-        Check(tourTab==3&&mast==null&&cam.fieldOfView>0,"reconstructed landmark without a legacy landmark shell");
-        yield return Tap(px-188,52);
-        Check(tourTab==1&&ExhibitIndex==1,"direct bridge tab restores the selected deck");
-        yield return Tap(W-108,52);
-        Check(page==Page.Lobby&&!playing&&exhibition.activeSelf&&!tourDirty,"exit without reloading or dirtying the map");
-    }
-
     // Exercise live late-update hit areas, not an offline mock of the tour.
     IEnumerator SurveyCheck(){
-        if(Remade){yield return RemadeSurveyCheck();yield break;}
         if(loadStep!=0){
             checks=roundChecks;errors=roundErrors;
             if(loadStep==1){

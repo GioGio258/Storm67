@@ -136,11 +136,11 @@ public partial class Frontline : MonoBehaviour
         yield return LoadSector();
         if(sectorProblem!=null)yield break;
         yield return BuildCarriers();
-        if(Remade){ReadStreetPlan();RemadeDoors();Fortify();}else{BuildOutposts();BuildWakeRooms();}
+        BuildOutposts();BuildWakeRooms();
         if(HotelBreach)BuildLobbies();
         LoadParts();ReadStudioLots();BuildServices();Physics.SyncTransforms();if(arena==1)BuildCables();Physics.SyncTransforms();TerrainDecor();
         progress=.45f;yield return null;
-        SetupSites();SeaSetup();Physics.SyncTransforms();if(!Remade)DetailReferenceDistricts();if(Naval){BuildCables();Physics.SyncTransforms();}progress=.55f;yield return null;
+        SetupSites();SeaSetup();Physics.SyncTransforms();DetailReferenceDistricts();if(Naval){BuildCables();Physics.SyncTransforms();}progress=.55f;yield return null;
         yield return BakeNavigation();
         yield return PrepareFronts();
         yield return PrepareCableNavigation();

@@ -87,7 +87,6 @@ public partial class Frontline
 
     static Role NativeRole(Vector3 p,int finish,bool authored){
         if(authored)return Role.Stock;
-        if(region!=null&&region.Remade)return finish==6?Role.Core:Role.Stock;
         if(arena==0){
             var hangar=Hangar(p.x,p.y,p.z,finish);
             if(hangar!=Role.Stock)return hangar;
