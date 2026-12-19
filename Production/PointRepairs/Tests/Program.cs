@@ -22,7 +22,7 @@ static class Check {
         using var stock=File.OpenRead(file);
         var active=new List<PointRepairStream67.Feature>();
         using var mapped=new PointRepairStream67(File.OpenRead(file),pack,_=>!deny,active);
-        var allowed=deny?new List<Site>():sites.Where(s=>(s.mode&(1<<mode))!=0).ToList();
+        var allowed=deny?new List<Site>():sites.Where(s=>arena==1||(s.mode&(1<<mode))!=0).ToList();
         Need(allowed.Count==active.Count&&allowed.All(a=>active.Any(f=>a.x==f.x&&a.z==f.z&&a.kind==f.kind)),"exact per-mode active set");
         var edits=allowed.SelectMany(s=>s.edits).ToLookup(e=>(e.ix>>6,(e.iy+32)>>6,e.iz>>6));
         using var a=new SectorReader67(stock,false,(_,_)=>{});using var b=new SectorReader67(mapped,false,(_,_)=>{});
@@ -72,10 +72,10 @@ static class Check {
     }
     static void Main(string[] args){
         for(int i=0;i<2;i++)foreach(int m in new[]{0,1}){
-            string name=i==0?"Wake":"Strip";var pack=File.ReadAllBytes("Assets/Resources/Tide/"+name+(m==0?"Conquest":"Breach")+"Repair67.bytes");
+            string name=i==0?"Wake":"Strip";var pack=File.ReadAllBytes("Assets/Resources/Tide/"+name+(i==1?"":m==0?"Conquest":"Breach")+"Repair67.bytes");
             // A single saved-object conflict excludes the entire connected tile group but not other sites.
             using(var f=File.OpenRead(Path.Combine(args[0],name+".v67"))){
-                var all=Oracle(name).Where(s=>(s.mode&(1<<m))!=0).ToArray();var blocked=all[0];var rest=new List<PointRepairStream67.Feature>();
+                var all=Oracle(name).Where(s=>i==1||(s.mode&(1<<m))!=0).ToArray();var blocked=all[0];var rest=new List<PointRepairStream67.Feature>();
                 using var partial=new PointRepairStream67(f,pack,v=>v.x!=blocked.x||v.z!=blocked.z,rest);
                 Need(rest.Count>0&&rest.Count<all.Length&&rest.All(a=>a.x!=blocked.x||a.z!=blocked.z),"regional custom opt-out");
             }

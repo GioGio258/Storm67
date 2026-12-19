@@ -360,7 +360,7 @@ public partial class Frontline
             crossings=rd.Group(6);foliage=rd.Group(6);objectives=rd.Group(6);garages=rd.Group(4);
             protectedPads=objectives;
             ReadPassages67();ReadPlacements();
-            if(HotelBreach)SetLobbyGround();
+            if(StripVenues)SetLobbyGround();
             PlanSitePalaces();SetSitePalaceGrounds();
             JoinGroundRim(elevations);JoinGroundRim(undisturbed);
             ProtectDistricts();PlaceServicesRoadside();SurveyWakeRooms();
@@ -372,6 +372,7 @@ public partial class Frontline
             var options=MeshColliderCookingOptions.UseFastMidphase;
             var contacts=new List<Facade>();
             var remodeled=new List<Facade>();
+            if(StripVenues)PlanFronts67();
             while(rd.ReadTile(out var tile)){
                 int type=tile.type;
                 var t=new Facade{type=type,origin=V(tile.x,tile.y,tile.z),scale=tile.scale,
@@ -387,7 +388,7 @@ public partial class Frontline
                 else if(tile.runs>0){
                     var stock=rd.Runs(tile.runs);
                     t.runs=RemoveSurveyFittings(t,stock);
-                    if(HotelBreach)t.runs=CarveLobbies(t,t.runs);
+                    if(StripVenues)t.runs=CarveLobbies(t,t.runs);
                     if(wakeCamp67.Count>0)t.runs=CarveSitePalaces(t,t.runs);
                     adjusted=!ReferenceEquals(stock,t.runs);
                     var key=Vector3Int.RoundToInt((t.origin+V(320,8,256))/16);
@@ -405,6 +406,7 @@ public partial class Frontline
                 facades.Add(t);
                 if(facades.Count%120==0){progress=.165f+.15f*(float)fs.Position/fs.Length;yield return null;}
             }
+            windowColumns67=null;
             shoulders=rd.Finish();
             if(vr)Debug.Log("S67_PICO_PAGES "+facePools.Count);
             progress=.332f;yield return null;

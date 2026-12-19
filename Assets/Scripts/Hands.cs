@@ -12,27 +12,44 @@ public partial class Frontline
     int CurrentViewItem=>throwEnd>Time.time?throwItem:!vr&&Time.time<player.stimPoseUntil&&KitUser(player)?Stim:player.Spell;
     bool Reviewing=>examineEnd>Time.time;
     float InspectPulse(){
-        const float span=2.74f;
+        float span=InspectSpan67;
         float age=span-(examineEnd-Time.time);
         return SmoothStep(0,1,Min(Clamp01(age/.53f),Clamp01((span-age)/.43f)));
     }
     void InspectGear(Unit a){
         if(a.ride!=null||a.swimming||a.glide||a.recharge>0||Time.time<a.stimPoseUntil||Time.time<throwEnd||Time.time<knifeEnd)return;
-        examineEnd=Reviewing?0:Time.time+2.74f;
+        examineEnd=Reviewing?0:Time.time+InspectSpan67;
         zoom=0;aiming=false;
-        if(Reviewing)Sound("equip",.42f);
+        if(Reviewing&&a.Spell!=Knife)Sound("equip",.42f);
     }
+    float strikeAt67;
     void Swipe(Unit a){
         if(a.ride!=null||a.cable!=null||a.glide||Time.time<swipeAt||!a.Live)return;
+        alternateCut67=!alternateCut67;
         swipeAt=Time.time+.539f;knifeEnd=Time.time+.401f;
         a.fireAt=knifeEnd;a.invulnerable=0;a.recharge=0;examineEnd=throwEnd=0;
+        At("edge",a.Eye,.86f);
+        // The two cuts cross the sightline at different instants. Resolve
+        // contact then, from the live hand position, once per attack.
+        strikeAt67=Time.time+(alternateCut67?.118f:.112f);
+    }
+    void BladeContact67(Unit a){
+        if(strikeAt67==0)return;
+        if(!active||a==null||!a.Live||a.ride!=null||a.cable!=null||a.glide||
+           a.Spell!=Knife||knifeEnd==0||throwEnd>Time.time){strikeAt67=0;return;}
+        if(Time.time<strikeAt67)return;
+        strikeAt67=0;
         var p=a.Eye;var d=LookDirection;
-        At("edge",p,.86f);
-        bool contactMade=Physics.SphereCast(p,.323f,d,out var h,1.92f,Scenery|Versus(a.team),QueryTriggerInteraction.Ignore);
+        int mask=Scenery|Versus(a.team);
+        // A sphere sweep ignores colliders already touching its starting ball.
+        bool contactMade=Physics.Raycast(p,d,out var h,.324f,mask,QueryTriggerInteraction.Ignore)||
+            Physics.SphereCast(p,.323f,d,out h,1.92f,mask,QueryTriggerInteraction.Ignore);
         var end=contactMade?h.point:p+d*1.92f;
+        if(exam&&Command("-paneactions"))Debug.Log($"S67_EDGE from={p:F2} toward={d:F2} point={end:F2} hit={(contactMade?h.collider.name:"none")}");
         if(ShakePlants(p,end,.48f)>0)At("snap",end,.3f);
         if(arena==0&&Abs(end.y-Soil(end.x,end.z))<.73f)CutGrass(end,.65f);
         if(contactMade){
+            if(ShatterPane67(h))return;
             if(scenery.TryGetValue(h.collider,out var tree)&&tree.canopy)Chop(tree,2.35f);
             if(people.TryGetValue(h.collider,out var victim))Hurt(victim,a,67,p,false,new Strike(a,ItemLabel(Knife)));
             Burst(h.point,C(0xD4DDD7),12,2.4f,.02f,.06f);
@@ -40,6 +57,7 @@ public partial class Frontline
         }
     }
     void KnifeKey(Unit a,bool start,bool down){
+        if(exam&&testHoldBlade67)down=true;
         if(start&&Time.time>=swipeAt&&Time.time>=throwEnd){
             knifeSince=Time.time;quickSlot=a.kit!=4?a.kit:-1;
             SelectKit(a,4);equipTime=Time.time-.174f;
@@ -129,8 +147,15 @@ public partial class Frontline
     void PoseBodyItem(Transform kit){
         if(Reviewing){
             float f=InspectPulse();kit.localPosition+=V(-.032f,.121f,.046f)*f;
-            float t=2.74f-(examineEnd-Time.time);
-            if(player.Spell==Knife){
+            float t=InspectionAge67;
+            if(player.Spell==Knife&&blade67!=null){
+                blade67.Sample(1,out var p0,out var q0,null);
+                blade67.Sample(BladeFrame67(),out var p,out var q,null);
+                var before=kit.localRotation;
+                var pose=Quaternion.Slerp(before,q*Quaternion.Inverse(q0)*before,f);
+                kit.localPosition+=before*bladeRing-pose*bladeRing+(p-p0)*.65f*f;
+                kit.localRotation=pose;
+            }else if(player.Spell==Knife){
                 var before=kit.localRotation;
                 var pose=before*Quaternion.Euler(5,-54,21)*HookSpin(t);
                 kit.localPosition+=f*(before*bladeRing-pose*bladeRing);

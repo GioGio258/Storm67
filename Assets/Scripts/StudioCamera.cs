@@ -46,15 +46,15 @@ public partial class Frontline
         reopenLab=-1;
         exhibition.SetActive(false);PageTo(Page.Studio);
         savedTour=tourTab;oldExhibit=exhibits[5];savedRigIndex=exhibits[4];
-        StartDesign();build=BuildMode.Select;studioSelect=StudioSelect.Point;ClearStudioSelection();
+        StartDesign();BeginMarkerPreview();build=BuildMode.Select;studioSelect=StudioSelect.Point;ClearStudioSelection();
         designBuildings.Clear();
         foreach(var h in blocks)if(!h.pavement&&!h.ruin&&!h.rubble)designBuildings.Add(h);
         foreach(var h in barriers)if(!h.pavement&&!h.ruin&&!h.rubble&&!designBuildings.Contains(h))designBuildings.Add(h);
         labStructure=Max(0,designBuildings.FindIndex(h=>!h.permanent&&!h.span&&!h.landmark&&h.gameFrame&&h.floors>=1));
-        labItem=0;labType=0;labVehicle=false;labZone=Min(SiteCount-1,Assault?0:2);sectionKey=null;
+        labItem=0;labType=0;labVehicle=false;labZone=Min(LabSites.Length-1,openedBreach?0:2);sectionKey=null;
         labCenter=StartingLand();
         labYaw=arena==0?158:27;labPitch=49;labRange=52;
-        lab=(LabTab)tab;SelectLab(lab);
+        RefreshCableStudio(true);ReadCableEnds();SelectLab((LabTab)tab);
         if(fileProblem!=null)LabInfo(fileProblem,5);
         Debug.Log($"S67_LABOPEN {SectorKey} {mode} center={labCenter} lots={designBuildings.Count} edits={painted.Count}");
     }
@@ -76,30 +76,51 @@ public partial class Frontline
         }
         return pick;
     }
+    Camera labPreviewCamera;
+    RenderTexture labPreviewTexture;
+    void ReleaseLabPreview(){
+        if(labPreviewCamera){labPreviewCamera.targetTexture=null;Destroy(labPreviewCamera.gameObject);}
+        if(labPreviewTexture){
+            if(ui!=null&&ui.sightPreview==labPreviewTexture)ui.sightPreview=null;
+            labPreviewTexture.Release();Destroy(labPreviewTexture);
+        }
+        labPreviewTexture=null;labPreviewCamera=null;
+    }
     void CloseLabModel(){
         if(!focusedBody)return;
         HideExhibit();tourTab=savedTour;exhibits[5]=oldExhibit;exhibits[4]=savedRigIndex;focusedBody=false;
+        ReleaseLabPreview();
     }
     void ModelInLab(){
-        CloseLabModel();
+        // Equipment is an optional, isolated preview. The map camera stays put
+        // even while rotating a gun or zooming in on a vehicle.
+        if(focusedBody)HideExhibit();
         tourTab=labVehicle?4:5;exhibits[tourTab]=labVehicle?labType:labItem;BuildExhibit();focusedBody=true;
+        stagePanel.SetActive(false);
+        const int layer=31;
+        foreach(var t in exhibit.GetComponentsInChildren<Transform>(true))t.gameObject.layer=layer;
+        if(!labPreviewCamera){
+            labPreviewCamera=Node("装备检视",V(0,1024,0)).AddComponent<Camera>();
+            labPreviewCamera.enabled=false;labPreviewCamera.cullingMask=1<<layer;
+            labPreviewCamera.clearFlags=CameraClearFlags.SolidColor;
+            labPreviewCamera.backgroundColor=C(studioCard);
+            labPreviewCamera.nearClipPlane=.008f;labPreviewCamera.farClipPlane=180;labPreviewCamera.fieldOfView=27;
+            labPreviewCamera.allowHDR=false;labPreviewCamera.useOcclusionCulling=false;
+            labPreviewTexture=new RenderTexture(Min(Screen.width,1920),Min(Screen.height,1080),24,RenderTextureFormat.ARGB32){
+                name="装备预览",antiAliasing=2,filterMode=FilterMode.Bilinear};
+            labPreviewCamera.targetTexture=labPreviewTexture;
+        }
         labModelSize=1;labModelTilt=labModelTurn=0;
+    }
+    Vector3 ModelPreviewPoint(Vector3 p){
+        var uv=labPreviewCamera.WorldToViewportPoint(p);
+        return V(uv.x*W,(1-uv.y)*H,uv.z);
     }
     void SelectLab(LabTab tab){
         CompleteGesture();CloseLabModel();lab=tab;labOrbit=false;CancelStudioSelection();
         showBrush=false;studioTipUntil=0;
-        if(tab==LabTab.Structure)FrameLot();
-        if(tab==LabTab.Zone)FrameZone();
-        if(tab==LabTab.Item)ModelInLab();
-        if(tab==LabTab.Terrain){
-            labCenter.y=Height(labCenter);labPitch=Max(49,labPitch);
-            labRange=Clamp(labRange,34,90);
-        }
-        if(tab==LabTab.Cable){RefreshCableStudio(labReload);FrameCable();}
-        if(tab==LabTab.Rules){
-            labRange=123;labYaw=arena==0?177:32;labPitch=33;
-            labCenter=arena==0?V(-58,6,169):V(98,5,40);
-        }
+        labCablePick=0;
+        if(tab==LabTab.Cable)RefreshCableStudio(labReload);
         StudioMotion(0);
     }
     void CycleLab(int step){
@@ -110,11 +131,11 @@ public partial class Frontline
             if(n==0)return;
             labStructure=(n+labStructure+step)%n;sectionKey=null;FrameLot();
         }else if(lab==LabTab.Zone){
-            labZone=(SiteCount+labZone+step)%SiteCount;FrameZone();
+            labZone=(LabSites.Length+labZone+step)%LabSites.Length;FrameZone();
         }else if(lab==LabTab.Item){
             if(labVehicle)labType=(labType+vehicles.Length+step)%vehicles.Length;
             else labItem=(FirearmCount+labItem+step)%FirearmCount;
-            ModelInLab();
+            if(focusedBody)ModelInLab();
         }else if(lab==LabTab.Cable)FrameCable(step);
         else if(lab==LabTab.Terrain)brushType=(brushType+brushNames.Length+step)%brushNames.Length;
         StudioMotion(0);
@@ -145,9 +166,9 @@ public partial class Frontline
         }
     }
     float FittedZoneRange(){
-        var source=originalLines[labZone];var e=ZoneChange(working,labZone);
+        var source=LabBorder(labZone);var e=LabZoneEdit(labZone);
         float wx=1,wz=1;
-        var anchor=SiteAt(labZone);
+        var anchor=LabSites[labZone].pos;
         for(int j=0;j<source.Length;j+=2){
             wx=Max(wx,Abs(source[j]-anchor.x));wz=Max(wz,Abs(source[j+1]-anchor.z));
         }
@@ -158,14 +179,17 @@ public partial class Frontline
         return Clamp(Max(wx/spanX,wz/spanZ)+wz*.31f+4,48,324);
     }
     void FrameZone(){
-        labCenter=SiteAt(labZone);labPitch=73;labYaw=0;
+        labCenter=LabSites[labZone].pos;labPitch=73;labYaw=0;
         labRange=FittedZoneRange();
     }
     void RestoreLabView(){
-        if(lab==LabTab.Terrain){
+        if(focusedBody){labModelTurn=labModelTilt=0;labModelSize=1;}
+        else if(lab==LabTab.Structure)FrameLot();
+        else if(lab==LabTab.Zone)FrameZone();
+        else if(lab==LabTab.Cable&&labCableA.HasValue&&labCableB.HasValue)FocusCable();
+        else{
             labCenter=StartingLand();labYaw=arena==0?158:27;labPitch=49;labRange=52;
-        }else if(lab==LabTab.Item){labModelTurn=labModelTilt=0;labModelSize=1;}
-        else SelectLab(lab);
+        }
         StudioMotion(0);
     }
     void StudioKeys(){
@@ -185,7 +209,7 @@ public partial class Frontline
             if(Key(KeyCode.C))studioSelect=StudioSelect.Circle;
             if(Key(KeyCode.L))studioSelect=StudioSelect.Lasso;
         }
-        for(int i=0;i<5;i++)if(Key(KeyCode.Alpha1+i))SelectLab((LabTab)i);
+        for(int i=0;i<labNames.Length;i++)if(Key(KeyCode.Alpha1+i))SelectLab((LabTab)i);
         if(lab==LabTab.Structure&&Key(KeyCode.R)&&build!=BuildMode.Select)RotatePart();
         if(Key(KeyCode.F))RestoreLabView();
         if(Key(KeyCode.LeftBracket)||Key(KeyCode.LeftArrow))CycleLab(-1);
@@ -215,16 +239,16 @@ public partial class Frontline
             labModelTurn+=dx*3.6f;
             labModelTilt=Clamp(labModelTilt-dy*3.1f,-82,82);
             labModelSize=Clamp(labModelSize-wheel*.079f,.52f,1.72f);
-            var at=V(-64,232,0);
-            cam.transform.SetPositionAndRotation(at,Quaternion.identity);
-            cam.fieldOfView=27;
+            labPreviewCamera.aspect=cam.aspect;
+            var at=labPreviewCamera.transform.position;
             var q=labVehicle?Quaternion.Euler(19+labModelTilt,137+labModelTurn,0):
                 Quaternion.Euler(9+labModelTilt,-68+labModelTurn,-6);
             var local=LabModelFit(q)*labModelSize;
             exhibit.SetPositionAndRotation(at+local-q*exhibitPivot,q);
+            if(dt==0||turning||Abs(wheel)>.001f||!labPreviewTexture.IsCreated())labPreviewCamera.Render();
             return;
         }
-        labRange=Clamp(labRange*Pow(.886f,wheel),lab==LabTab.Structure?1.6f:7,373);
+        labRange=Clamp(labRange*Pow(.886f,wheel),1.6f,373);
         if(!pan){
             labYaw=Repeat(labYaw+dx*2.7f,360);
             labPitch=Clamp(labPitch-2.46f*dy,!vr||lab==LabTab.Structure?-54:10,89.9f);

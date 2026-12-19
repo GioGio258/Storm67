@@ -244,10 +244,7 @@ public partial class Frontline
         }
         // A direct hit must open a pane even for an unrendered pellet or
         // a distant bot. Do not apply the area cut to nearby furnishings.
-        if(!heavy&&!direct&&scenery.TryGetValue(info.collider,out var window)&&window.id=="CampWindow"){
-            Chop(window,window.hp);
-            return true;
-        }
+        if(!heavy&&!direct&&ShatterPane67(info))return true;
         if(!visuals)return true;
         if(heavy){
             float r=rig!=null?7.2f:2.482f;
@@ -300,10 +297,10 @@ public partial class Frontline
             var o=bolts[i];Vector3 from=o.pos;
             FlyRound(ref o,dt);
             var delta=o.rest?Vector3.zero:ArcTravel(ref o.v,dt,o.orbital?23:o.kind==PodType?PodFall:o.kind==TrackedType||o.kind==TeleType||o.kind==CursorType?0:FreeFall);
-            bool hit=TouchWorld(from,delta,o.from.team,out var h,true);
+            bool timed=o.kind==Frag||o.kind==Smoke;
+            bool hit=timed?SweepToss67(from,delta,o.from.team,out var h):TouchWorld(from,delta,o.from.team,out h,true);
             o.pos=hit?h.point:from+delta;
             bool water=arena==0&&o.pos.y<WaterY;
-            bool timed=o.kind==Frag||o.kind==Smoke;
             if(timed)TossContact(ref o,water,hit,h,from);
             if(Time.time>=o.end||!timed&&(hit||water)){
                 if(hit&&o.kind!=SmokeRound&&o.kind!=Satchel&&o.kind!=Smoke&&o.kind!=Charge)
@@ -326,7 +323,10 @@ public partial class Frontline
                 }
             }else{
                 if(!o.rest)o.orb.Rotate(216*dt,276*dt,198*dt);
-                if(o.kind!=Charge&&!o.rest)Beam(from,o.pos,o.color,o.orbital?.212f:.034f,.117f);
+                // Avoid a camera-sized tracer at the point of release.
+                bool ownThrow=timed&&o.from==player;
+                if(o.kind!=Charge&&!o.rest&&(!ownThrow||(from-player.Eye).sqrMagnitude>1.96f))
+                    Beam(from,o.pos,o.color,o.orbital?.212f:ownThrow?.013f:.034f,ownThrow?.052f:.117f);
             }
             bolts[i]=o;
         }

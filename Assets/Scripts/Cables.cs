@@ -28,7 +28,7 @@ public partial class Frontline
         }
         public Vector3 GripAt(float t){
             if(crossing)return Foot(t)+Up(FrontRecovery67.GripHeight);
-            return foot+Up(1.376f+Min(vertical,run*t));
+            return Foot(t)+look*.36f+Up(1.376f);
         }
         public Vector3 Landing(bool top)=>top?dockB??b:dockA??a;
         public string Action(bool fromTop)=>crossing?"横渡":fromTop?"下降":"上升";
@@ -43,7 +43,7 @@ public partial class Frontline
     }
     void InstallSavedCables(StudioRules rules){
         foreach(var route in rules.cables){
-            if(route.map!=arena||route.game!=(int)mode||route.hidden)continue;
+            if(route.map!=arena||route.hidden)continue;
             if(TryCustomSpan(route,out var extra))BuildSpan(extra,true);
             else Debug.LogWarning("S67_CABLE_EDIT_REJECT "+route.id);
         }
@@ -75,6 +75,7 @@ public partial class Frontline
         return false;
     }
     bool CableCorridorClear(Cable c){
+        if(!c.crossing)return LiftClear67(c);
         bool offshore=c.slot<0;
         int count=Max(4,CeilToInt(c.run/(offshore?.88f:3.4f)));
         Vector3 previous=c.Foot(0);
@@ -101,6 +102,7 @@ public partial class Frontline
         DrawSpan(c,longSpan);cables.Add(c);
     }
     void DrawSpan(Cable c,bool longSpan){
+        if(!c.crossing){DrawLift67(c);return;}
         var p=c.Landing(false);var q=c.Landing(true);
         var b=new Batch();int n=c.linear?1:CeilToInt(c.run/(longSpan?2.1f:1));
         for(int i=0;i<n;i++){

@@ -43,7 +43,10 @@ public partial class Frontline
             float y=Soil(x,z);
             if(Abs(y-p.y)>.32f||!TraceGround(V(x,p.y,z),out var q,.41f,.44f)||
                Abs(q.point.y-p.y)>.29f||q.normal.y<.91f)return;
-            bottom=Min(bottom,q.point.y);
+            // A thin loading pad can sit above the terrain and be lost
+            // in the next blast. Embed the bed through that pad down to
+            // grade across the footprint, keeping the top at the impact.
+            bottom=Min(bottom,Min(y,q.point.y));
         }
         if(Physics.CheckBox(p+Up(.87f),V(w*.55f,.59f,d*.55f),Quaternion.identity,
             Scenery|AllMen|AllRigs,QueryTriggerInteraction.Ignore))return;

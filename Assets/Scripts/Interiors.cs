@@ -39,13 +39,14 @@ public partial class Frontline
     }
     bool InRestoredRoom(float x,float z,float margin){
         if(arena==0&&x> -86-margin&&x< -49+margin&&z>184-margin&&z<218+margin)return true;
+        if(StripVenues&&(RotundaReserve(x,z)||LobbyCut(x,1,z)))return true;
         foreach(var r in roomRoutes)if(r.Overlaps(x,z,margin))return true;
         return false;
     }
     // Stock data predates the inlet. Keep every fallback point on the
     // cay, then let the normal safe spawn and enemy proximity tests decide.
-    void LocateCay67(){
-        var f=layout.points[1];
+    static void LocateCay67(LayoutInfo plan){
+        var f=plan.points[1];
         f.name="北湾小岛";
         f.outline=new float[]{-104,119,-99,126,-96,131,-91,133,-80,132,-74,130,-72,124,
             -76,118,-83,117,-95,120,-99,118};
@@ -64,6 +65,14 @@ public partial class Frontline
     Vector3? ScreenLocation67(Vector3 seed,int zone,int shape){
         bool along=shape<3;
         var flag=SiteAt(zone);
+        if(StripVenues&&zone==3){
+            // Screen alcoves off both cross aisles, shared by D and 2B.
+            // Respect walls placed in the editor before falling back outside.
+            foreach(int side in new[]{1,-1}){
+                var p=shape==3?Palace(6.5f*side,.12f,0):Palace((shape==1?-1:1)*side*5.7f,.12f,shape==1?8.25f:-8.25f);
+                if(!Physics.CheckBox(p+Up(1.23f),V(2.05f,1.054f,.6f),Y(along?-10:80),Scenery,QueryTriggerInteraction.Ignore))return p;
+            }
+        }
         for(int i=0;i<560;i++){
             var p=seed+Y(i*137.5078f)*XZ(Sqrt(i)*1.28f,0);
             p.y=Soil(p.x,p.z);
@@ -78,6 +87,15 @@ public partial class Frontline
                 if(Wet(e)||Abs(Soil(e.x,e.z)-p.y)>.32f){fits=false;break;}
             }
             if(!fits||shelters.Exists(other=>Distance(other.point,p)<4.1f))continue;
+            if(StripVenues){
+                // The middle of the barricade may fit, yet its ends can
+                // protrude into the hotel around a diagonal wall. Check
+                // both ends, then reserve room for a player behind it.
+                Vector3 end=along?XZ(1.94f,0):XZ(0,1.94f);
+                if(LobbyCut(p.x+end.x,1,p.z+end.z)||LobbyCut(p.x-end.x,1,p.z-end.z))continue;
+                Vector3 space=along?XZ(0,1.28f):XZ(1.28f,0);
+                if(!SafeSpot(p+space,out _,.36f,false)&&!SafeSpot(p-space,out _,.36f,false))continue;
+            }
             foreach(var pad in garages)if(Distance(p,XZ(pad[0],pad[1]))<4.2f){fits=false;break;}
             var spec=layout.points[zone];
             foreach(var list in new[]{spec.spawns,spec.entries})

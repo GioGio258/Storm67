@@ -66,15 +66,15 @@ public partial class Frontline
         }
         int tested=0,ok=0,samples=0,sideCount=0;
         foreach(var b in roomRoutes){
-            // The breakthrough hotel and rotunda have their own floors,
+            // The shared hotel and rotunda have their own floors,
             // arches and tests. Test the shared street grid outside those cuts.
-            if(HotelBreach){
+            if(StripVenues){
                 bool custom=false;
                 for(float q=0;q<=2*b.run;q+=.4f){
                     var v=b.Start+b.Along*q;
                     if(LobbyCut(v.x,b.y+1,v.z)){custom=true;break;}
                 }
-                if(custom){Debug.Log("S67_AUTHORED "+b.title);continue;}
+                if(custom&&!b.title.StartsWith("街铺")){Debug.Log("S67_AUTHORED "+b.title);continue;}
             }
             tested++;
             Both(b.Start,b.End,b.title);
@@ -106,6 +106,7 @@ public partial class Frontline
         }
         bool camp=arena==0&&Command("-camp");
         if(camp)CampWalks67(Both);
+        if(StripVenues)OlympusWalks67(Both);
         walker.enabled=false;Destroy(probe);
         Debug.Log($"S67_WALKS count={traces} pairedSideDoors={sideCount} shape={walker.height:F2} radius={walker.radius:F3}");
         Debug.Log($"S67_PASSAGES {SectorKey} {ModeName} clear={ok}/{tested} plan={roomRoutes.Length} samples={samples}");

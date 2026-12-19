@@ -45,6 +45,7 @@ public partial class Frontline
                    contact.collider==s.body&&!FreeLine(a,b))standing++;
                 if(Shielding(a,b)<.1f&&Shielding(a,a+s.axis)>.9f)attenuated++;
                 if(SafeSpot(AtGround(a.x,a.z),out _,.351f,false)||SafeSpot(AtGround(b.x,b.z),out _,.351f,false))usable++;
+                else Debug.Log($"S67_COVER_BLOCK {Letter(i)} at {s.point} sides {a} {b}");
             }
             Check(standing==3,phase+" "+Letter(i)+" lines blocked "+standing);
             Check(usable==3,phase+" "+Letter(i)+" accessible "+usable);

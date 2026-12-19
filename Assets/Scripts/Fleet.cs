@@ -112,9 +112,11 @@ public partial class Frontline
                     NewRig(kind,t,p,yaw,bot:true).mapOrdinal=n;
                 }
             }
+            // Only the player's aircraft occupies the pad. The AI sortie
+            // enters the world with a pilot, including after a respawn.
             for(int k=0;k<2;k++){
-                var p=RotorStart(t,k==1);
-                NewRig(2,t,p,RotorCourse(p,t),k==1,k==0);
+                var p=k==0?rotorBase[t]:Naval?RotorBerth(t,true):RearPad(t,0,true,out _);
+                NewRig(2,t,p,RotorCourse(p,t),bot:k==1,reserve:k==0,deploymentOnly:k==1);
                 if(arena==0){
                     p=BoatDock(t,k==1);
                     NewRig(3,t,p,k==1?Heading(seaTrack[t][0]-Flat(p)):t==0?90:-90,k==1,k==0);
@@ -385,7 +387,7 @@ public partial class Frontline
                 if(r.Empty&&r.unmanned>0&&Time.time-r.unmanned>38&&Distance(Focus,r.pos)>26&&Distance(r.pad,r.pos)>16){
                     r.blocked=true;r.go.SetActive(false);r.respawn=Time.time+.2f;continue;
                 }
-                if(r.Air&&r.pos.y>Height(r.pos)+.46f)rise=!r.Empty||r.automatic&&r.unmanned==0?0:-.73f;
+                if(r.Air&&r.pos.y>Height(r.pos)+.46f)rise=r.Empty?-.73f:0;
             }
             if(r.blocked)continue;
             if(who!=null||r.Air||r.Boat||Abs(r.speed)>.087f||r.yVel!=0||elapsed<1)VehicleStep(r,gas,turn,rise,brake,fast,dt);

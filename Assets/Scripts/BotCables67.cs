@@ -43,7 +43,7 @@ public partial class Frontline
     void CablePortals(){
         cableAccess.Clear();
         foreach(var line in cables){
-            if(!line.authored||!line.crossing)continue;
+            if(!line.authored)continue;
             int a=CableAccessCell(line.a),b=CableAccessCell(line.b);
             if(a==0||b==0||a==b)continue;
             cableAccess.Add(new CableAccess{span=line,cell=a});

@@ -84,7 +84,45 @@ public partial class Frontline
             ReleaseOnSet();
         }
     }
+    IEnumerator RotorBayCheck67(){
+        freezeAI=true;EnterRound(true);yield return null;
+        for(int team=0;team<2;team++){
+            var visible=fleet.FindAll(r=>r.homeTeam==team&&r.Rotor&&r.go.activeInHierarchy);
+            var bay=Available(2,team);
+            var crew=fleet.Find(r=>r.homeTeam==team&&r.Rotor&&!r.reserved);
+            Check(visible.Count==1&&visible[0]==bay&&bay.Empty&&!bay.Parked,"one ground helicopter per team "+team);
+            Check(crew!=null&&crew.Parked&&!crew.go.activeSelf&&!SolidRig(crew)&&!HullOnMap(crew),"no floating helicopter or marker "+team);
+            foreach(var r in new[]{bay,crew}){
+                bool dry=TraceGround(r.pos,out var deck,.51f,.88f);
+                Check(dry&&Abs(r.pos.y-deck.point.y)<.43f,"helicopter on real landing surface "+r.id+" "+r.pos);
+                if(Assault)for(int n=1;n<fronts.Length;n++)
+                    Check(fronts[n].pads[r.id]==r.pad,"helicopter pad retained at sector "+n);
+                Debug.Log($"S67_ROTOR_BAY team={team} id={r.id} at={r.pos} height={(dry?r.pos.y-deck.point.y:-99):F3} visible={r.go.activeSelf}");
+            }
+            if(!Command("-skipshots")){
+                Observe(bay.pos+Y(bay.homeYaw)*V(14,10,16),bay.pos+Up(1.44f),56);
+                yield return Snap(SectorKey+"Apron"+team,false,1440,810);
+            }
+            var pilot=actors.Find(u=>u!=player&&u.team==team&&u.standby==crew);
+            Check(pilot!=null&&!pilot.Live&&crew.crewReady>Time.time,"pilot on roster before boarding");
+            if(pilot==null)continue;
+            crew.crewReady=Time.time-.01f;pilot.respawnAt=Time.time-.01f;
+            Physics.SyncTransforms();
+            Check(WaitingForCrew(crew),"clear AI apron "+crew.pos);
+            FleetDispatch();
+            Check(crew.driver==pilot&&crew.go.activeInHierarchy&&!crew.Parked&&SolidRig(crew),"piloted helicopter appears");
+            if(crew.driver!=pilot)continue;
+            for(int i=0;i<38;i++)VehicleStep(crew,0,0,1,false,false,1f/32);
+            Check(crew.pos.y>crew.pad.y+5&&!crew.blocked,"helicopter lifts off "+team+" "+crew.pos);
+            Leave(pilot,true);Retire(pilot);
+            crew.blocked=true;crew.go.SetActive(false);Physics.SyncTransforms();
+            RestoreRig(crew);
+            Check(!crew.blocked&&crew.Parked&&!crew.go.activeSelf&&crew.pos==crew.pad,"AI replacement remains offstage until crewed");
+            Check(bay.Empty&&bay.go.activeSelf&&Available(2,team)==bay,"human reserve unaffected");
+        }
+    }
     IEnumerator DriveTrial(){
+        if(Command("-rotorbays")){yield return RotorBayCheck67();yield break;}
         QuietTest();
         if(Command("-grips")){yield return CheckDrivingHands67();yield break;}
         int hz=Command("-fasttick")?60:Command("-coarsetick")?21:32;

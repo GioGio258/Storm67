@@ -32,10 +32,10 @@ public partial class Frontline
     }
     string LabModelTitle=>labVehicle?vehicles[labType]:gearType[labItem];
     void ChooseLabModel(bool vehicle,int n){
-        CompleteGesture();CloseLabModel();
+        CompleteGesture();
         labVehicle=vehicle;
         if(vehicle)labType=n;else labItem=n;
-        ModelInLab();StudioMotion(0);
+        if(focusedBody)ModelInLab();StudioMotion(0);
     }
     void EquipmentTabs(float x,float sy){
         if(LabButton("单兵",x+11,sy+9,88,28,!labVehicle)&&labVehicle)ChooseLabModel(false,labItem);

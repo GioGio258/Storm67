@@ -16,7 +16,7 @@ public partial class Frontline {
         if(Characters!=null&&heroIndex<0)ChooseLocalPlayer(exam?0:Random.Range(0,Characters.players.Length));
     }
     void ResetLocalActor(){
-        HideArmView();HideFirstBody();ShowToolSkin(false);
+        HideArmView();HideFirstBody();ShowToolSkin(false);ReleaseBladeRig67();
         foreach(var view in armViews.Values)if(view.root)Destroy(view.root.gameObject);
         armViews.Clear();invalidViews.Clear();
         if(travelBody)Destroy(travelBody.gameObject);

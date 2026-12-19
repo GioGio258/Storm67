@@ -13,20 +13,35 @@ public partial class Frontline
     readonly Dictionary<string,float[]> pcm=new Dictionary<string,float[]>();
     float[] SamplesFor(string key){
         if(pcm.TryGetValue(key,out var f))return f;
-        var source=fx[key];var c=new float[source.samples];source.GetData(c,0);pcm.Add(key,c);return c;
+        var source=fx[key];var c=new float[source.samples*source.channels];source.GetData(c,0);
+        if(source.frequency!=Rate||source.channels!=1){
+            // Imported knife cues are 48 kHz. The offline stereo reel runs
+            // at 24 kHz; keep cue timing and pitch when mixing these.
+            var mono=new float[RoundToInt(source.samples*((float)Rate/source.frequency))];
+            for(int j=0;j<mono.Length;j++){
+                int first=(int)((long)j*source.samples/mono.Length);
+                int limit=Max(first+1,(int)((long)(j+1)*source.samples/mono.Length));
+                float sum=0;
+                for(int n=first*source.channels;n<limit*source.channels;n++)sum+=c[n];
+                mono[j]=sum/((limit-first)*source.channels);
+            }
+            c=mono;
+        }
+        pcm.Add(key,c);return c;
     }
     void RecordSound(string key,float amplitude,float pan=0){
         if(filmCursor<0||editTrack==null)return;
         float[] sample=SamplesFor(key);
-        int start=filmCursor*perFrame,count=Min(sample.Length,takeSize*perFrame-start);
+        int start=filmCursor*perFrame,count=Min(sample.Length,editTrack.Length/2-start);
         float left=amplitude*Clamp01(1-.68f*pan),right=amplitude*Clamp01(1+.68f*pan);
         for(int i=0;i<count;i++){
             int t=(i+start)*2;
             editTrack[t]+=left*sample[i];editTrack[t+1]+=right*sample[i];
         }
     }
-    void SaveTakeAudio(string path){
-        var score=SamplesFor("风眼");var breeze=SamplesFor("wind");
+    void SaveTakeAudio(string path,bool musicBed=true){
+        var score=musicBed&&fx.ContainsKey("风眼")?SamplesFor("风眼"):null;
+        var breeze=SamplesFor("wind");
         float max=0;double sum=0;
         using(var file=new System.IO.BinaryWriter(System.IO.File.Create(path))){
             file.Write(0x46464952);file.Write(editTrack.Length*2+36);file.Write(0x45564157);
@@ -37,14 +52,14 @@ public partial class Frontline
                 int k=t/2,offset=k+arena*takeSize*perFrame;
                 float musicFade=Min(1,Min(offset*.00045f,(takeSize*perFrame*2-offset)*.000052f));
                 float amount=Clamp01(Min(k*.001f,(editTrack.Length/2-k)*.00028f));
-                float val=musicFade*score[offset%score.Length]*.712f+amount*(editTrack[t]*.664f+.127f*breeze[offset%breeze.Length]);
+                float val=(score!=null?musicFade*score[offset%score.Length]*.712f:0)+amount*(editTrack[t]*.664f+.127f*breeze[offset%breeze.Length]);
                 val=(float)System.Math.Tanh(val*1.173f)*.924f;
                 file.Write((short)RoundToInt(32766*val));
                 max=Max(max,Abs(val));sum+=val*val;
             }
         }
-        Debug.Log($"S67_TRACK stereo rate={Rate} frames={takeSize} peak={max:F3} rms={System.Math.Sqrt(sum/editTrack.Length):F4}");
-        Check(sum>500&&max<1,"non-silent stereo mix");
+        Debug.Log($"S67_TRACK stereo rate={Rate} frames={editTrack.Length/(2*perFrame)} peak={max:F3} rms={System.Math.Sqrt(sum/editTrack.Length):F4}");
+        Check(sum>editTrack.Length*.00002f&&max<1,"non-silent stereo mix");
         editTrack=null;pcm.Clear();
     }
     void TrailerBanner(string line,string cap,float t){

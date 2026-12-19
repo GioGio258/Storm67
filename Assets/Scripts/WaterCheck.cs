@@ -35,7 +35,9 @@ public partial class Frontline
                 permitted&=InPlay(team,r.pos,r);
                 if(i%36==0)yield return null;
             }
-            Check(permitted&&InPlay(team,XZ(452,359),r)&&InPlay(team,XZ(-460,-389),r)&&!InPlay(team,XZ(495,0),r),"open both island flanks, finite sea limit");
+            Check(permitted&&InPlay(team,XZ(452,359),r)&&InPlay(team,XZ(-460,-389),r)&&
+             InPlay(team,XZ(SeaMaxX,SeaMaxZ),r)&&InPlay(team,XZ(-SeaMaxX,-SeaMaxZ),r)&&
+             !InPlay(team,XZ(SeaMaxX+1,0),r)&&!InPlay(team,XZ(0,-SeaMaxZ-1),r),"open both island flanks, finite sea limit");
             Check(r.gunner&&r.gunner.name=="twins"&&r.bodies.Length>=5&&r.length>8,"new vessel and articulated aft pair");
             Debug.Log($"S67_PATROL team={team} waypoints={steps} travelled={sailed:F0} position={r.pos}");
             Check(steps>seaTrack[team].Length&&sailed>620&&maxZ<(team==0?-270:-48),"patrol loop "+team+" turns="+steps+" sailed="+sailed+" closest="+maxZ+" position="+r.pos);

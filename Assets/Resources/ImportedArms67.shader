@@ -7,6 +7,7 @@ Shader "Storm67/LocalArms" {
     _LowerBody67 ("Local body only",Float)=0
     _Actor67 ("Character fabric",Float)=0
     _View ("View model",Float)=0
+    _Blade67 ("Polished blade",Float)=0
     _Color ("Tint",Color)=(1,1,1,1)
  }
  SubShader {
@@ -17,7 +18,7 @@ Shader "Storm67/LocalArms" {
         #include "Lighting.cginc"
         sampler2D _MainTex,_NormalTex;
         #include "BodyContour67.cginc"
-        float _Cut,_Detail,_View,_ScopeRadius67,_AimScale67,_Actor67;
+        float _Cut,_Detail,_View,_ScopeRadius67,_AimScale67,_Actor67,_Blade67;
         fixed4 _Color;
         struct Input67 {float4 p:POSITION; float3 n:NORMAL; float4 t:TANGENT; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID};
         struct Vary67 {float4 p:SV_POSITION; float2 uv:TEXCOORD0; float3 n:TEXCOORD1; float4 t:TEXCOORD2; float3 eye:TEXCOORD3; float3 world:TEXCOORD4;};
@@ -28,6 +29,7 @@ Shader "Storm67/LocalArms" {
             if(_View>.5){
                 // Fixed vertical projection for hands. Magnify the world, not the optic housing.
                 if(_View<1.5)o.p.xy*=(1.46*(1+_AimScale67))/abs(UNITY_MATRIX_P._m11);
+                if(_View>2.5)o.p.xy*=1.56969/abs(UNITY_MATRIX_P._m11);
                 #if defined(UNITY_REVERSED_Z)
                 o.p.z=lerp(o.p.w,o.p.z,.042);
                 #else
@@ -80,6 +82,18 @@ Shader "Storm67/LocalArms" {
                 return float4(cloth-high+high/(1+2.1*high),1);
             }
             float3 shade=float3(.56,.6,.66)+diff*min(_LightColor0.rgb,1.2)*.73;
+            if(_Blade67>.5){
+                // Cool sky and warm ground reflected along the curved bevel.
+                // Saturated cord and the grip retain a diffuse cloth response.
+                float3 ray=reflect(-v,n);
+                float steel=saturate(.9-5*(max(base.r,max(base.g,base.b))-min(base.r,min(base.g,base.b))));
+                float edge=pow(saturate(1-abs(ray.y-.37)),13);
+                float3 key=lerp(float3(.125,.102,.084),float3(.34,.46,.61),smoothstep(-.3,.84,ray.y));
+                float3 glint=key*(.19+.26*rim)+float3(.42,.48,.54)*edge+.34*spec;
+                float3 blade=base.rgb*shade+steel*glint+.027*rim;
+                float3 peak=max(0,blade-.70);
+                return float4(blade-peak+peak/(1+3.6*peak),1);
+            }
             return float4(base.rgb*shade+(.038*rim+.088*spec),1);
         }
         ENDCG

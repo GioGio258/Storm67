@@ -137,7 +137,7 @@ public partial class Frontline : MonoBehaviour
         if(sectorProblem!=null)yield break;
         yield return BuildCarriers();
         BuildOutposts();BuildWakeRooms();
-        if(HotelBreach)BuildLobbies();
+        if(StripVenues)BuildLobbies();
         BuildSitePalaces();
         IndexCores67();yield return SeatOpenings67();
         LoadParts();ReadStudioLots();
@@ -152,7 +152,7 @@ public partial class Frontline : MonoBehaviour
         yield return PrepareCableNavigation();
         AssembleFleet();yield return PrepareMotorPools();
         SetupGloves();Showcase();progress=.901f;yield return null;
-        yield return AudioSetup();
+        yield return AudioSetup();blade67?.Install(fx);
         WeatherSetup();SetupCharts();ApplyClimate();
         Physics.SyncTransforms();progress=1;yield return null;
         cam.clearFlags=CameraClearFlags.Skybox;ready=true;PageTo(Page.Lobby);
@@ -181,6 +181,7 @@ public partial class Frontline : MonoBehaviour
         if(target==Page.Deploy||target==Page.Results)ResetReport();
         if(target==Page.Deploy||target==Page.Down||target==Page.Results||target==Page.Lobby)confirmed.Clear();
         page=target;lastChange=Time.unscaledTime;
+        if(page==Page.Lobby)ShowFrontMask();
         Time.timeScale=(playing&&!simulating)?0:1;
         AudioListener.pause=playing&&!simulating&&page!=Page.Results;
         if(vr){
@@ -226,7 +227,7 @@ public partial class Frontline : MonoBehaviour
         if(!focus&&!exam&&ready&&(page==Page.Play||page==Page.Down||page==Page.Deploy))Pause();
     }
     void OnDestroy(){
-        CloseArmPack();
+        ReleaseLabPreview();CloseArmPack();
         ClearFocusPass();if(vr)EndPico();
         if(lens)lens.overlay=null;
         ui?.Release();ui=null;
@@ -277,6 +278,7 @@ public partial class Frontline : MonoBehaviour
             else if(!autoView)MenuCamera(dt<=0);
         }
         else if(simulating&&dt>0){
+            BladeContact67(player);
             if(active)HumanControl(dt);
             else if(page==Page.Down)DownControl();
             if(!walking)BrainFrame(dt);

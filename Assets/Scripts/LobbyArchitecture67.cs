@@ -8,7 +8,7 @@ public partial class Frontline
     const int Travertine=0xEDDCC0, Basalt=0x253137, Brass=0xDB9F45, Claret=0x852439, Opal=0xFFF1B9;
     // Architecture is fixed cover. Fixtures are separate damageable shells, so a
     // blast can clear a sight line without taking out an entire floor or a lift.
-    sealed class LobbyStone {
+    sealed partial class LobbyStone {
         public readonly Batch art=new Batch(),contact=new Batch();
         readonly System.Collections.Generic.List<Bounds> frame=new System.Collections.Generic.List<Bounds>();
         public void Block(float x,float y,float z,float w,float h,float d,int tint){
@@ -19,6 +19,7 @@ public partial class Frontline
             var go=art.Place(name,p);
             go.transform.localRotation=Y(yaw);
             MeshSolid(go,contact.Bake());
+            InstallPanes(go.transform);
             foreach(var box in frame)region.lobbyCores67.Add((box,p,yaw));
         }
         public void Pier(float x,float z,float top){
@@ -81,6 +82,10 @@ public partial class Frontline
             for(int j=0;j<32;j++){
                 var at=p+q*V(0,.055f+rise*(j+1)/32,(j+.5f)*run/32);
                 art.Box(at,V(3.2f,.155f,run/32+.012f),C(Travertine),q);
+                art.Box(at-Up(.12f),V(3.14f,.105f,run/32+.008f),C(Walnut67),q);
+                art.Box(at+Up(.081f),V(1.95f,.016f,run/32+.013f),C(Claret),q);
+                for(int s=-1;s<=1;s+=2)
+                    art.Box(at+q*V(s*.92f,.089f,0),V(.062f,.016f,run/32+.013f),C(Brass),q);
                 art.Box(at+q*V(0,.02f,-.165f),V(3.21f,.062f,.044f),C(Brass),q);
             }
             var slope=q*Quaternion.Euler(-Atan2(rise,run)*Rad2Deg,0,0);
@@ -90,6 +95,20 @@ public partial class Frontline
             for(int s=-1;s<=1;s+=2){
                 art.Box(center+q*V(s*1.59f,-.11f,0),V(.16f,.58f,length),C(Basalt),slope);
                 art.Box(center+q*V(s*1.6f,.17f,0),V(.18f,.05f,length),C(Brass),slope);
+                art.Box(center+q*V(s*1.56f,1.02f,0),V(.132f,.092f,length),C(Brass),slope);
+                contact.Box(center+q*V(s*1.57f,.48f,0),V(.152f,.957f,length),C(Brass),slope);
+                for(int j=0;j<=16;j++){
+                    var at=p+q*V(s*1.56f,.61f+rise*j/16,run*j/16);
+                    art.Box(at,V(.086f,1.06f,.086f),C(j%4==0?Brass:Onyx67),q);
+                    art.Box(at+Up(.33f),V(.145f,.12f,.144f),C(Brass),q);
+                }
+                // Columns from the ground support the two stair stringers.
+                for(int j=1;j<=3;j++){
+                    float high=rise*j*.25f;
+                    var at=p+q*V(s*1.42f,.08f+high*.5f,run*j*.25f);
+                    var size=V(.246f,high,.45f);
+                    art.Box(at,size,C(Onyx67),q);contact.Box(at,size,C(Onyx67),q);
+                }
             }
         }
     }
@@ -185,13 +204,14 @@ public partial class Frontline
             }
         }
         hall.Place("穹顶礼堂 · 金色回廊",Palace(0,0,0),-10);
-        BuildGalleries();
+        InstallFronts67();
         FurnishLobbies();
+        FitOlympus67();
         rotundaBuilt=true;
-        Debug.Log("S67_ROTUNDA 2B gold hall, oculus and original furnishings built");
+        Debug.Log("S67_ROTUNDA D / 2B gold hall, oculus and original furnishings built");
     }
 
-    void BuildGalleries(){
+    void PlanGalleries67(){
         var west=new LobbyStone();
         west.Block(0,0,-6.75f,76,.24f,17.5f,Travertine);
         west.Block(0,0,-23.75f,17.5f,.24f,16.5f,Travertine);
@@ -200,43 +220,20 @@ public partial class Frontline
         west.Block(0,5.32f,-4.5f,76,.36f,13,Basalt);
         west.Block(0,5.32f,-23.5f,17.5f,.36f,16,Basalt);
         west.Block(0,5.32f,-13.25f,17.5f,.36f,4.5f,Basalt);
-        for(int j=-4;j<=4;j++)west.LightWell(j*8,-6.75f,7.86f,5.85f);
-        west.LightWell(0,-17,11.8f,6.8f);
-        west.LightWell(0,-25,11.8f,6.8f);
+        WestHotel67(west);
         for(int s=-1;s<=1;s+=2){
-            west.Rail(s*5.22f,-31.95f,6.97f);
-            west.Rail(s*8.65f,-19.9f,8.6f,90);
-            west.Rail(s*8.65f,-30.2f,3.45f,90);
+            west.Rail(s*5.22f,-31.42f,6.97f);
+            west.Rail(s*8.65f,-29.61f,3.76f,90);
             west.Rail(s*15.43f,-11.08f,13.2f);
-            west.Rail(s*30,-15.41f,15.9f);
-            west.Rail(s*18.9f,1.89f,37.8f);
-            west.Pier(s*30,-14.44f,10.75f);
-            // Panel the wall behind the main entrance; leave the central exit
-            // and the two lateral passages clear.
-            for(int j=0;j<3;j++){
-                float x=s*(5.36f+j*6.46f);
-                west.Block(x,5.34f,1.45f,6.46f,10.68f,.36f,0x543934);
-                foreach(float y in new[]{2.68f,7.86f}){
-                    west.art.B(x,y,1.2f,5.96f,4.32f,.14f,Brass);
-                    west.art.B(x,y,1.11f,5.69f,4.02f,.09f,0x194651);
-                    for(int k=-2;k<=2;k++)west.art.B(x+.71f*k,y,1.03f,.14f,3.66f-Abs(k)*.85f,.13f,k==0?Opal:Brass,k==0?.15f:1);
-                }
-            }
+            west.Pier(s*31.96f,-13.97f,10.49f);
             west.Block(s*30,5.32f,-13.25f,16,.36f,4.5f,Basalt);
             west.Stair(11*s,-13.24f,90*s);
-            west.Pier(s*7,-29,10.75f);
+            west.Pier(s*7,-26.53f,10.49f);
             west.Pier(s*7,-18,10.75f);
             for(int i=0;i<4;i++)west.Pier(s*(7+8*i),-2,10.75f);
-            foreach(float y in new[]{.14f,5.52f}){
-                west.art.Tile(0,y,-6.75f,76,3.4f,0x154751);
-                west.art.Tile(s*1.84f,y+.01f,-18,.16f,27,Brass);
-                west.art.Tile(0,y+.01f,-6.75f+s*1.58f,76,.12f,Brass);
-            }
-            // Gilded directional bars lead from the stairs to the street balcony.
-            west.art.Tile(s*4.3f,5.53f,-25.99f,8.4f,.1f,Brass);
             west.art.B(s*18,5.06f,-11,36,.15f,.19f,Opal,.14f);
         }
-        west.Place("酒店 · 双梯门廊",Hotel(0,0,0),-34);
+        PlanFront67(west,"酒店 · 双梯门廊",Hotel(0,0,0),-34);
         var east=new LobbyStone();
         east.Block(0,0,0,22,.24f,23,Travertine);
         east.Block(-2.25f,5.32f,0,17.5f,.36f,23,Basalt);
@@ -247,20 +244,15 @@ public partial class Frontline
         east.Rail(-15.86f,-.6f,4.65f,90);
         east.Rail(-15.86f,4.96f,1.89f,90);
         east.Rail(6.45f,-1,11,90);
-        for(int j=-1;j<=1;j++)east.LightWell(-2.25f,7.42f*j,12.32f,6.79f);
+        EastHotel67(east);
         east.Block(-13.46f,5.32f,-.5f,4.96f,.36f,13,Basalt);
         for(int s=-1;s<=1;s+=2){
             east.Pier(-14.9f,s*5.88f-.5f,5.2f);
-            east.Rail(-2.25f,s*11.4f,17.3f);
             east.Rail(-13.46f,-.5f+s*6.4f,4.87f);
             east.Pier(-5.5f,s*6,10.7f);
             east.Pier(4,s*6,10.7f);
-            foreach(float y in new[]{.14f,5.52f}){
-                east.art.Tile(-2.25f,y,0,17.5f,3.3f,0x154751);
-                east.art.Tile(-2.25f,y+.01f,s*1.48f,17.5f,.11f,Brass);
-            }
             east.art.B(-13.46f,5.07f,-.5f+s*6.5f,5,.11f,.11f,Opal,.14f);
         }
-        east.Place("东塔 · 临街挑廊",XZ(5,-57.5f),0);
+        PlanFront67(east,"东塔 · 临街挑廊",XZ(5,-57.5f),0);
     }
 }

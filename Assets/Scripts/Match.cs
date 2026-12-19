@@ -35,28 +35,33 @@ public partial class Frontline
     int playerCaptures;
     const int skyLite=0x9DEFFF;
     void SetupSites(){
-        for(int i=0;i<SiteCount;i++){
-            Vector3 p=SiteAt(i);
-            var rec=layout.points[i];
-            var a=sites[i]=new Site{id=i,name=rec.name,pos=p,radius=14.75f,owner=-1};
+        BuildSiteMarkers(layout,sites,mode,false);
+        ConfigureSites();
+    }
+    void BuildSiteMarkers(LayoutInfo data,Site[] target,Battle game,bool preview){
+        for(int i=0;i<data.points.Length;i++){
+            var rec=data.points[i];
+            var p=AtGround(rec.x,rec.z);
+            bool drain=arena==1&&rec.alt< -3;
+            var a=target[i]=new Site{id=i,name=rec.name,pos=p,radius=14.75f,owner=-1};
             for(int n=0;n<rec.outline.Length;n+=2)a.walkExtent=Max(a.walkExtent,
                 Abs(rec.outline[n]-p.x),Abs(rec.outline[n+1]-p.z));
-            ClassifySite(a);
-            if(HotelBreach&&rec.id=="2B")a.layered=true;
+            ClassifySite(a,drain);
+            if(StripVenues&&(rec.id=="2B"||rec.id=="D"))a.layered=true;
             a.natural=a.layered;
-            SetLevelRule(a,Applied?ZoneChange(profile.rules,i):null);
-            var b=new Batch();TraceArea(b,a);
-            a.glow=b.Place("区域 "+Letter(i),p,false);
+            SetLevelRule(a,!preview&&Applied?ZoneChange(profile.rules,i,game):null);
+            var b=new Batch();TraceArea(b,a,rec.outline);
+            a.glow=b.Place("区域 "+rec.id,p,false);
             var post=p;
-            if(RoadAt(p.x,p.z))post+=Drain(i)?XZ(-1.77f,2.16f):XZ(0,3.8f);
+            if(RoadAt(p.x,p.z))post+=drain?XZ(-1.77f,2.16f):XZ(0,3.8f);
             // D uses the cross-shaped hall in conquest. Keep both long
             // sight lines free and the actual capture area centred.
-            if(arena==1&&!Assault&&rec.id=="D"&&Distance(post,XZ(108.4f,-19.92f))<5)
+            if(arena==1&&game==Battle.Conquest&&rec.id=="D"&&Distance(post,XZ(108.4f,-19.92f))<5)
                 post=XZ(108.4f,-19.92f)+Y(-10)*XZ(-2.12f,1.91f);
-            if(arena==1&&Assault&&(rec.id=="3A"||rec.id=="3B"))
+            if(arena==1&&game==Battle.Breach&&(rec.id=="3A"||rec.id=="3B"))
                 post+=Y(-43)*XZ(-1.8f,1.83f);
             post.y=Height(post);
-            var pin=Node("中继点 "+Letter(i),post);
+            var pin=Node("中继点 "+rec.id,post);
             a.post=pin;
             b.Reset();
             b.B(0,.257f,0,1.281f,.514f,1.272f,dark);
@@ -69,7 +74,7 @@ public partial class Frontline
                 b.B(.384f*j,1.141f,0,.376f,.193f,.618f,amber);
             }
             b.Place("中继轴",default,true,pin.transform);
-            Solid(pin,Up(.409f),V(1.09f,.719f,1.085f));pin.layer=RoadLayer;
+            if(!preview)Solid(pin,Up(.409f),V(1.09f,.719f,1.085f));pin.layer=RoadLayer;
             var c=new Batch();
             for(int j=0;j<9;j++){
                 c.B(j*.331f+.228f,-j*.026f,.141f*Sin(j*.87f),.343f,1.693f,.134f,0xFFFFFF,.133f);
@@ -81,13 +86,12 @@ public partial class Frontline
             }
             a.flag=c.Place("场标",Up(6.213f),true,pin.transform);
             a.spin=Make("Core",Up(2.346f),0,pin.transform).transform;
-            if(Drain(i))pin.transform.localScale=V(.74f,.452f,.74f);
+            if(drain)pin.transform.localScale=V(.74f,.452f,.74f);
             else if(a.layered&&Physics.Raycast(post+Up(1.8f),Vector3.up,out var ceiling,6.1f,Scenery,QueryTriggerInteraction.Ignore)){
                 float available=ceiling.point.y-post.y-.14f;
                 pin.transform.localScale=V(.76f,Clamp(available/7.74f,.24f,1),.76f);
             }
         }
-        ConfigureSites();
     }
     void ConfigureSites(){
         stage=0;

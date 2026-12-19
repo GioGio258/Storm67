@@ -13,7 +13,7 @@ static partial class Program
         Require(island.Keys.ToHashSet().SetEquals(city.Keys)&&island.Keys.ToHashSet().SetEquals(fallback.Keys),"map and fallback event coverage");
         var loops=new HashSet<string>{"engine","tracks","marine","rotor","turbine","rolling","wind","shore","rain"};
         foreach(string mustHave in (new[]{"heavy","tankShot","beltFire","rotaryFire","wingFire","tubeShot","rocketLaunch","podLaunch","dropRelease",
-            "hit","hitMetal","hurt","step","grit","water","splash","slide","land","tap","snap","equip","flux","ready","board","winch","orb",
+            "hit","hitMetal","hurt","step","grit","water","splash","slide","land","tap","snap","glass","equip","flux","ready","board","winch","orb",
             "break","collapse","storm","mark","ding","gadget","help","alarm","down","claim","lost","start","win"}).Concat(loops))
             Require(island.ContainsKey(mustHave),$"missing SFX: {mustHave}");
         float Rms(float[] a)=>MathF.Sqrt(a.Average(x=>x*x));

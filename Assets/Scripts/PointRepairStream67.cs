@@ -25,7 +25,7 @@ internal sealed class PointRepairStream67 : Stream {
     byte[] decoded,previousRecord;
     long repairedEnd=-1;
 
-    // The loader applies mode-specific openings before it carves rooms.
+    // The loader applies surveyed openings before it carves rooms.
     // Retain a single unpatched record so the support pass sees both cuts.
     // Only the reader at the exact end of this tile can retrieve its runs.
     internal byte[] TakeOriginalRuns(){

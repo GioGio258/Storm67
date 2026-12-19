@@ -204,9 +204,81 @@ public partial class Frontline
         }
         Debug.Log("S67_CARRIER_TEST traversals="+cableJourneys);
     }
+    IEnumerator TestLift67(){
+        EnterLab((int)LabTab.Cable);yield return null;
+        yield return Tap(InspectorX+224,265);
+        Check(labLift&&labCable==0,"vertical option in the cable inspector");
+        // Use the actual roof / balcony lip. Pick the top first to exercise
+        // the automatic footing search, then override the base manually.
+        var high=arena==0?wakeCamp67[0].World(4.4f,7.62f,0):Hotel(0,5.52f,-30.68f);
+        var low=arena==0?wakeCamp67[0].World(8.4f,0,0):Hotel(0,.14f,-33.5f);
+        Check(CableFooting(high,out var to)&&CableFooting(low,out _),"two valid ends "+low+" / "+high);
+        labCableB=to;
+        labCenter=(high+low)*.5f;labRange=18;labYaw=Heading(Flat(high-low))+48;labPitch=17;StudioMotion(0);
+        yield return Tap(InspectorX+161,515);
+        Check(labCableA.HasValue,"find a lower landing near a real roof edge");
+        labCableA=low;labCableB=high;
+        var draft=DraftCable();
+        Check(CableProfileValid(new List<StudioCable>{draft})&&TryCustomSpan(draft,out _),"shaft and landing clear");
+        var bad=CopyStudio(draft);bad.vertical=false;
+        Check(!CableProfileValid(new List<StudioCable>{bad})&&!TryCustomSpan(bad,out _),"a short shaft is not a horizontal route");
+        bad=CopyStudio(draft);bad.by=bad.ay+5;
+        Check(!CableProfileValid(new List<StudioCable>{bad}),"minimum rise enforced");
+        yield return Tap(InspectorX+151,415);
+        var preview=studioSpans[0];var record=CableChange(working,0);
+        Check(preview!=null&&preview.visual&&!preview.crossing&&record!=null&&record.vertical,"lift and both supports visible");
+        if(preview==null)yield break;
+        FocusCable();studioTipUntil=0;
+        yield return Snap(SectorKey+"LiftEditor");
+        var pos=cam.transform.position;
+        yield return Tap(507,39);
+        Check(studioSpans[0]==preview&&preview.visual&&cam.transform.position==pos,"lift shared while changing flags");
+        yield return Tap(507,39);
+        ChangeHistory(false);Check(studioSpans[0]==null,"undo lift");
+        ChangeHistory(true);Check(studioSpans[0]?.visual&&labLift&&cam.transform.position==pos,"redo lift in place");
+        var saved=CopyStudio(working);
+        var other=CopyStudio(record);other.game=1;other.az+=1;
+        var combined=CopyStudio(saved);combined.cables.Add(other);ShareCableSlots67(combined);
+        Check(combined.cables.Count==2&&combined.cables[1].id!=combined.cables[0].id&&CableProfileValid(combined.cables),
+              "conflicting legacy slots survive as two routes");
+        FinishDesign(LabAction.Lobby);
+        InstallSavedCables(saved);Physics.SyncTransforms();
+        var line=cables.Find(c=>c.authored&&!c.crossing);
+        Check(line!=null&&line.visual&&LiftClear67(line),"saved lift rebuilt");
+        if(line==null)yield break;
+        QuietTest();
+        foreach(bool down in new[]{false,true}){
+            var p=line.Landing(down);var q=line.Landing(!down);
+            yield return Dress(0,p+Up(.025f),p+line.look*5+Up(1.64f));
+            player.cableAfter=0;
+            Check(CableNear(player.Pos,out bool fromTop)==line&&fromTop==down,"find landing "+down);
+            int trips=cableJourneys;
+            Check(StartCable(player,line,down),"board vertical lift");
+            float expires=Time.time+line.time*2+1.5f,maxDrift=0;bool snap=false;
+            while(player.cable!=null&&Time.time<expires){
+                if(player.Pos.y<line.b.y-.18f)maxDrift=Max(maxDrift,Flat(player.Pos-line.a).magnitude);
+                if(!snap&&!down&&player.cable.cursor>.27f){
+                    snap=true;yield return Snap(SectorKey+"LiftRide");
+                }
+                yield return null;
+            }
+            Debug.Log($"S67_LIFT {SectorKey} down={down} low={line.a} high={line.b} drift={maxDrift:F3} finish={player.Pos}");
+            Check(player.cable==null&&cableJourneys==trips+1&&Vector3.Distance(player.Pos,q)<.48f&&maxDrift<.18f,
+                  "complete plumb travel "+down+" at "+player.Pos);
+            if(player.cable!=null)StopCable(player);
+        }
+        player.cableAfter=0;
+        Check(StartCable(player,line,false),"start for reversal");
+        yield return new WaitForSeconds(.37f);
+        if(player.cable!=null)StepCable(player,.013f,true);
+        Check(player.cable?.sign<0,"switch direction in flight");
+        if(player.cable!=null)StepCable(player,.016f,false,true);
+        Check(player.cable==null&&!line.Occupied,"jump off lift");
+    }
     IEnumerator CableTrial(){
         Time.captureDeltaTime=1f/(Command("-coarsetick")?21:Command("-fasttick")?60:32);
         Check(cables.Count==(arena==1?0:8),"Vegas has no built-in routes; Wake retains its carrier segments");
+        if(Command("-vertical")){yield return TestLift67();yield break;}
         if(arena==0){
             if(Command("-carrier")){yield return CarrierTrial();yield break;}
             if(!Command("-customroutes"))yield break;

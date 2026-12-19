@@ -30,7 +30,7 @@ public partial class Frontline
         ("Rocket","RPG-7 火箭筒","火箭筒"), ("Welder","焊枪",""),
         ("Reviver","起搏器",""), ("Bag","医疗补给包",""),
         ("Charge","C4 炸弹",""), ("Scan","探测仪",""),
-        ("Blade","Karambit 爪刀","爪刀"), ("Gren","破片手雷",""), ("Fog","烟雾弹",""),
+        ("Blade","Karambit 爪子刀","爪子刀"), ("Gren","破片手雷",""), ("Fog","烟雾弹",""),
         ("Scan","复活信标","信标"), ("Crag","烟雾榴弹炮","烟雾炮"),
         ("Case","工程无人车","无人车"), ("Scan","侦察无人机","无人机"), ("Charge","地雷","")
     };
@@ -126,12 +126,16 @@ public partial class Frontline
     }
     void SelectKit(Unit a,int target){
         if(a.kit==target||target<0||target>5||target==5&&a.role!=2)return;
+        bool sheathe=a.Spell==Knife;
         a.reloadWasEmpty=a.queuedBoltReload=false;
         a.bufferUntil=a.aimBloom=0;a.shellCount=0;
         a.kit=target;a.fireAt=Max(a.fireAt,Time.time+.204f);a.recharge=0;a.chain=0;a.bloom=a.settleAt=0;
         if(a==player){
-            examineEnd=0;zoom=0;ResetPads();
-            SetGloves();Sound("equip",.52f);
+            strikeAt67=0;examineEnd=0;zoom=0;ResetPads();
+            SetGloves();
+            if(a.Spell==Knife&&blade67?.Local==true)Sound("bladeDraw",.6f);
+            else if(sheathe&&blade67?.Local==true)Sound("bladeAway",.56f);
+            else Sound("equip",.52f);
             if(Launcher(a.Spell))ReloadTube(a);
         }
     }

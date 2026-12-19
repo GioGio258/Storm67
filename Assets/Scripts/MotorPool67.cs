@@ -98,16 +98,6 @@ public partial class Frontline
         }
         return best;
     }
-    Vector3 RotorStart(int t,bool escort){
-        if(Naval)return RotorBerth(t,escort);
-        var p=rotorBase[t];
-        if(!escort)return p;
-        var f=Flat(InitialHQ(1-t)-InitialHQ(t)).normalized;
-        var at=InitialHQ(t)+Y(90)*f*12;
-        at.y=Max(p.y+26,Height(at)+22);
-        if(TraceGround(at,out var roof,106,40))at.y=Max(at.y,roof.point.y+12);
-        return at;
-    }
     Vector3 FrontBoat(FrontPlan f,Rig r,out float direction){
         var home=f.bases[r.homeTeam];float best=1e8f;
         Vector3 answer=r.pad;direction=r.homeYaw;
@@ -126,15 +116,16 @@ public partial class Frontline
         filledPads.Add(answer);return answer;
     }
     Vector3 FrontAir(FrontPlan f,Rig r,out float heading){
-        if(Naval){heading=r.homeYaw;return r.pad;}
+        // Helicopters return to a real runway or flight deck across all sectors.
+        if(Naval||r.Rotor){heading=r.homeYaw;return r.pad;}
         var home=f.bases[r.homeTeam];var target=f.flags[r.homeTeam];
         Vector3 forward=Flat(target-home).normalized;
         if(forward.sqrMagnitude<.1f)forward=Y(r.homeYaw)*Vector3.forward;
         heading=Heading(forward);
-        // The reserve and its escort use separate air lanes. Airfield service
+        // Fixed-wing aircraft use separate air lanes. Airfield service
         // remains at the original HQ; this is only the future insertion point.
-        Vector3 pos=home-forward*(r.Wing?13:4)+Y(90)*forward*(r.automatic?-17:17);
-        pos.y=Max(home.y+45,arena==0?45:82)+(r.Wing?23:0)+(r.automatic?21:0);
+        Vector3 pos=home-forward*13+Y(90)*forward*(r.automatic?-17:17);
+        pos.y=Max(home.y+45,arena==0?45:82)+23+(r.automatic?21:0);
         if(TraceGround(pos,out var roof,112,176))pos.y=Max(pos.y,roof.point.y+24);
         return InTheatre(pos,true)?pos:r.pad;
     }
@@ -191,8 +182,12 @@ public partial class Frontline
         return true;
     }
     bool DeployReserve(Rig r)=>r.reserved||page==Page.Deploy&&r.team==side&&deployCar==r.type&&Available(r.type,side)==r;
-    bool WaitingForCrew(Rig r)=>!r.blocked&&!DeployReserve(r)&&r.Empty&&r.hp>0&&r.Speed<3&&
-        Distance(r.pad,r.pos)<=16&&Time.time>=r.crewReady;
+    // A hidden launch has no hull to keep the pad clear. Wait for traffic
+    // instead of materialising a piloted aircraft inside another vehicle.
+    bool RotorApronClear(Rig r)=>!r.Rotor||!r.Parked||
+        !Physics.CheckBox(r.pos+Up(1.63f),V(2.72f,1.54f,4.18f),Y(r.yaw),AllRigs|AllMen,QueryTriggerInteraction.Ignore);
+    bool WaitingForCrew(Rig r,bool pilotAtPad=false)=>!r.blocked&&!DeployReserve(r)&&r.Empty&&r.hp>0&&r.Speed<3&&
+        Distance(r.pad,r.pos)<=16&&Time.time>=r.crewReady&&(pilotAtPad||RotorApronClear(r));
     // Sea and air berths can be outside the active infantry sector. Their
     // pilots wait on the deployment roster, not on the road or in the water.
     bool QueuePilot(Unit u){
@@ -213,8 +208,14 @@ public partial class Frontline
             int index=r.id%10;
             if(index==3)index=8; // city only, keep the player's squad together
             Unit u=actors.Find(a=>a.team==r.team&&slot(a)==index&&a!=player);
-            if(u==null||!u.Live||u.glide||u.ride!=null||u.standby!=null)continue;
-            PlaceDriver(u,r,false);
+            if(u!=null&&u.Live&&!u.glide&&u.ride==null&&u.standby==null&&PlaceDriver(u,r,false))continue;
+            // Team sizes and bike quotas can leave the nominal slot in a
+            // pilot queue. Select another active infantryman, never that pilot.
+            foreach(var candidate in actors){
+                if(candidate.team!=r.team||candidate==player||candidate==u||!candidate.Live||candidate.glide||
+                    candidate.ride!=null||candidate.standby!=null||slot(candidate)<4)continue;
+                if(PlaceDriver(candidate,r,false))break;
+            }
         }
     }
     bool PlaceDriver(Unit u,Rig r,bool fresh){
@@ -254,7 +255,7 @@ public partial class Frontline
     }
     void DeployDriver(Unit u,Rig r){
         Spawn(u,r.pos+Up(1.3f));
-        if(SendDriver(u,r))return;
+        if(SendDriver(u,r,true))return;
         u.goal=CurrentFocus(u.team);
         Teleport(u,LegalReturn(Landing(HQ(u.team),u.team),u.team,u.goal));
     }
@@ -304,8 +305,8 @@ public partial class Frontline
             if(candidate!=null)SendDriver(candidate,r);
         }
     }
-    bool SendDriver(Unit u,Rig r){
-        if(!WaitingForCrew(r)||!Board(u,r))return false;
+    bool SendDriver(Unit u,Rig r,bool pilotAtPad=false){
+        if(!WaitingForCrew(r,pilotAtPad)||!Board(u,r))return false;
         botBoardings++;r.automatic=true;
         u.goal=Assault?FirstActive+(slot(u)%2):Middle(u.team);
         u.planAt=Time.time+Random.Range(3f,6f);

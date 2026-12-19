@@ -6,7 +6,7 @@ using static Clay;
 public partial class Frontline
 {
     // The imported street grid, palace and hotel all have different norths.
-    static bool HotelBreach=>arena==1&&Assault;
+    static bool StripVenues=>arena==1;
     static Vector3 Palace(float x,float y,float z)=>XZ(108,-20)+Y(-10)*V(x,y,z);
     static Vector3 Hotel(float x,float y,float z)=>XZ(-68,-52)+Y(-34)*V(x,y,z);
     const float GalleryLevel=5.5f, RoofLevel=17, Oculus=8.5f;
@@ -17,9 +17,9 @@ public partial class Frontline
         }
         return coords;
     }
-    void LocateRotunda(){
+    static void LocateRotunda(LayoutInfo plan){
         // Establish the new defaults before applying any saved capture-zone scaling.
-        var f=System.Array.Find(layout.points,p=>p.id=="2B");
+        var f=System.Array.Find(plan.points,p=>p.id=="2B");
         f.name="穹顶礼堂";f.x=108;f.z=-20;f.alt=.12f;
         f.outline=HallPlan(-14,-7,-8,-12,8,-12,14,-7,14,7,8,12,-8,12,-14,7);
         f.entries=HallPlan(-44,-5,44,5);
@@ -39,12 +39,12 @@ public partial class Frontline
             routes[k]=0;albedo[3*k]=205;albedo[3*k+1]=189;albedo[3*k+2]=162;
         }
     }
-    static byte[] CarveLobbies(Facade tile,byte[] runs){
+    byte[] CarveLobbies(Facade tile,byte[] runs){
         var p=tile.center;
         if(tile.scale!=.25f||p.z< -108||p.z>25||p.x< -125||p.x>170||
            (p.x>32&&p.x<48)||p.x<40&&p.z> -8)return runs;
         return BuildingGeometry67.FilterRuns(System.Array.Empty<BuildingGeometry67.Room>(),
-            runs,tile.origin.x,tile.origin.y,tile.origin.z,0,LobbyCut);
+            runs,tile.origin.x,tile.origin.y,tile.origin.z,0,ReplaceStripCell67);
     }
     static bool LobbyCut(float x,float y,float z,int finish=0){
         if(y<-.5f)return false;
@@ -71,9 +71,13 @@ public partial class Frontline
         }
         if(y>=10.75f||x>26||z> -14)return false;
         float s=.82903757f*(x+68)+.5591929f*(z+52),t=-.5591929f*(x+68)+.82903757f*(z+52);
+        if(MarketCut67(s,t,y))return true;
         if(Abs(s)<38&&t> -15.5f&&t<2)return true;
         if(Abs(s)<8.8f&&t> -32&&t<=-15.5f)return true;
-        if(Abs(s)<1.85f&&t> -35&&t<=-32&&y<9)return true;
+        // The original overhanging parade parapet stood in front of the
+        // replacement balcony. Open its width, preserving the high vault
+        // and the street under it beyond the new pedestrian threshold.
+        if(Abs(s)<8.97f&&t> -36.7f&&t<=-32&&(t> -34.68f||y>3.05f))return true;
         if(y<4.5f&&Abs(s)<41&&t> -19&&t<5&&
            (Abs(t+6.7f)<2.3f||Abs(Abs(s)-24)<2.6f))return true;
         if(x> -6&&x<16&&z> -69&&z< -46)return true;

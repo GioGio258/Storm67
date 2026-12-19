@@ -51,7 +51,7 @@ public partial class Frontline
         foreach(var f in foliage){
             int k=(int)f[0];
             float x=f[1],z=f[2];
-            if(HotelBreach&&LobbyCut(x,1,z))continue;
+            if(StripVenues&&LobbyCut(x,1,z))continue;
             if(k<4){
                 var tree=PropAt(plantKinds[k],x,z,f[3],f[4],f[5]-.092f);
                 if(Naval)nativeNavalTrees.Add(tree);
@@ -98,9 +98,9 @@ public partial class Frontline
         }
     }
     bool FreeForProp(Vector3 p,float w){
-        if(Foundation(p,w)||UpperLane(p)||HotelBreach&&LobbyCut(p.x,1,p.z)||SitePalaceAt(p.x,p.z,3.2f))return false;
+        if(Foundation(p,w)||UpperLane(p)||StripVenues&&LobbyCut(p.x,1,p.z)||SitePalaceAt(p.x,p.z,3.2f))return false;
         // Don't put lamp posts or scenery in the grid cells connecting registered spawn markers.
-        foreach(var rec in layout.points){
+        foreach(var rec in BuildingSites67){
             if(Abs(rec.x-p.x)>65||Abs(rec.z-p.z)>65)continue;
             for(int j=0;j<rec.spawns.Length;j+=2){
                 if(Abs(p.x-rec.spawns[j])<w+1.52f&&Abs(p.z-rec.spawns[j+1])<w+1.52f)return false;

@@ -158,7 +158,8 @@ public partial class Frontline
         if(PcAutomated)yield return DesktopTrial();
         else
 #endif
-        if(Command("-s67-sights"))yield return SightTrial();
+        if(Command("-s67-arms")&&Command("-blade"))yield return BladeTrial67();
+        else if(Command("-s67-sights"))yield return SightTrial();
         else if(Command("-s67-arms")||Command("-s67-reloads")&&armLib!=null)yield return CheckArmLibrary();
         else if(vr)yield return PicoTrial();
         else if(StudioQA&&Command("-cityparts"))yield return CityTrial();
@@ -200,6 +201,7 @@ public partial class Frontline
         else if(Command("-s67-surge"))yield return StormCheck();
         else if(Command("-s67-tour"))yield return SurveyCheck();
         else if(Command("-s67-district"))yield return DistrictCheck();
+        else if(Command("-s67-architecture")&&Command("-paneactions"))yield return PaneTrial67();
         else if(Command("-s67-architecture")&&Command("-bearingscan"))yield return SurveyTopology67();
         else if(Command("-s67-architecture")&&Command("-supports"))yield return StructuralTrial67(true);
         else if(Command("-s67-architecture")&&Command("-passages"))yield return SurveyPassages67();

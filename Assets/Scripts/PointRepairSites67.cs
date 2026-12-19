@@ -9,7 +9,7 @@ public partial class Frontline {
     Stream RestoreObjectiveTiles67(Stream input){
         restoredOpenings67.Clear();
         if(vr||!input.CanSeek)return input;
-        string key=(arena==0?"Wake":"Strip")+(Assault?"Breach":"Conquest")+"Repair67";
+        string key=arena==1?"StripRepair67":Assault?"WakeBreachRepair67":"WakeConquestRepair67";
         var asset=Resources.Load<TextAsset>("Tide/"+key);
         if(!asset)return input;
         try{return new PointRepairStream67(input,asset.bytes,Allow,restoredOpenings67);}

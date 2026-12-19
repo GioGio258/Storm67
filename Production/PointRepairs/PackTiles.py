@@ -37,8 +37,10 @@ def pack(name,stockFolder):
   end=base+40+8*(a+b+c+d)+6*n
   if t==0:starts[(round(x/16),round((y+8)/16),round(z/16))]=(base,end)
   base=end
- for mode in [0,1]:
-  subset=[r for r in rows if r[0][1]&(1<<mode)]
+ # The Strip surveys overlap, but their unique edits are disjoint. Both
+ # game types use every opening and pier, from one shared resource.
+ for mode in ([None] if name=='Strip' else [0,1]):
+  subset=rows if mode is None else [r for r in rows if r[0][1]&(1<<mode)]
   # Cross-tile features are admitted or rejected as an entire group.
   groups=[]
   for header,ed in subset:
@@ -61,7 +63,7 @@ def pack(name,stockFolder):
     q=encode(g,key[0]*16,key[1]*16-8,key[2]*16)
     gz=gzip.compress(delta(original,q),6,mtime=0)
     put('qiii',a,b-a,len(q),len(gz));out.write(hashlib.sha256(original).digest());out.write(gz)
-  key=name+('Breach' if mode else 'Conquest')+'Repair67.bytes'
+  key=name+('' if mode is None else 'Breach' if mode else 'Conquest')+'Repair67.bytes'
   (dest/key).write_bytes(out.getvalue());print(key,len(groups),len(out.getvalue()),flush=True)
 if __name__=='__main__':
  for m in ['Wake','Strip']:pack(m,pathlib.Path(sys.argv[1]))

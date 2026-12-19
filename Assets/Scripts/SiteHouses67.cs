@@ -14,18 +14,18 @@ public partial class Frontline
         "一号机库" or "南岸库区" or "西侧仓区"=>ReferenceUse.Cargo,
         "储油区"=>ReferenceUse.Pump,
         "北湾小岛" or "北湾滩头" or "营区码头" or "西港船坞" or "沉船平台"=>ReferenceUse.Dock,
-        "奥林匹斯" or "酒店大堂" or "礼堂花园"=>ReferenceUse.Reception,
+        "奥林匹斯" or "酒店大堂" or "礼堂花园" or "穹顶礼堂"=>ReferenceUse.Reception,
         "克拉广场" or "艺廊酒店" or "西侧艺廊" or "东侧艺廊" or "空中庭院"=>ReferenceUse.Gallery,
         "排水隧道"=>ReferenceUse.Utility,_=>ReferenceUse.None
     };
     bool RotundaReserve(float x,float z){
-        if(!HotelBreach)return false;
+        if(!StripVenues)return false;
         var local=Y(10)*(XZ(x,z)-Palace(0,0,0));
         return Abs(local.x)<48&&local.z> -35.9f&&local.z<25.9f;
     }
     ReferenceUse NearbyReferenceUse(float x,float z){
         float shortest=54*54;ReferenceUse use=ReferenceUse.None;
-        foreach(var site in layout.points){
+        foreach(var site in BuildingSites67){
             float dist=(site.x-x)*(site.x-x)+(site.z-z)*(site.z-z);
             var candidate=ReferenceFor(site.name);
             if(dist<shortest&&candidate!=ReferenceUse.None){shortest=dist;use=candidate;}
@@ -172,7 +172,7 @@ public partial class Frontline
             if(BridgeFoot(at.x,at.z)||Wet(at)||Abs(Soil(at.x,at.z)-p.y)>.17f||
                 Foundation(at,.51f)||RotundaReserve(at.x,at.z)||SitePalaceAt(at.x,at.z,3.6f))return false;
         }
-        foreach(var s in layout.points){
+        foreach(var s in BuildingSites67){
             if(Flat(XZ(s.x,s.z)-p).sqrMagnitude<8.65f*8.65f)return false;
             foreach(var coords in new[]{s.spawns,s.entries})
                 for(int k=0;k<coords.Length;k+=2)if(Flat(XZ(coords[k],coords[k+1])-p).sqrMagnitude<5.4f*5.4f)return false;

@@ -33,7 +33,7 @@ public partial class Frontline
     }
     void ShowFrontMask(){
         if(ui==null)return;
-        ui.front=Assault&&frontsReady&&!walking?liveFront.chart:null;
+        ui.front=Assault&&frontsReady&&!walking&&page!=Page.Studio?liveFront.chart:null;
         ui.frontParams=new Vector4(side,NX,NZ,ui.front?1:0);
         ui.frontScale=new Vector4(limitX,limitZ,CW,CH);
     }

@@ -46,6 +46,9 @@ desktop.ini
 /Assets/StreamingAssets/LocalBody67.pack
 /Assets/StreamingAssets/LocalBody67.pack.meta
 /Assets/StreamingAssets/LocalBody67*.partial.meta
+/Assets/StreamingAssets/LocalBlade67.pack
+/Assets/StreamingAssets/LocalBlade67.pack.meta
+/Assets/StreamingAssets/LocalBlade67*.partial.meta
 
 # Local .NET gait and load-path checks
 /Production/SprintSlideChecks/bin/

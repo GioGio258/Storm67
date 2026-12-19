@@ -73,7 +73,9 @@ public partial class Frontline
         int pale=arena==0?0xBFB9A0:0xBEAEA2;
         int baseCol=arena==0?0x878675:0x837C75;
         int accent=arena==0?0x305C5D:0x514961;
-        var q=Y(shape<3?0:90);
+        bool palace=StripVenues&&zone==3;
+        var q=Y((shape<3?0:90)-(palace?10:0));
+        if(palace){pale=Travertine;baseCol=Basalt;accent=Brass;}
         var b=new Batch();
         b.B(0,-.021f,0,w+.089f,.47f,thick+.11f,0x4F5554);
         b.B(0,h*.48f,0,w,h*.97f,thick,baseCol);
@@ -95,6 +97,13 @@ public partial class Frontline
         for(int s=-1;s<=1;s+=2){
             b.B(s*(w*.5f-.092f),h*.52f,0,.142f,h,.996f,metal);
             b.B(s*(w*.5f-.095f),h*.756f,0,.177f,.212f,1.012f,0xD3A148);
+        }
+        if(palace){
+            b.B(0,h+.042f,0,w+.14f,.095f,1.04f,Brass);
+            for(int j=-1;j<=1;j++)for(int s=-1;s<=1;s+=2){
+                b.B(j*w/3,h*.435f,s*.49f,w/3-.093f,.27f*h,.056f,0x165054);
+                for(int n=-2;n<=2;n++)b.B(j*w/3+n*.178f,h*.435f,s*.525f,.069f,(.21f-.05f*Abs(n))*h,.04f,Brass);
+            }
         }
         var go=b.Place( "可破坏掩体 · "+Letter(zone),at);go.transform.rotation=q;
         var col=Solid(go,Up((h-.213f)*.5f),V(w,h+.213f,thick+.064f));

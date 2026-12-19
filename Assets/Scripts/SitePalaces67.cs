@@ -203,21 +203,24 @@ public partial class Frontline
             void WP(float u,float cy,float len,float hh,float thick,int c,float a=1f){
                 if(ax)pb.P(u,cy,fx,len,hh,thick,c,a);else pb.P(fx,cy,u,thick,hh,len,c,a);
             }
-            WP(um,y0-.05f,w+.3f,.14f,th+.16f,gold);
-            WP(um,y1+.07f,w+.34f,.16f,th+.2f,brass);
-            WP(um,y1+.212f,w+.18f,.14f,th+.14f,stone);
+            // The surround stays on the wall. Only the glazing and the
+            // fine muntins spanning its opening go with a broken window.
+            WA(ax,fx,um,y0-.05f,.14f,w+.3f,th+.16f,gold);
+            WA(ax,fx,um,y1+.07f,.16f,w+.34f,th+.2f,brass);
+            WA(ax,fx,um,y1+.212f,.14f,w+.18f,th+.14f,stone);
             foreach(float k in new[]{-1f,1f})
-                WP(um+k*(w*.5f+.02f),(y0+y1)*.5f,.13f,h+.14f,th+.14f,brass);
+                WA(ax,fx,um+k*(w*.5f+.02f),(y0+y1)*.5f,h+.14f,.13f,th+.14f,brass);
             int bars=Max(1,RoundToInt(w/.72f));
             for(int i=1;i<bars;i++)
                 WP(u0+w*i/bars,(y0+y1)*.5f,.06f,h+.026f,th+.106f,brass);
             WP(um,y0+h*.62f,w-.082f,.07f,th+.118f,brass);
             WP(um,y0+h*.3f,w-.082f,.055f,th+.118f,brass);
-            WP(um,y1+.01f,w-.25f,.07f,th+.24f,opal);
-            // Below one ordinary rifle impact after the small-hit multiplier.
+            WA(ax,fx,um,y1+.01f,.07f,w-.25f,th+.24f,opal);
             var frame=Part(pb,"CampWindow",.30f,glass,"营地窗");
-            // One continuous pane, two-sided. It shares the frame's lifetime
-            // and collider. Natural light passes through to the stair landings.
+            var box=frame.GetComponent<BoxCollider>();
+            box.center=ax?V(um,y0+h*.5f,fx):V(fx,y0+h*.5f,um);
+            box.size=ax?V(w,h,.065f):V(.065f,h,w);
+            scenery[box].pos=box.transform.TransformPoint(box.center);
             var pane=new Batch();
             float sign=Mathf.Sign(fx);
             var u=ax?Vector3.right:Vector3.forward;

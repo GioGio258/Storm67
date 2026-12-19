@@ -114,7 +114,16 @@ public partial class Frontline
                 "settled cover touches the ground and avoids vehicle lanes");
             foreach(var b in barriers){
                 if(b.ruin||!b.rubble||b.label!="坍塌残骸")continue;
-                bool touching=b.bounds.min.y<=Soil(b.origin.x,b.origin.z)+.1f;
+                float grade=float.PositiveInfinity;
+                bool clear=true;
+                for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+                    float x=b.origin.x+dx*b.width*.53f,z=b.origin.z+dz*b.depth*.53f;
+                    grade=Min(grade,Soil(x,z));
+                    clear&=!RoadAt(x,z);
+                }
+                Check(b.bounds.min.y<=grade+.001f,$"bed reaches terrain {b.origin:F3} bed={b.bounds.min.y:F3} grade={grade:F3}");
+                Check(clear,"entire rubble footprint clears vehicle lanes "+b.origin);
+                bool touching=true;
                 for(int j=1;j<b.pieces.Count;j++){
                     bool joins=false;
                     var piece=b.pieces[j];var box=new Bounds(piece.p,piece.s);
@@ -124,7 +133,7 @@ public partial class Frontline
                     }
                     touching&=joins;
                 }
-                Check(touching&&!RoadAt(b.origin.x,b.origin.z),"all fragments seat on a supported slab outside traffic");
+                Check(touching,"all fragments connect to the bed "+b.origin);
             }
             var stats=new HitStats();
             pile.Damage(this,pile.origin+Up(.18f),1.42f,6.5f,ref stats);

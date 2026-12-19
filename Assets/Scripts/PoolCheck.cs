@@ -19,9 +19,9 @@ public partial class Frontline
                 foreach(var site in sites)if(site.id/2!=stage&&!GroundZone(t,site.pos))locked++;
                 Check(locked>=SiteCount-3,"distant sectors excluded "+locked);
             }
-            foreach(var r in fleet)if(r.team==t){
+            foreach(var r in fleet)if(r.team==t&&!r.mapOff){
                 if(r.Air){
-                    Check(Naval?AtSea(r.pad.x,r.pad.z)==t:stage==0?Distance(r.pad,InitialHQ(t))<AirServiceRadius:
+                    Check(Naval?AtSea(r.pad.x,r.pad.z)==t:stage==0||r.Rotor?Distance(r.pad,InitialHQ(t))<AirServiceRadius:
                         InTheatre(r.pad,true)&&Flat(r.pad-HQ(t)).sqrMagnitude<42*42,"safe air reserve "+r.id);
                     Check(InPlay(t,HQ(1-t),r)&&InPlay(t,XZ(-499,456),r),"aircraft full range "+r.id);
                 }else if(r.Land){
@@ -29,8 +29,8 @@ public partial class Frontline
                         Distance(r.pad,RoadBase(t))<(Assault&&arena==1&&stage>0?93:BaseRadius)&&Land(r.pad),
                         "ground berth legal or explicitly deferred "+r.id+" "+r.pad);
                     bool clear=true;
-                    foreach(var other in fleet)if(!r.berthDeferred&&!other.berthDeferred&&other!=r&&other.team==t&&
-                        (other.Land||other.Rotor&&other.reserved)&&Distance(other.pad,r.pad)<6.71f)clear=false;
+                    foreach(var other in fleet)if(!r.berthDeferred&&!other.berthDeferred&&other!=r&&other.team==t&&!other.mapOff&&
+                        (other.Land||other.Rotor)&&Distance(other.pad,r.pad)<(r.Bike||other.Bike?3.58f:6.71f))clear=false;
                     Check(clear,"separate parking "+r.id);
                 }else Check(InPlay(t,r.pad,r)&&Sailable(r.pad)&&
                     (stage>0||(t==0?r.pad.z>255:r.pad.z< -70)),"valid shore berth "+r.id);
@@ -42,7 +42,8 @@ public partial class Frontline
         EnterRound(true);player.invulnerable=Time.time+80;
         CheckBases();
         int prepared=actors.FindAll(u=>u.standby!=null&&u.Live).Count;
-        Check(prepared>=(arena==0?6:8)&&actors.TrueForAll(u=>u.standby==null||
+        int onMap=fleet.FindAll(r=>r.Land&&!r.mapOff&&!r.reserved).Count;
+        Check(prepared>=Min(6,onMap)&&actors.TrueForAll(u=>u.standby==null||
             !u.standby.reserved&&u.standby.team==u.team&&(u.standby.Land?GroundZone(u.team,u.Pos):!u.Live&&u.lives==0)),
             "drivers near public parking "+prepared);
         Check(actors.FindAll(u=>u.standby!=null&&!u.standby.Land).Count==(arena==0?6:4),"air and sea crew awaiting deployment");
@@ -58,13 +59,14 @@ public partial class Frontline
             "crew never takes the player's public vehicle");
         for(int t=0;t<2;t++){
             int driving=fleet.FindAll(r=>r.team==t&&!r.reserved&&r.driver!=null).Count;
-            int publicCount=fleet.FindAll(r=>r.team==t&&!r.reserved).Count;
+            int publicCount=fleet.FindAll(r=>r.team==t&&!r.reserved&&!r.mapOff).Count;
             Check(driving>=publicCount-1,"AI dispatch "+t+" drivers="+driving+"/"+publicCount);
             Check(fleet.TrueForAll(r=>r.team!=t||r.reserved||r.Land||r.driver!=null),"pilot assigned "+t);
             Check(fleet.TrueForAll(r=>r.team!=t||!r.reserved||r.Empty),"reserve left to deployment "+t);
             for(int j=0;j<vehicles.Length;j++){
+                if(IsBike(j)){Check(Available(j,t)==null,"bikes are map-only");continue;}
                 var one=fleet.Find(r=>r.team==t&&r.type==j&&r.reserved);
-                Check(Available(j,t)==one&&one!=null,"ready on deployment "+t+" type="+j+" v="+one.Speed+" blocked="+one.blocked+" d="+Distance(one.pos,one.pad));
+                Check(Available(j,t)==one&&one!=null,"ready on deployment "+t+" type="+j);
             }
         }
         var car=fleet.Find(r=>r.team==side&&!r.reserved&&r.Land&&r.driver!=null&&r.driver!=player);

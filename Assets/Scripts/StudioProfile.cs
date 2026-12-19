@@ -98,6 +98,7 @@ public partial class Frontline
         if(new FileInfo(path).Length>12000000)throw new InvalidDataException("Size");
         var file=JsonUtility.FromJson<StudioFile>(File.ReadAllText(path));
         if(!ValidStudio(file))throw new InvalidDataException("Format");
+        ShareCableSlots67(file.rules);
         return file;
     }
     void LoadStudio(){
@@ -162,11 +163,12 @@ public partial class Frontline
             undisturbed[k]=elevations[k]=(short)Clamp(baseHeight[k]+edit[i+1],-32767,32767);
         }
     }
-    static int ZoneSavePoint(int k)=>WakeConquest?WakeLayout67.SavePoint(k):k;
-    static StudioZone ZoneChange(StudioRules s,int k){
-        int saved=ZoneSavePoint(k);
+    static int ZoneSavePoint(int k,Battle game)=>arena==0&&game==Battle.Conquest?WakeLayout67.SavePoint(k):k;
+    static StudioZone ZoneChange(StudioRules s,int k)=>ZoneChange(s,k,mode);
+    static StudioZone ZoneChange(StudioRules s,int k,Battle game){
+        int saved=ZoneSavePoint(k,game);
         for(int i=0;i<s.zones.Count;i++){
-            var z=s.zones[i];if(z.map==arena&&z.game==(int)mode&&z.point==saved)return z;
+            var z=s.zones[i];if(z.map==arena&&z.game==(int)game&&z.point==saved)return z;
         }
         return null;
     }

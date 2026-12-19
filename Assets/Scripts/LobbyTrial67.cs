@@ -28,13 +28,13 @@ public partial class Frontline
             yield break;
         }
         Check(rotundaBuilt,"gold rotunda was built by the production scene loader");
-        Check(HotelBreach&&sites[3].layered&&InFootprint(sites[3],Palace(0,.15f,0))&&
-            !InFootprint(sites[3],XZ(104,4))&&!RoadAt(108,-20),"indoor 2B");
+        Check(StripVenues&&sites[3].layered&&InFootprint(sites[3],Palace(0,.15f,0))&&
+            (!Assault||!InFootprint(sites[3],XZ(104,4)))&&!RoadAt(108,-20),"indoor "+Letter(3));
         for(int team=0;team<2;team++){
             int goalCell=Nearest(Entry(3,team),false,4);
-            Check(feet[3][goalCell]<INF,"AI reaches 2B from side "+team);
+            Check(feet[3][goalCell]<INF,"AI reaches "+Letter(3)+" from side "+team);
         }
-        Check(!InFlag(sites[3],Palace(11,17,0))&&InFlag(sites[3],Palace(11,.15f,0)),"roof excluded from capture");
+        Check(!InFlag(sites[3],Palace(0,17,0))&&InFlag(sites[3],Palace(0,.15f,0)),"roof excluded from capture");
         Check(!blocks.Exists(h=>h.style==4)&&Distance(FlagBase67(3),Palace(0,.15f,0))<3.9f,"real flag in the hall with no kiosk at renovated objectives");
         void Passage(Vector3 a,Vector3 b,string name){
             int n=Max(1,CeilToInt((b-a).magnitude*4));
@@ -83,9 +83,12 @@ public partial class Frontline
         // The trial is already in a live round. Use the same destination
         // as the lobby shortcut without trying to start a second round.
         walking=true;
-        WalkJump(cables.Count+System.Array.FindIndex(layout.points,p=>p.id=="2B"));
+        WalkJump(cables.Count);
+        Check(Distance(Focus,Hotel(1.09f,1.50f,-29.42f))<2.4f,"A and 1A share hotel entrance");
+        WalkJump(cables.Count+System.Array.FindIndex(layout.points,p=>p.id==(Assault?"2B":"D")));
         Check(walking&&walkIndex==cables.Count+3&&Corridor(Focus,Palace(0,0,10),Palace(0,0,19),2)&&Focus.y<1.3f,
-            "direct Breakthrough 2B free-walk entrance opens in the actual rotunda");
+            "direct "+Letter(3)+" free-walk entrance opens in the actual rotunda");
+        yield return OlympusTrial67();
         foreach(string label in new[]{"天鹅绒卡座","礼堂 · 水晶环灯","黄铜镶边吧台","鎏金棕榈盆景"}){
             var item=blocks.Find(h=>h.label==label);
             var hit=new HitStats();item.Damage(this,item.bounds.center,4.9f,500,ref hit);

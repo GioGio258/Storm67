@@ -18,7 +18,9 @@ public partial class Frontline
     [System.Serializable] sealed class AreaInfo {public LayoutInfo conquest,breakthrough;}
     [System.Serializable] sealed class RoutesInfo {public AreaInfo[] regions;}
 #pragma warning restore 0649
-    LayoutInfo layout;
+    LayoutInfo layout,alternateLayout;
+    FlagInfo[] buildingSites67;
+    FlagInfo[] BuildingSites67=>buildingSites67??layout.points;
     float[][] garages;
     bool openedBreach;
     int SiteCount=>layout.points.Length;
@@ -37,9 +39,17 @@ public partial class Frontline
     void ReadPlacements(){
         var area=JsonUtility.FromJson<RoutesInfo>(Resources.Load<TextAsset>("Tide/Routes").text).regions[arena];
         openedBreach=Assault;
+        // Retain the other marker table for the editor, with exactly the
+        // same corrected geometry as the live round. No terrain is re-read.
+        if(arena==0)LocateCay67(area.breakthrough);
+        else{
+            LocateRotunda(area.breakthrough);
+            var all=new List<FlagInfo>(area.conquest.points);
+            all.AddRange(area.breakthrough.points);
+            buildingSites67=all.ToArray();
+        }
         layout=openedBreach?area.breakthrough:area.conquest;
-        if(HotelBreach)LocateRotunda();
-        if(arena==0&&openedBreach)LocateCay67();
+        alternateLayout=openedBreach?area.conquest:area.breakthrough;
         ReadStudioZones();
         if(positions.Length!=(arena==0?WakeLayout67.OriginalConquestCount:area.conquest.points.Length)+2)
             throw new System.IO.InvalidDataException("Map and flag table differ. Run Map67 again.");
@@ -126,7 +136,7 @@ public partial class Frontline
     // Classify the flag's core once, before the pole is added. Small awnings and
     // individual posts should not turn a whole open-air capture area into an interior.
     const float FloorTolerance=3.0f;
-    static void ClassifySite(Site a){
+    static void ClassifySite(Site a,bool drain){
         int covered=0;
         for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++){
             var p=a.pos+XZ(x*1.65f,z*1.65f);
@@ -135,7 +145,7 @@ public partial class Frontline
         }
         a.upperSamples=covered;
         // The dedicated culvert runs beyond the deck through two open ramps.
-        a.layered=Drain(a.id)||covered>=13;
+        a.layered=drain||covered>=13;
     }
     static bool OnCaptureLevel(Site a,Vector3 p)=>!a.layered||Abs(p.y-a.pos.y)<=a.tolerance;
     bool InFlag(Site a,Vector3 p)=>OnCaptureLevel(a,p)&&InFootprint(a,p);
@@ -149,8 +159,7 @@ public partial class Frontline
         }
         return inside;
     }
-    void TraceArea(Batch b,Site flag){
-        var v=layout.points[flag.id].outline;
+    void TraceArea(Batch b,Site flag,float[] v){
         for(int i=0,j=v.Length-2;i<v.Length;j=i,i+=2){
             var from=XZ(v[j],v[j+1]);var to=XZ(v[i],v[i+1]);var ray=to-from;
             if(ray.sqrMagnitude<.001f)continue;

@@ -19,9 +19,6 @@ public partial class Frontline
                 Furnish(Palace(s*21,.14f,k*1.96f),SalonPiece.Palm,k);
                 Furnish(Palace(s*33,.14f,k*1.8f),SalonPiece.Banquette,k);
                 Furnish(Palace(s*26.5f,17,k*4),SalonPiece.Console,k);
-                Furnish(Hotel(s*16,k<0?.14f:5.52f,-2.1f),SalonPiece.Banquette,1);
-                Furnish(Hotel(s*5,k<0?.14f:5.52f,-19),SalonPiece.Palm,k);
-                Furnish(V(4+s*4,k<0?.14f:5.52f,-49),SalonPiece.Console,1);
             }
             Furnish(Palace(s*12,.14f,0),SalonPiece.Console,s);
         }

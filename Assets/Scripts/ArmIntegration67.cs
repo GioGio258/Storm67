@@ -25,6 +25,7 @@ public partial class Frontline {
     void OpenArmPack(){
         System.Array.Clear(sightPowers,0,sightPowers.Length);
         if(vr)return;
+        blade67=BladeLibrary67.Open(Command("-stockarms"));
         if(!Command("-stockarms")){
             wardrobe=OpenLibrary67("LocalBody67.pack",true);
             armLib=OpenLibrary67("LocalArms67.pack",false);
@@ -35,7 +36,7 @@ public partial class Frontline {
     }
     void CloseArmPack(){
         ReleaseSightPreview();
-        ResetLocalActor();wardrobe?.Dispose();wardrobe=null;
+        ResetLocalActor();blade67?.Dispose();blade67=null;wardrobe?.Dispose();wardrobe=null;
         foreach(var t in displayGuns.Values)if(t)Destroy(t);
         ArmView67.ResetLens();displayGuns.Clear();armLib?.Dispose();armLib=null;
     }
@@ -104,6 +105,7 @@ public partial class Frontline {
     // Bake rigid low-detail pieces once per slot. Crowd instances share all meshes and materials.
     Transform WeaponDisplay(int k,Transform parent,int coat,bool lobby=false,bool personal=false){
         string name=lobby?equipment[k]:CrowdModel(k);
+        if(k==Knife&&blade67!=null)return blade67.Instance(name,parent).transform;
         if(armLib!=null&&InfantryTuning67.Get(k,out var t)){
             if((lobby||personal)&&installed[k].index!=0){
                 // Only the owner gets the personalised mount. Crowd meshes stay shared.

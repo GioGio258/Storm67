@@ -75,7 +75,7 @@ public partial class Frontline
             if((i==0?da:db)<92*92&&InFootprint(sites[f.first+i],p))shared=true;
         }
         // Keep both ends of the hotel crossing and their stairs in the first sector.
-        if(HotelBreach&&f.first==0&&p.x<24&&LobbyCut(p.x,1,p.z))shared=true;
+        if(StripVenues&&f.first==0&&p.x<24&&LobbyCut(p.x,1,p.z))shared=true;
         if(Min(da,db)<27*27)return 3;
         byte zone=0;
         for(int t=0;t<2;t++){

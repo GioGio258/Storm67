@@ -86,7 +86,7 @@ public partial class Frontline {
                 yield return Snap("Actor"+i+"Knife",true,800,450);
                 InspectGear(player);examineEnd=Time.time+1.38f;
                 yield return Snap("Actor"+i+"Spin",true,800,450);examineEnd=0;
-                Check(usingToolSkin&&toolBody&&toolBody.gameObject.activeSelf,"equipment hands "+i);
+                Check(blade67!=null?bladeArms67&&bladeArms67.gameObject.activeSelf:usingToolSkin&&toolBody&&toolBody.gameObject.activeSelf,"equipment hands "+i);
             }
         }
     }

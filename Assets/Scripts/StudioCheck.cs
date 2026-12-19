@@ -62,6 +62,7 @@ public partial class Frontline
         Check((Quaternion.Inverse(after)*(pivot-orbited)-originalRay).magnitude<.001f,
             "orbit preserves the clicked world point under the cursor");
     }
+    static float labDefaultResistance;
     IEnumerator StudioCheck(){
         if(loadStep!=0){checks=roundChecks;errors=roundErrors;}
         if(loadStep==1){
@@ -114,7 +115,7 @@ public partial class Frontline
             Check(!Applied&&CheckStudioFloor(labSampleBase),"stock terrain and physics when switched off");
             Check(impact[0]==stockItems[0].power&&lenses[0].hip==stockLenses[0].hip&&fleet.TrueForAll(r=>r.max==armor[r.type]),"global tables and lenses restored after reload");
             Check(sites[labTestSite].layered==sites[labTestSite].natural&&
-                blocks.TrueForAll(h=>h.hardnessScale==1)&&!ModifiedGame,"building and site defaults restored");
+                blocks.Exists(h=>StudioId(h)==labKey&&h.hardnessScale==1&&!h.customLock&&Abs(h.resistance-labDefaultResistance)<.0001f)&&!ModifiedGame,"building and site defaults restored");
             yield return OpenByMark();
             Check(!working.enabled&&painted.Count>0&&CheckStudioFloor(labSample),"disabled changes still editable");
             yield return Tap(InspectorX+157,H-111);
@@ -162,10 +163,10 @@ public partial class Frontline
         yield return Snap(SectorKey+"Terrain");
         ChangeHistory(false);
         Check(CheckStudioFloor(labSample),"drag stroke is one undo step");
-        yield return OpenLabTab(1);
+        yield return OpenLabTab(1);RestoreLabView();
         hoverPoint=new Vector2(-1,-1);
         var h0=LabShell;
-        labKey=StudioId(h0);
+        labKey=StudioId(h0);labDefaultResistance=h0.resistance;
         Check(!LabReadOnly&&h0!=null&&blocks.Contains(h0),"focus an editable building "+labKey);
         var pick=LabPoint(h0.bounds.center);
         yield return Tap(pick.x,pick.y);
@@ -175,7 +176,7 @@ public partial class Frontline
         CheckStudioGestures(h0);
         studioTipUntil=0;
         yield return Snap(SectorKey+"Builder");
-        yield return OpenLabTab(2);
+        yield return OpenLabTab(2);RestoreLabView();
         labTestSite=labZone;
         float At(int value,int min,int max)=>xAnchor+37+209*(value-min)/(float)(max-min);
         yield return Tap(At(150,40,200),325);
@@ -185,6 +186,8 @@ public partial class Frontline
         Check(point!=null&&point.wide==150&&point.deep==100&&point.level==50,"edit flag size and height");
         yield return Snap(SectorKey+"Zone");
         yield return OpenLabTab(3);
+        yield return Tap(SceneX,115);
+        Check(focusedBody&&labPreviewTexture&&labPreviewCamera,"independent equipment preview");
         yield return Tap(At(150,10,300),251);
         yield return Tap(At(150,25,300),358);
         yield return Tap(At(75,10,250),464);
@@ -203,7 +206,7 @@ public partial class Frontline
                     var ext=displayHalf[j];
                     var v=V((corner&1)==0?-ext.x:ext.x,(corner&2)==0?-ext.y:ext.y,(corner&4)==0?-ext.z:ext.z);
                     var world=exhibit.TransformPoint(exhibitPivot+displayCenters[j]+v);
-                    var p=LabPoint(world);
+                    var p=ModelPreviewPoint(world);
                     left=Min(left,p.x);right=Max(right,p.x);top=Min(top,p.y);bottom=Max(bottom,p.y);
                 }
             }

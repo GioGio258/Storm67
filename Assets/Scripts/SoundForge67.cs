@@ -136,6 +136,31 @@ internal sealed class SoundForge67
         }
         Finish(data,.76f,false);return data;
     }
+    float[] Glass()
+    {
+        // Short broadband fracture, followed by a scatter of inharmonic
+        // partials. The smallest fragments arrive after the initial crack.
+        var samples=new float[(int)(Rate*.84f)];
+        var noise=new Noise(677481);
+        for(int i=0;i<samples.Length;i++){
+            float t=i/(float)Rate;
+            noise.Next(out var high,out var body,out _);
+            samples[i]=(.96f*high+.56f*body+.43f*S(514,t))*D(t,72)
+                +.56f*high*D(t,15)+(.25f*S(1293,t)+.18f*S(2336,t))*D(t,31);
+        }
+        var r=new System.Random(6817);
+        for(int n=0;n<41;n++){
+            float phase=(float)r.NextDouble();
+            int start=(int)(Rate*(.008f+phase*phase*.586f));
+            float f=1590+3980*(float)r.NextDouble(),gain=(.082f+.119f*(float)r.NextDouble())*(1-.58f*phase);
+            float decay=18+f*.0032f;
+            for(int k=start;k<Min(samples.Length,start+Rate/4);k++){
+                float t=(k-start)/(float)Rate;
+                samples[k]+=gain*Cap(t*1300)*D(t,decay)*(S(f,t)+.48f*S(f*1.721f,t));
+            }
+        }
+        Finish(samples,.82f,false);return samples;
+    }
     float[] Chime(float span,float spacing,float length,float[] notes)
     {
         var buf=new float[(int)(span*Rate)];
@@ -237,6 +262,7 @@ internal sealed class SoundForge67
         yield return ("splash",Hit(1.06f,Layer.Water,94,.97f,1.25f,.69f,8241));
         yield return ("tap",Hit(.134f,Layer.Tick,957,.48f,.59f,.61f,8243));
         yield return ("snap",Hit(.27f,Layer.Stone,372,.48f,.77f,.91f,8245));
+        yield return ("glass",Glass());
         yield return ("equip",Hit(.178f,Layer.Click,343,.49f,.71f,.58f,8250));
         yield return ("flux",Hit(.46f,Layer.Click,527,.37f,.65f,.42f,8251));
         yield return ("ready",Hit(.245f,Layer.Tick,698,.37f,.91f,.55f,8257));

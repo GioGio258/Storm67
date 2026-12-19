@@ -153,7 +153,7 @@ python Art/Bearing67.py @files
 if ($LASTEXITCODE) { throw '发现无支撑结构或快照无效' }
 ```
 
-- `S67_WALKS` 用角色控制器按两个方向过门、走廊和楼梯。`S67_PASSAGES` 另以 18 厘米以内的间距检查脚下地面与站立净空。突破 1A、2B 的专用区域单独执行 `-lobbies`。用 `S67_ARCH_DISTRICT` 查看该局各分区实际启用的房间。
+- `S67_WALKS` 用角色控制器按两个方向过门、走廊和楼梯。`S67_PASSAGES` 另以 18 厘米以内的间距检查脚下地面与站立净空。征服 A、D 和突破 1A、2B 用同一建筑，再执行 `-lobbies` 检查。用 `S67_ARCH_DISTRICT` 查看该局各分区实际启用的房间。
 - `S67_BEARING` 测试威克岛西港仓库和城区双柱招牌。只破坏下部，局部受损时应保留上层，断开最后的支撑后上层射线命中数应归零。`S67_SETTLED` 核对撞击、二次破裂、刚体回收与落地掩体。每块残骸需要有支撑，后续爆炸仍能将其击碎。桥栏可分段碾断，威克岛桥面保留，城区天桥可修复。
 - `S67_SKIN` 对本地五套角色比对真实蒙皮顶点、鞋底和墙面。`S67_FOOT`、`S67_LEGS` 覆盖墙前跑动、台阶、蹲伏、滑铲姿态和腿长约束。使用 `-stockarms` 时检查公开版的曲面手套和作战服。
 - 安装了原模后，`-expectbody` 会在未加载五套角色时报告失败。检查 `S67_RIG Blender`、五条 `S67_GAIT` 与 `Gait0000.png` 到 `Gait0599.png`。每套角色各 120 帧，以每秒 30 帧回放。驾驶检查覆盖两张地图的不同驾驶位。
@@ -183,6 +183,26 @@ if ($LASTEXITCODE) { throw '发现无支撑结构或快照无效' }
 - `S67_NORTH_GRID` 检查标注路线是否连通、是否有额外支路、据点和营房底下是否为草地。街区检查可加 `-breach` 复核突破 2A。
 - `S67_NORTH_DRIVE` 用油门和转向控制坦克、装甲车沿相反方向通过南侧直道和东南弯道。观察 `blocked`、`offRoad` 和 `crushed` 是否均为零。加 `-coarsetick` 或 `-fasttick` 检查不同帧率。
 - `S67_NEUTRAL` 记录部署时的据点数和控制数。威克岛 7 个、拉斯维加斯 5 个，控制数均为 0/0。追加 `-amber` 从另一队验证。另用 `-s67-wreck` 实测从抢占至重新部署，用 `-s67-rally` 核对反攻集结条件。
+
+### 破窗、爪子刀与共享地图
+
+在游戏目录运行以下命令，每个测试独立启动一次。日志末尾应有 `S67_DONE` 且 `failures=0`。地图检查默认威克岛征服，加 `-strip` 进城区，加 `-breach` 切到突破。
+
+```powershell
+& '.\67风云.exe' -s67-architecture -paneactions -skipshots -logFile Windows.log
+& '.\67风云.exe' -s67-arms -blade -fine -logFile Blade.log
+& '.\67风云.exe' -s67-architecture -strip -passages -skipshots -logFile Walk.log
+& '.\67风云.exe' -s67-architecture -strip -lobbies -fine -logFile Hotels.log
+& '.\67风云.exe' -s67-drive -rotorbays -skipshots -logFile Rotor.log
+& '.\67风云.exe' -s67-studio -switchlab -skipshots -logFile Editor.log
+& '.\67风云.exe' -s67-cables -vertical -fine -logFile Lift.log
+```
+
+- `S67_EDGE` 和 `S67_WINDOW` 记录挥刀接触、破片手雷及烟雾弹越过玻璃的距离、反弹次数与引信。分别检查窗前的实墙和穿窗后的第二次接触。检查原生体素窗和独立建筑的玻璃时也使用实景碰撞体。威克岛加 `-throwfilm` 在正常帧循环内录制两次投掷，`S67_THROW` 核对破窗后直至爆炸或起烟的时刻。
+- `-s67-architecture -paneactions -allpanes -skipshots` 逐窗检查破片手雷。分别加 `-cut` 或 `-smoke` 检查快速出刀和烟雾弹，可搭配 `-strip` 和 `-breach`。`S67_MATRIX` 记录贴窗、斜角和正反面数。每扇窗只应结算一次，投掷步长轮换 21、32、60、120 Hz。挥刀专项将出刀计时推进至接触帧，完整动作时序由默认测试和录像另验。`S67_REVEALS` 检查每扇窗两面各 25 条射线，1.75 米内不应残留原图墙面。
+- `S67_BLADE_TRIAL` 记录检视帧数、食指与指环偏差、单帧转角和位移。同时试按 F、长按 F、再次检视、攻击打断和换枪。加 `-stockarms` 强制使用公开资源。有本地角色和刀具时可用 `-expectpack`。加 `-bladefilm` 录制 420 帧和同长音轨。
+- `S67_HOTEL_WALKS` 检查酒店、东塔和五间街铺的双向步行。`S67_OLYMPUS_QA` 核对单发碎窗数、陈设破坏和隔墙碰撞。另测两种模式下的穹顶礼堂、AI 入口和室内占点。
+- `-rotorbays` 检查双方待命武直及驾驶、起飞和补位。`-switchlab` 可从两图任一模式开始，检查工具、镜头、旗点、保存和试玩。`-vertical` 检查升降索上下行、换向和端点净空。
 
 ### 击杀反馈
 

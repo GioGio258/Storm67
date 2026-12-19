@@ -19,7 +19,7 @@ public partial class Frontline
     int WalkCount=>cables.Count+SiteCount+vehicles.Length;
     void RequestRotundaWalk(){
         if(playing||transition||vr)return;
-        if(arena==1&&openedBreach&&rotundaBuilt){EnterWalk(true);return;}
+        if(arena==1&&rotundaBuilt){EnterWalk(true);return;}
         // Ordinary trial follows the currently loaded map. This explicit
         // entrance instead loads the correct pair before touching the player.
         arena=1;mode=Battle.Breach;
@@ -36,8 +36,8 @@ public partial class Frontline
         BuildRoster();
         elapsed=0;initialTickets=1;ClearSquadOrder();winner=-1;
         Physics.SyncTransforms();
-        if(rotunda&&rotundaBuilt&&openedBreach){
-            int k=System.Array.FindIndex(layout.points,p=>p.id=="2B");
+        if(rotunda&&rotundaBuilt){
+            int k=System.Array.FindIndex(layout.points,p=>p.id==(openedBreach?"2B":"D"));
             if(k>=0){WalkJump(cables.Count+k);return;}
         }
         WalkJump(arena==1&&cables.Count>0?0:cables.Count+SiteCount);
@@ -81,8 +81,13 @@ public partial class Frontline
                     point=yard;toward=b.World(-1.4f,1.49f,b.bays[1]);
                 }
             }
-            if(rotundaBuilt&&openedBreach&&layout.points[n].id=="2B"){
-                var photo=Palace(.68f,.18f,15.5f);
+            if(rotundaBuilt&&layout.points[n].id==(openedBreach?"1A":"A")){
+                var threshold=Hotel(1.09f,.17f,-29.42f);
+                if(SafeSpot(threshold,out var foyer,.34f,false)&&foyer.y<1.3f)point=foyer;
+                toward=Hotel(0,1.71f,-12.22f);
+            }
+            if(rotundaBuilt&&layout.points[n].id==(openedBreach?"2B":"D")){
+                var photo=Palace(.68f,.18f,13.6f);
                 if(SafeSpot(photo,out var foyer,.34f,false)&&foyer.y<1.3f)point=foyer;
                 toward=Palace(0,1.6f,0);
             }

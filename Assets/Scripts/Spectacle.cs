@@ -161,7 +161,9 @@ public partial class Frontline
         gloveSide=side;wrist=new Material(vr?brick:Mat("Foreground67"));
         if(vr)wrist.renderQueue=2563;
         wrist.SetFloat("_Hand",1);
-        for(int k=0;k<equipment.Length;k++)cuffs[k]=Sleeve(vr?equipment[k]:HandKitModel(k));
+        for(int k=0;k<equipment.Length;k++)
+            cuffs[k]=k==Knife&&blade67!=null?blade67.Instance(equipment[k],cam.transform,true,PersonalLayer):
+                Sleeve(vr?equipment[k]:HandKitModel(k));
         if(vr){glove=Sleeve("LeadHand");hold=Sleeve("HoldHand");return;}
         // Keep the existing animation sockets. All visible hands now use
         // skinned fingers, including the frame in which equipment changes.
@@ -171,7 +173,7 @@ public partial class Frontline
         BuildReloadGloves();
     }
     void HideGloves(){
-        HideArmView();ShowToolSkin(false);
+        HideArmView();ShowToolSkin(false);HideBlade67();
         HideFirstBody();ResetViewReload();
         foreach(var o in cuffs)o.SetActive(false);
         glove.SetActive(false);hold.SetActive(false);
@@ -198,13 +200,21 @@ public partial class Frontline
     void PoseGloves(float dt,float amount){
         if(cuff<0)return;
         if(active&&cuff!=CurrentViewItem)SetGloves();
-        if(player.cable!=null&&!FirearmReady(player)){HideArmView();ClimbingHands();PoseToolSkin();return;}
+        if(player.cable!=null&&!FirearmReady(player)){HideArmView();HideBlade67();ClimbingHands();PoseToolSkin();return;}
         if(ArmFrame(dt,amount))return;
         float bolt=BoltAnimation;
         BoltFilmSound(bolt);
         bool on=active&&!third&&Seat==null&&(!player.swimming||WaterKit(player.kit))&&!player.glide&&!GlassView;
+        if(on&&!vr&&throwEnd>Time.time&&(cuff==Frag||cuff==Smoke)&&Characters!=null&&heroIndex>=0){
+            if(hand.gameObject.activeSelf)hand.gameObject.SetActive(false);
+            FingerView67();
+            float follow=Clamp01(1-(throwEnd-Time.time)/.412f);
+            bladeLeft67.FollowThrough(follow);bladeRight67.FollowThrough(follow);
+            return;
+        }
         if(hand.gameObject.activeSelf!=on){hand.gameObject.SetActive(on);glove.SetActive(on);hold.SetActive(on);}
-        if(!on){ShowToolSkin(false);if(bolt<=0)ResetViewReload();return;}
+        if(!on){ShowToolSkin(false);HideBlade67();if(bolt<=0)ResetViewReload();return;}
+        if(cuff==Knife&&blade67!=null){PoseBlade67(dt,amount);return;}
         float start=throwEnd>Time.time?0:Clamp01(1-(Time.time-equipTime)*4.57f);
         float cycling=player.recharge<=0?0:Sin(PI*Clamp01((player.recharge-Time.time)/ReloadPeriod(player,cuff)));
         bool feeding=cuff<FirearmCount&&player.recharge>Time.time;

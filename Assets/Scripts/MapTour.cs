@@ -86,10 +86,15 @@ public partial class Frontline
     void BuildExhibit(){
         int k=ExhibitIndex;
         string asset=tourTab==4?chassis[k]:k==equipment.Length?"Depot":equipment[k];
-        exhibit=Make(asset,default,0,null,Coat(side)).transform;
+        bool curved=asset==equipment[Knife]&&blade67!=null;
+        exhibit=curved?blade67.Instance(asset,null).transform:Make(asset,default,0,null,Coat(side)).transform;
         if(tourTab==4)FitGunner(exhibit,k);
         tourParts=0;
-        foreach(var joint in models[asset].joints)tourParts+=joint.blocks.Length;
+        if(curved){
+            tourParts=(int)blade67.mesh.GetIndexCount(0)/3;
+            exhibit.GetChild(0).SetLocalPositionAndRotation(default,Quaternion.identity);
+        }
+        else foreach(var joint in models[asset].joints)tourParts+=joint.blocks.Length;
         var list=exhibit.GetComponentsInChildren<Renderer>();
         var bounds=list[0].bounds;
         foreach(var r in list)bounds.Encapsulate(r.bounds);
@@ -105,10 +110,16 @@ public partial class Frontline
                 stagePanel.transform.localScale=V(35,12,.035f);
                 RenderMesh(stagePanel,cube,false,Mat("Display"));
             }
-            displayCenters=new Vector3[tourParts];displayHalf=new Vector3[tourParts];
-            int i=0;
-            foreach(var joint in models[asset].joints)foreach(var part in joint.blocks){
-                displayCenters[i]=part.Pos-exhibitPivot;displayHalf[i++]=part.Size*.5f;
+            if(curved){
+                var points=blade67.mesh.vertices;
+                displayCenters=new Vector3[points.Length];displayHalf=new Vector3[points.Length];
+                for(int i=0;i<points.Length;i++)displayCenters[i]=exhibit.GetChild(0).TransformPoint(points[i])-exhibitPivot;
+            }else{
+                displayCenters=new Vector3[tourParts];displayHalf=new Vector3[tourParts];
+                int i=0;
+                foreach(var joint in models[asset].joints)foreach(var part in joint.blocks){
+                    displayCenters[i]=part.Pos-exhibitPivot;displayHalf[i++]=part.Size*.5f;
+                }
             }
             stagePanel.transform.localPosition=Vector3.forward*Max(5,showcaseWidth*6);
             float back=stagePanel.transform.localPosition.z;

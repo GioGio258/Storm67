@@ -286,12 +286,12 @@ public partial class Frontline
             "empty rifle reload returns to rest and only commits ammo on time");
         SelectKit(player,4);
         InspectGear(player);
-        yield return new WaitForSeconds(.76f);
+        yield return new WaitForSeconds(.72f);
         var one=hand.localRotation;
-        yield return new WaitForSeconds(.17f);
+        yield return new WaitForSeconds(1.12f);
         Check(Reviewing&&Quaternion.Angle(one,hand.localRotation)>35,"ring flourish is animated");
         yield return Snap("BladeHook");
-        yield return new WaitForSeconds(2.1f);
+        yield return new WaitForSeconds(Max(.05f,examineEnd-Time.time+.13f));
         Check(!Reviewing,"inspection returned to rest");
     }
 

@@ -96,22 +96,69 @@ public partial class Frontline
         if(!vr)StudioSelectTools(x);
         else Text("中键聚焦    Q / E 升降    左右键切换",x,605,14,muted);
     }
+    // The editing camera, map, physics, navigation and history stay live.
+    // Only the site's marker and its outline belong to a game type.
+    Battle labGame;
+    Site[] otherMarkers;
+    readonly int[] recentZone={-1,-1};
+    bool EditingLoadedMode=>(labGame==Battle.Breach)==openedBreach;
+    Site[] LabSites=>EditingLoadedMode?sites:otherMarkers;
+    string LabLetter(int k)=>(EditingLoadedMode?layout:alternateLayout).points[k].id;
+    float[] LabBorder(int k)=>EditingLoadedMode?originalLines[k]:alternateLayout.points[k].outline;
+    StudioZone LabZoneEdit(int k)=>ZoneChange(working,k,labGame);
+    static void ShowMarkerSet(Site[] markers,bool visible,bool live=false){
+        if(markers==null)return;
+        foreach(var site in markers){
+            site.post.SetActive(visible);
+            site.glow.SetActive(visible&&(!live||!site.closed));
+        }
+    }
+    void BeginMarkerPreview(){
+        labGame=openedBreach?Battle.Breach:Battle.Conquest;
+        recentZone[0]=recentZone[1]=-1;
+        ShowMarkerSet(sites,true);
+        ShowFrontMask();
+    }
+    void EndMarkerPreview(){
+        ShowMarkerSet(otherMarkers,false);
+        ShowMarkerSet(sites,true,true);
+    }
+    void SwitchLabMarkers(){
+        CompleteGesture();labOrbit=false;CancelStudioSelection();
+        recentZone[(int)labGame]=labZone;
+        ShowMarkerSet(LabSites,false);
+        labGame=labGame==Battle.Breach?Battle.Conquest:Battle.Breach;
+        if(!EditingLoadedMode&&otherMarkers==null){
+            otherMarkers=new Site[alternateLayout.points.Length];
+            BuildSiteMarkers(alternateLayout,otherMarkers,labGame,true);
+        }
+        ShowMarkerSet(LabSites,true);
+        labZone=recentZone[(int)labGame];
+        if(labZone<0){
+            float closest=float.PositiveInfinity;
+            foreach(var s in LabSites){
+                var d=Flat(s.pos-labCenter).sqrMagnitude;
+                if(d<closest){closest=d;labZone=s.id;}
+            }
+        }
+        LabInfo((labGame==Battle.Breach?"逐区突破":"全域征服")+"    ·    "+LabSites.Length+" 处据点");
+    }
     void NearestLabZone(Vector3 point,bool jump){
         float best=float.MaxValue;int pick=0;
-        foreach(var site in sites){
+        foreach(var site in LabSites){
             float dist=Flat(site.pos-point).sqrMagnitude;
             if(dist<best){best=dist;pick=site.id;}
         }
-        if(!jump&&best>Max(18f,sites[pick].walkExtent)*Max(18f,sites[pick].walkExtent))return;
+        if(!jump&&best>Max(18f,LabSites[pick].walkExtent)*Max(18f,LabSites[pick].walkExtent))return;
         labZone=pick;FrameZone();StudioMotion(0);
     }
     void LabZones(bool scene){
-        var site=sites[labZone];var edit=ZoneChange(working,labZone);
+        var site=LabSites[labZone];var edit=LabZoneEdit(labZone);
         float sx=edit==null?1:edit.wide*.01f,sz=edit==null?1:edit.deep*.01f;
         int level=edit==null?0:edit.level;
         bool limited=level==0?site.natural:level>0;
         float tolerance=level>0?level*.1f:FloorTolerance;
-        var v=originalLines[labZone];
+        var v=LabBorder(labZone);
         Vector3 Border(int j,float x,float z){
             float u=site.pos.x+(v[j]-site.pos.x)*x,w=site.pos.z+(v[j+1]-site.pos.z)*z;
             float y=limited?site.pos.y:Height(u,w);
@@ -130,14 +177,14 @@ public partial class Frontline
             var t=LabPoint(a);
             if(t.z>.1f)Diamond(t.x,t.y,3.19f,paper);
         }
-        foreach(var s in sites){
+        foreach(var s in LabSites){
             var p=LabPoint(s.pos+Up(s.id==labZone?4:2));
             if(p.z<=0||p.x<257||p.x>InspectorX-32||p.y<128||p.y>H-145)continue;
             bool current=labZone==s.id;
             bool hot=Over(p.x-21,p.y-21,42,42);
             int col=current?teal:hot?gold:paper;
             Diamond(p.x,p.y,24,ink);Diamond(p.x,p.y,21,col);
-            Bold(Letter(s.id),p.x,p.y,15,ink,1);
+            Bold(LabLetter(s.id),p.x,p.y,15,ink,1);
             if(scene&&Clicked(p.x-21,p.y-21,42,42)){labZone=s.id;FrameZone();StudioMotion(0);return;}
         }
         if(scene&&MayPress&&Physics.Raycast(LabRay,out var hit,742,1<<15)){
@@ -145,30 +192,30 @@ public partial class Frontline
         }
     }
     void SetZone(int wide,int deep,int level){
-        var z=ZoneChange(working,labZone);
+        var z=LabZoneEdit(labZone);
         if(wide==100&&deep==100&&level==0){
             if(z!=null)working.zones.Remove(z);
             return;
         }
         if(z==null){
-            z=new StudioZone{map=arena,game=(int)mode,point=ZoneSavePoint(labZone)};working.zones.Add(z);
+            z=new StudioZone{map=arena,game=(int)labGame,point=ZoneSavePoint(labZone,labGame)};working.zones.Add(z);
         }
         z.wide=wide;z.deep=deep;z.level=level;
     }
     void ZoneInspector(){
         float x=InspectorX+22;
-        LabPicker(Letter(labZone)+"   "+sites[labZone].name,165);
-        for(int i=0;i<SiteCount;i++){
+        LabPicker(LabLetter(labZone)+"   "+LabSites[labZone].name,165);
+        for(int i=0;i<LabSites.Length;i++){
             float u=x+(i%5)*57.6f,y=215+32*(i/5);
-            if(LabButton(Letter(i),u,y,52,28,labZone==i)){labZone=i;FrameZone();StudioMotion(0);}
+            if(LabButton(LabLetter(i),u,y,52,28,labZone==i)){labZone=i;FrameZone();StudioMotion(0);}
         }
-        var edit=ZoneChange(working,labZone);
+        var edit=LabZoneEdit(labZone);
         int w=edit==null?100:edit.wide,d=edit==null?100:edit.deep,v=edit==null?0:edit.level;
         int a=LabSlider(4,"东西宽度",w,40,200,5,303);
         int b=LabSlider(5,"南北深度",d,40,200,5,360);
         if(a!=w||b!=d){
             SetZone(a,b,v);
-            if(Distance(labCenter,SiteAt(labZone))<1)labRange=Max(labRange,FittedZoneRange());
+            if(Distance(labCenter,LabSites[labZone].pos)<1)labRange=Max(labRange,FittedZoneRange());
         }
         LabCaption("占领高度",421);
         if(LabButton("自动",x,441,91,32,v==0))EditRules("高度判定",()=>SetZone(w,d,0));
@@ -178,7 +225,7 @@ public partial class Frontline
             int h=LabSlider(6,"上下容差",v,10,180,5,500,"± "+(v*.1f).ToString("0.0")+" m");
             if(h!=v)SetZone(w,d,h);
         }else{
-            bool layered=v==0&&sites[labZone].natural;
+            bool layered=v==0&&LabSites[labZone].natural;
             Text(layered?"多层据点    ·    旗点地面上下 3 m":"露天据点    ·    不限制高度",x,508,15,muted);
         }
         if(LabButton("重置当前据点",x,552,283,33,false,false,edit!=null))

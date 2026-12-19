@@ -72,6 +72,10 @@ public partial class Frontline
     void Toss(Unit a,int kind,Vector3 direction){
         a.invulnerable=0;
         var pos=a.Eye+.158f*direction;
+        // Keep the throw on the near side if the hand would start the ball
+        // overlapping a pane or passing through an adjacent solid surface.
+        if((kind==Frag||kind==Smoke)&&Physics.SphereCast(a.Eye,TouchRadius,direction,out var close,.174f,
+            Scenery|Versus(a.team)|EnemyKits(a.team),QueryTriggerInteraction.Ignore))pos=a.Eye;
         var prop=Make(equipment[kind],pos,a.yaw,null,Coat(a.team));
         prop.transform.localScale=Vector3.one*1.32f;
         bool pack=kind==Charge,bag=kind==Satchel;
