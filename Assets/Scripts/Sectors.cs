@@ -334,8 +334,9 @@ public partial class Frontline
         }
     }
     IEnumerator<object> ReadSector(string sectorName){
-        var fs=OpenSector(sectorName);
-        if(fs==null)yield break;
+        var input=OpenSector(sectorName);
+        if(input==null)yield break;
+        var fs=RestoreObjectiveTiles67(input);
         sectorProps=new MaterialPropertyBlock();sectorMat=Mat("Sector");
         district=Node(Location+" · 06").transform;
         using(var rd=new SectorReader67(fs,vr,PushFaces)){

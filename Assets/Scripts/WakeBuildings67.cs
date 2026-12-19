@@ -68,6 +68,7 @@ public partial class Frontline
         =>buildingSurvey?.Filter(source,tile.origin.x,tile.origin.y,tile.origin.z,tile.scale)??source;
 
     void BuildWakeRooms(){
+        FitRestoredDoors67();
         buildingSurvey?.Build((room,boxes)=>{
             var at=AtGround(room.x,room.z);
             var h=new Shell(at,room.width,room.depth,room.levels,5,0,room.name,blocks.Count){

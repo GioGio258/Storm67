@@ -185,18 +185,23 @@ public partial class Frontline
         internal BoxCollider solid;
         internal Shell house;
         internal Vector3 shut,open;
-        internal bool closing;
+        internal bool closing,overhead;
+        internal float height;
     }
     readonly List<SiteDoor67> siteDoors=new List<SiteDoor67>();
-    static bool SiteDoorOccupied(SiteDoor67 d,Vector3 next)=>
-        Physics.CheckBox(next+d.panel.rotation*d.solid.center,d.solid.size*.51f+Vector3.one*.06f,
-            d.panel.rotation,AllMen|AllRigs,QueryTriggerInteraction.Ignore);
+    static Vector3 SiteDoorScale(SiteDoor67 d,Vector3 next)=>d.overhead?
+        V(1,Max(.04f,1-(next.y-d.shut.y)/d.height),1):Vector3.one;
+    static bool SiteDoorOccupied(SiteDoor67 d,Vector3 next){
+        var scale=SiteDoorScale(d,next);
+        return Physics.CheckBox(next+d.panel.rotation*Vector3.Scale(scale,d.solid.center),
+            Vector3.Scale(scale,d.solid.size)*.51f+Vector3.one*.06f,d.panel.rotation,AllMen|AllRigs,QueryTriggerInteraction.Ignore);
+    }
     void SiteRoomDoors(Room room,Vector3 at,Shell shell){
         foreach(int s in new[]{-1,1})if(room.Opens(s))
             AddSiteDoor(at+XZ(0,s*(room.depth*.5f-.115f)),0,1.61f,2.16f,s,room.trim,shell);
     }
-    void AddSiteDoor(Vector3 at,float yaw,float w,float h,int side,int tint,Shell owner=null){
-        var d=new SiteDoor67{shut=at,open=at+Y(yaw)*XZ(side*(w+.225f),0),house=owner};
+    void AddSiteDoor(Vector3 at,float yaw,float w,float h,int side,int tint,Shell owner=null,bool overhead=false){
+        var d=new SiteDoor67{overhead=overhead,height=h,shut=at,open=at+(overhead?Up(.96f*h):Y(yaw)*XZ(side*(w+.225f),0)),house=owner};
         var b=new Batch();
         b.B(0,h*.5f,0,w,h,.105f,tint);
         b.B(0,h*.78f,.073f,w-.135f,.47f,.083f,0x594D41);
@@ -204,7 +209,7 @@ public partial class Frontline
         for(int s=-1;s<=1;s+=2)for(int edge=-1;edge<=1;edge+=2)
             b.B(edge*(w*.5f-.19f),h*.497f,.091f*s,.124f,.237f,.089f,0xC28D51);
         var go=b.Place("可开关滑门",d.open);go.layer=Detail;
-        d.panel=go.transform;d.panel.rotation=Y(yaw);
+        d.panel=go.transform;d.panel.rotation=Y(yaw);d.panel.localScale=SiteDoorScale(d,d.open);
         d.solid=Solid(go,Up(h*.5f),V(w,h,.095f));
         scenery[d.solid]=new Prop{go=go,box=d.solid,pos=at,hp=18,id="ObjectiveDoor67"};
         siteDoors.Add(d);
@@ -214,7 +219,7 @@ public partial class Frontline
         if(!KitUser(a))return null;
         foreach(var d in siteDoors){
             if(!d.panel||!d.solid.enabled)continue;
-            var at=Vector3.Lerp(d.shut,d.panel.position,.45f)+Up(1.1f);
+            var at=(d.overhead?d.shut:Vector3.Lerp(d.shut,d.panel.position,.45f))+Up(1.1f);
             var delta=at-a.Eye;float distance=delta.sqrMagnitude;
             if(distance>=range||Vector3.Dot(delta.normalized,LookDirection)<.61f)continue;
             if(Physics.Raycast(a.Eye,delta.normalized, out var hit,delta.magnitude,Scenery,QueryTriggerInteraction.Ignore)&&hit.collider!=d.solid)continue;
@@ -238,7 +243,7 @@ public partial class Frontline
             var next=Vector3.MoveTowards(d.panel.position,target,dt*4.2f);
             if(next==d.panel.position)continue;
             if(d.closing&&SiteDoorOccupied(d,next)){d.closing=false;continue;}
-            d.panel.position=next;
+            d.panel.position=next;d.panel.localScale=SiteDoorScale(d,next);
             if(scenery.TryGetValue(d.solid,out var prop))prop.pos=next;
             if(next==target){FlagNavigation(d.shut,3);Physics.SyncTransforms();}
         }
