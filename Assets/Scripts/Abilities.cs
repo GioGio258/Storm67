@@ -242,6 +242,12 @@ public partial class Frontline
             else if(local){contact="装甲抵挡";contactUntil=Time.time+.68f;}
             if(visuals&&!heavy&&(local||Distance(Focus,end)<27))At("hitMetal",end,local?.38f:.19f);
         }
+        // A direct hit must open a pane even for an unrendered pellet or
+        // a distant bot. Do not apply the area cut to nearby furnishings.
+        if(!heavy&&!direct&&scenery.TryGetValue(info.collider,out var window)&&window.id=="CampWindow"){
+            Chop(window,window.hp);
+            return true;
+        }
         if(!visuals)return true;
         if(heavy){
             float r=rig!=null?7.2f:2.482f;

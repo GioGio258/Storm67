@@ -15,7 +15,14 @@ internal sealed class DistrictActivation67
 
     internal DistrictActivation67(int map,Predicate<Room> admission,Func<Room,Room> dress=null){
         var accepted=new List<Room>();
-        void Admit(Room[] catalog){ foreach(var room in catalog)if(admission(room))accepted.Add(dress==null?room:dress(room)); }
+        void Admit(Room[] catalog){
+            foreach(var room in catalog){
+                // Retain the existing loading shed south of B. Narrowing the
+                // road freed its front metre, not a site for another building.
+                if(map==0&&Inside(room,130f,153.5f,7.5f,4.75f))continue;
+                if(admission(room))accepted.Add(dress==null?room:dress(room));
+            }
+        }
         if(map==0)Admit(WakeRooms);
         Admit(DistrictRooms(map));
         active=accepted.ToArray();

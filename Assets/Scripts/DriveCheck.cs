@@ -32,11 +32,64 @@ public partial class Frontline
             yield return null;
         }
     }
+    IEnumerator DriveNorth67(){
+        Check(WakeConquest,"use Wake conquest for the North Camp road trial");
+        if(!WakeConquest)yield break;
+        NorthGridCheck67();
+        WeatherChange(0,true);
+        var route=NorthRoute67();
+        foreach(int kind in new[]{1,0}){
+            if(kind==0)System.Array.Reverse(route);
+            var start=route[0];
+            PlaceFilmVehicle(kind,AtGround(start.x,start.z,.075f),Heading(route[1]-start));
+            var car=Seat;
+            Check(car!=null&&car.Land&&car.type==kind,"board ground vehicle for North Camp "+kind);
+            if(car==null)yield break;
+            int i=1,blocked=0,offRoad=0,crushBefore=crushedProps;
+            float until=Time.time+30,peak=0;
+            cockpit=false;pitch=11;yaw=car.yaw;
+            bool photographed=false;
+            while(Seat==car&&Time.time<until){
+                var p=Flat(car.pos);
+                var a=route[i-1];var b=route[i];var v=b-a;
+                float along=Vector3.Dot(p-a,v)/v.sqrMagnitude;
+                if(along>=1&&i<route.Length-1){i++;continue;}
+                var close=a+v*Clamp01(along);
+                peak=Max(peak,(p-close).magnitude);
+                if(!RoadAt(p.x,p.z))offRoad++;
+                if(car.shunt>Time.time)blocked++;
+                if(i==route.Length-1&&(p-b).sqrMagnitude<1.6f)break;
+                // Steer with the same two axes as the keyboard. Do not move
+                // or rotate the chassis directly at any point on the route.
+                Vector3 aim=close;
+                float look=5.5f;
+                for(int j=i;j<route.Length;j++){
+                    var step=route[j]-aim;
+                    if(step.magnitude>=look){aim+=step.normalized*look;break;}
+                    look-=step.magnitude;aim=route[j];
+                }
+                testTurn=Clamp(DeltaAngle(car.yaw,Heading(aim-p))*.058f,-1,1);
+                testGas=Clamp01(10.5f/throttle[kind]);
+                if(!photographed&&p.x>172&&p.x<187){
+                    photographed=true;
+                    yield return Snap(kind==1?"CampTank":"CampArmor",false,1440,810);
+                }
+                yield return null;
+            }
+            testTurn=testGas=0;
+            float left=(Flat(car.pos)-route[route.Length-1]).magnitude;
+            Debug.Log($"S67_NORTH_DRIVE kind={kind} at={car.pos} left={left:F2} deviation={peak:F2} blocked={blocked} offRoad={offRoad} crushed={crushedProps-crushBefore}");
+            Check(Seat==car&&left<1.28f&&blocked==0&&offRoad==0&&crushedProps==crushBefore,
+                "uninterrupted drive around North Camp "+kind+" at "+car.pos);
+            ReleaseOnSet();
+        }
+    }
     IEnumerator DriveTrial(){
         QuietTest();
         if(Command("-grips")){yield return CheckDrivingHands67();yield break;}
         int hz=Command("-fasttick")?60:Command("-coarsetick")?21:32;
         Time.captureDeltaTime=1f/hz;
+        if(Command("-northroad")){yield return DriveNorth67();yield break;}
         Check(shoulders!=null&&shoulders.Length==655360,"crush data loaded");
         PlaceFilmVehicle(2,arena==0?V(20,35,107):V(65,64,65),350);
         var heli=Seat;cockpit=true;

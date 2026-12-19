@@ -167,8 +167,22 @@ if ($LASTEXITCODE) { throw '发现无支撑结构或快照无效' }
 ```
 
 - `S67_CAMP_TRACES` 应记录 32 处走廊房门、6 座楼梯及 2,938 个墙面和屋顶接合处采样点。另对三栋楼逐层检查 12 处屋顶碰撞标高。两种模式的 `S67_WALKS` 各含 232 次单向行走，覆盖原有威克岛路线和营房两层的主廊、侧道、房门与楼梯。检查 `S67_DONE` 是否为零失败。
-- 试走从征服 B 或突破 2A 的院子出发，沿青色地毯两侧的门进入西营房。检查窗边隔墙没有直通天花板的缝，楼梯口能从侧面转出，窗和隔墙破坏后可穿过原碰撞位置。使用 `-s67-walk` 核对出生视角。
+- 试走从征服 B 或突破 2A 的院子出发，沿青色地毯两侧的门进入西营房。检查窗边隔墙没有直通天花板的缝，楼梯口能从侧面转出，普通弹一发击碎目标窗。`S67_CAMP_IMPACT` 检查玩家和人机射击，并复核枪击和爆炸后隔墙的渲染与碰撞。使用 `-s67-walk` 核对出生视角。
+- 追加 `-allpanes` 逐扇试射三栋楼的全部 110 扇窗，查找 `S67_PANES` 确认一发命中数为 110。`S67_CAMP_TRACES` 同时检查 120 段固定隔墙与门楣。
 - 追加 `-campfilm` 可以按每秒 30 帧记录从庭院到二楼宿舍的 600 帧画面。保留足够磁盘空间并移除 `-skipshots` 才会写入图片。
+
+### 北岸道路与征服开局
+
+```powershell
+& '.\Windows\67风云.exe' -s67-street -skipshots -logFile Street.log
+& '.\Windows\67风云.exe' -s67-drive -northroad -fine -logFile DriveNorth.log
+& '.\Windows\67风云.exe' -s67-routes -logFile WakeStart.log
+& '.\Windows\67风云.exe' -s67-routes -strip -logFile StripStart.log
+```
+
+- `S67_NORTH_GRID` 检查标注路线是否连通、是否有额外支路、据点和营房底下是否为草地。街区检查可加 `-breach` 复核突破 2A。
+- `S67_NORTH_DRIVE` 用油门和转向控制坦克、装甲车沿相反方向通过南侧直道和东南弯道。观察 `blocked`、`offRoad` 和 `crushed` 是否均为零。加 `-coarsetick` 或 `-fasttick` 检查不同帧率。
+- `S67_NEUTRAL` 记录部署时的据点数和控制数。威克岛 7 个、拉斯维加斯 5 个，控制数均为 0/0。追加 `-amber` 从另一队验证。另用 `-s67-wreck` 实测从抢占至重新部署，用 `-s67-rally` 核对反攻集结条件。
 
 ### 击杀反馈
 

@@ -50,15 +50,18 @@ public partial class Frontline
             yield break;
         }
         int other=Foe(side),center=Middle(side);var c=sites[center];
-        c.owner=other;c.balance=Sign(other);
+        // Build the mid-round state explicitly. Neither HQ starts with a flag.
+        var home=sites[HomeFlag(side)];
+        Check(home.owner==-1&&c.owner==-1,"home and centre start neutral");
+        home.owner=side;home.balance=Sign(side);
+        c.owner=other;c.balance=Sign(other);CountSites();
         Check(!CanDeploy(RallyCode(center)),"no counter-attack marker at start");
         elapsed=23;
         Check(ForwardPoint(center,side,out var pad)&&Distance(pad,SiteAt(center))>26&&Land(pad),"unoccupied approach "+pad);
-        Check(!ForwardPoint(center,other,out _)&&!ForwardPoint(3,side,out _),"only non-owning side sees regroup");
-        var home=sites[HomeFlag(side)];
-        home.owner=other;
+        Check(!ForwardPoint(center,other,out _)&&!ForwardPoint(home.id,side,out _),"only non-owning side sees regroup");
+        home.owner=other;home.balance=Sign(other);
         Check(!ForwardPoint(center,side,out _),"no supply from home sites");
-        home.owner=side;
+        home.owner=side;home.balance=Sign(side);
         Pause();Recall();
         Check(page==Page.Deploy&&deployId==RallyCode(center),"preferred central regroup");
         var name=SectorKey+(side==0?"Blue":"Orange");

@@ -9,8 +9,13 @@ public partial class Frontline
     // live standing capsule. No geometry is added for these tests.
     void CampWalks67(System.Action<Vector3,Vector3,string> both){
         Check(wakeCamp67.Count==3,"three wings at North Camp");
-        int samples=0,flights=0,openings=0;
+        int samples=0,flights=0,openings=0,partitions=0;
         foreach(var b in wakeCamp67){
+            foreach(var box in b.root.GetComponentsInChildren<BoxCollider>()){
+                if(box.name!="房间隔墙"&&box.name!="走廊隔墙"&&box.name!="营房门楣")continue;
+                partitions++;
+                Check(box.enabled&&!scenery.ContainsKey(box),"permanent "+b.name+" "+box.name);
+            }
             const float sh=WakeCampBlock67.Storey;
             Vector3 P(float x,float y,float z)=>b.World(x,y,z);
             float end=b.hz+.94f;
@@ -44,7 +49,7 @@ public partial class Frontline
                             var dir=Y(b.yaw)*Vector3.forward;
                             var p=P(s*u,y+v,split)-dir*.284f;
                             sealedPanel&=Physics.Raycast(p,dir,out var panel,.56f,1<<Detail,QueryTriggerInteraction.Ignore)
-                                &&panel.collider.name=="房间隔墙";
+                                &&panel.collider.name=="房间隔墙"&&!scenery.ContainsKey(panel.collider);
                             samples++;
                         }
                         Check(sealedPanel,b.name+" full partition to soffit level "+level+" sign "+s);
@@ -91,7 +96,8 @@ public partial class Frontline
             }
         }
         Check(pads>0,"tested camp spawns after planning");
-        Debug.Log($"S67_CAMP_TRACES rooms={openings} staircases={flights} wallSamples={samples} pads={pads}");
+        Check(partitions>=openings*3,"covered fixed doors and partitions");
+        Debug.Log($"S67_CAMP_TRACES rooms={openings} staircases={flights} wallSamples={samples} pads={pads} fixed={partitions}");
     }
 
     IEnumerator CampFilm67(WakeCampBlock67 b){
@@ -105,7 +111,7 @@ public partial class Frontline
         }
         for(int i=0;i<90;i++){
             float k=i/89f;
-            Observe(Vector3.Lerp(V(121,35,157),V(102,27,185),k),V(142,2,194),61);
+            Observe(Vector3.Lerp(V(164,64,117),V(112,29,166),k),Vector3.Lerp(V(140,0,176),V(142,2,194),k),61);
             yield return Record();
         }
         third=false;
@@ -161,6 +167,8 @@ public partial class Frontline
         yield return View("Dining",east,1.77f,1.63f,-.78f,4.13f,1.11f,-3.02f,75);
         WeatherChange(0,true);
         yield return new WaitForSeconds(.7f);
+        Observe(V(130,125,174),V(130,0,178),64);yield return Snap("CampRoute",false,1920,1080);
+        Observe(V(172,32,110),V(141,0,175),58);yield return Snap("CampBend",false,1600,900);
         Observe(V(117,39,161),V(140,1,194),64);yield return Snap("CampYard",false,1440,810);
         yield return View("Front",west,15.36f,2.24f,-8.95f,3.1f,2.82f,.25f,74);
         // Ground-level path in and up a real flight using the running player.
@@ -179,29 +187,71 @@ public partial class Frontline
         Face(west.World(-2.42f,sh+1.65f,-7.2f));
         yield return WalkPiece(west.World(-2.39f,sh,-1.065f),"step out beside the upper rail");
         yield return WalkPiece(west.World(-2.39f,sh,-8.76f),"walk along upper side aisle",4f);
-        // Break the panel covering the original vertical slot. Probe its
-        // collision before and after, then verify the slab is still supported.
-        var direction=Y(west.yaw)*Vector3.forward;
-        var from=west.World(3.66f,1.39f,west.Split(1))-.4f*direction;
-        bool wall=Physics.Raycast(from,direction,out var hit,.8f,1<<Detail,QueryTriggerInteraction.Ignore);
-        Check(wall&&hit.collider.name=="房间隔墙","targeted cross wall exists");
-        if(wall&&scenery.TryGetValue(hit.collider,out var prop)){
-            Chop(prop,100);Physics.SyncTransforms();
-            Check(!Physics.Raycast(from,direction,.8f,Scenery,QueryTriggerInteraction.Ignore)&&
-                Physics.Raycast(from,Vector3.up,2,Scenery,QueryTriggerInteraction.Ignore),
-                "broken wall clears both artwork and collision beneath intact slab");
-            yield return new WaitForSeconds(.35f);
-            yield return View("Breach",west,3.71f,1.64f,-8.92f,3.49f,1.71f,-4.81f,68);
-        }else Check(false,"partition registered for destruction");
-        Vector3 edge=west.World(4.62f,1.86f,west.bays[0]+2.92f);
+        // A single ordinary round opens only the pane that was hit.
+        float winZ=west.bays[0]+2.92f;
+        Vector3 edge=west.World(4.62f,1.86f,winZ);
         var normal=Y(west.yaw)*Vector3.right;
+        int Panes(){
+            int total=0;
+            foreach(var prop in scenery.Values)if(prop.id=="CampWindow")total++;
+            return total;
+        }
+        int intact=Panes();
+        Check(intact>0,"camp glass installed");
         if(Physics.Raycast(edge,normal,out var glass,.98f,1<<Detail,QueryTriggerInteraction.Ignore)&&
             scenery.TryGetValue(glass.collider,out var pane)&&pane.id=="CampWindow"){
             var surface=pane.go.transform.Find("营房玻璃");
             Check(surface&&surface.GetComponent<Renderer>().sharedMaterial.shader.isSupported,"clear framed pane");
-            Chop(pane,20);Physics.SyncTransforms();yield return null;
-            Check(!surface&&!Physics.Raycast(edge,normal,1.26f,Scenery,QueryTriggerInteraction.Ignore),
-                "broken window removes glass, frame and collision together");
+            yield return View("WindowBefore",west,3.15f,1.67f,winZ-.82f,5.55f,1.87f,winZ,64);
+            TracePulse(player,edge,normal,edge,1.3f,0,24,0xFFF3C6,null);
+            Physics.SyncTransforms();yield return new WaitForSeconds(.32f);
+            Check(Panes()==intact-1&&!surface&&!Physics.Raycast(edge,normal,1.26f,Scenery,QueryTriggerInteraction.Ignore),
+                "one ball round removes only the target glass, frame and collision");
+            yield return View("WindowAfter",west,3.15f,1.67f,winZ-.82f,5.55f,1.87f,winZ,64);
+            var reverse=Y(west.yaw)*Vector3.left;
+            var opposite=west.World(-4.62f,1.86f,winZ);
+            var other=actors.Find(a=>a.team!=player.team);
+            TracePulse(other,opposite,reverse,opposite,1.3f,0,24,0xFFF3C6,null,false);
+            Physics.SyncTransforms();
+            Check(Panes()==intact-2&&!Physics.Raycast(opposite,reverse,1.26f,Scenery,QueryTriggerInteraction.Ignore),
+                "one unrendered bot round opens the opposite window");
         }else Check(false,"registered destructible camp window");
+        if(Command("-allpanes")){
+            // Also exercise every orientation, end window and storey on a
+            // fresh map. Fire from just outside each individual pane.
+            var remaining=new System.Collections.Generic.List<Prop>();
+            foreach(var prop in scenery.Values)if(prop.id=="CampWindow")remaining.Add(prop);
+            int hits=0;
+            foreach(var window in remaining){
+                var box=window.box;
+                bool x=box.size.x<box.size.z;
+                Vector3 axis=x?Vector3.right:Vector3.forward;
+                var outside=box.transform.TransformDirection(axis)*Mathf.Sign(x?box.center.x:box.center.z);
+                float half=(x?box.size.x:box.size.z)*.5f;
+                var eye=box.transform.TransformPoint(box.center)+outside*(half+.24f);
+                TracePulse(player,eye,-outside,eye,half+.5f,0,24,0xFFF3C6,null,false);
+                if(!box.enabled&&!scenery.ContainsKey(box))hits++;
+                else Debug.Log($"S67_PANE_BLOCK {box.transform.parent.name} {box.center} at {eye}");
+                if(hits%12==0)yield return null;
+            }
+            Check(intact==110&&hits+2==intact&&Panes()==0,"every window opens with its own round");
+            Debug.Log($"S67_PANES total={intact} singleHits={hits+2} remaining={Panes()}");
+        }
+
+        var direction=Y(west.yaw)*Vector3.forward;
+        var from=west.World(3.66f,1.39f,west.Split(1))-.4f*direction;
+        bool found=Physics.Raycast(from,direction,out var hit,.8f,1<<Detail,QueryTriggerInteraction.Ignore);
+        if(found&&hit.collider.name=="房间隔墙"){
+            Check(!scenery.ContainsKey(hit.collider),"fixed partition excluded from scenery damage");
+            TracePulse(player,from,direction,from,.84f,0,24,0xFFF3C6,null);
+            Displace(hit.point,1.76f,16,false);
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(.6f);
+            Check(Physics.Raycast(from,direction,out var again,.8f,Scenery,QueryTriggerInteraction.Ignore)&&
+                again.collider==hit.collider&&again.collider.GetComponent<Renderer>().enabled,
+                "same rendered partition and solid collision after bullet and blast");
+            yield return View("Intact",west,3.71f,1.64f,-8.92f,3.49f,1.71f,-4.81f,68);
+        }else Check(false,"targeted cross wall exists");
+        Debug.Log($"S67_CAMP_IMPACT windows={intact} shots=2 blast=16");
     }
 }

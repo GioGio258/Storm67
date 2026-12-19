@@ -13,6 +13,7 @@ from Contours67 import floor_at, profiling
 from Mesh67 import clear_floor,quads,shrink,runs
 from Bearing67 import foundations
 from Bays67 import WAKE, STRIP, Bay
+from NorthRoad67 import NorthRoad
 sys.path.insert(0,str(root/'Production/PointRepairs'))
 from Bake import Stock
 
@@ -446,7 +447,7 @@ def upper_tiles(out,r):
     for data in parts:
      if len(data):out.write(data.tobytes())
 
-def package(i,st,g,h,road,erase,anchors,rows,folder,upper):
+def package(i,st,g,h,road,erase,anchors,rows,folder,upper,north):
  # Emit standard sector data. Keep the originals of every unchanged tile,
  # including all upper shells and the distant skyline.
  src=st.buf
@@ -469,6 +470,7 @@ def package(i,st,g,h,road,erase,anchors,rows,folder,upper):
  def reduce(v):return v.reshape(1024,2,1280,2).max(axis=(1,3))
  chart=np.minimum(255,reduce(prof[...,2])).astype('u1')
  chart[reduce(prof[...,1])>2]|=128
+ if north:north.finish(st.road,rgb,paint,chart)
  band=prof[...,1].astype('u1');roof=prof[...,2].astype('u1')
  shoulder=(band>0)&(band<=5)&(ndi.maximum_filter(band,3)<=5)
  shoulder&=(ndi.minimum_filter((band>0).astype('u1'),9)==0)
@@ -488,6 +490,7 @@ def package(i,st,g,h,road,erase,anchors,rows,folder,upper):
  x,z=trees[:,1],trees[:,2]
  if not i:
   keep&=h[np.rint(z).astype(int)+544,np.rint(x).astype(int)+544]>-3.48
+  keep&=north.plant_mask(x,z)
  for n,px,pz,yaw,l,w,_,_ in rows:
   c=math.cos(math.radians(yaw));s=math.sin(math.radians(yaw))
   keep&=(abs((x-px)*c+(z-pz)*s)>l/2+1.65)|(abs((z-pz)*c-(x-px)*s)>w/2+1.65)
@@ -605,10 +608,17 @@ def bake(i,base,folder,cache):
    roof[u//2-1:u//2+1,:5,v//2-1:v//2+1]=0x6BA9
    roof[u//2-2:u//2+2,4:5,v//2-2:v//2+2]=0x7986
  foundations(g,roof,floor_at(h),lanes)
+ # Apply the new alignment to the supported baseline. Otherwise the changed
+ # component order can move footings at distant, unrelated sites.
+ north=None if i else NorthRoad()
+ if north:
+  north.ground(h,road,g)
+  lanes=keep_walks(g,rows,h,road,i)
+  foundations(g,roof,floor_at(h),lanes)
  preserve_details(g,i,lanes)
  np.save(LAB/f'result{i}-height.npy',h)
  if cache:np.save(LAB/f'result{i}.npy',g)
- package(i,st,g,h,road,erase,anchors,rows,folder,roof)
+ package(i,st,g,h,road,erase,anchors,rows,folder,roof,north)
  # Reproducible through routes, used by both the sweep test and the field guide.
  walks=[dict(title=n,x=x,z=z,angle=yaw,run=round(l/2+.96,3),width=w,y=y) for n,x,z,yaw,l,w,y,k in rows]
  (folder/(('Wake','Strip')[i]+'Passages.json')).write_text(json.dumps({'bays':walks},ensure_ascii=False,indent=1)+'\n',encoding='utf8')

@@ -198,8 +198,19 @@ public partial class Frontline
         }
         if(!Assault)yield return Snap(prefix+"Lobby");
         EnterRound();yield return Snap(prefix+"Map");
+        if(!Assault){
+            Check(page==Page.Deploy&&!simulating&&deployId==-1&&CanDeploy(-1),"conquest starts at HQ");
+            Check(controlled[0]==0&&controlled[1]==0&&tickets[0]==tickets[1],"no starting control or ticket lead");
+            if(arena==1&&!Command("-skipshots")){
+                deployCar=0;yield return Snap(prefix+"Vehicle");deployCar=-1;
+            }
+            Debug.Log($"S67_NEUTRAL {prefix} team={side} sites={SiteCount} controlled={controlled[0]}/{controlled[1]}");
+        }
         for(int i=0;i<SiteCount;i++){
             var s=sites[i];var data=layout.points[i];
+            if(!Assault)Check(!s.closed&&s.owner==-1&&s.balance==0&&s.bodies[0]==0&&s.bodies[1]==0&&
+                s.alert==0&&s.lastColor==TintOf(-1)&&!CanDeploy(i),"open neutral flag without spawn "+data.id);
+            else Check(s.owner==1&&s.balance==-1&&s.closed==(i>=2),"defender starts with "+data.id);
             string id=Assault?(i/2+1).ToString()+"AB"[i%2]:"ABCDEFG"[i].ToString();
             Check(id==Letter(i)&&data.outline.Length>=6&&InFlag(s,s.pos)&&InFlag(s,s.pos+Up(1.96f)),"playable volume "+id+" "+s.pos);
             Check(InFlag(s,s.pos+Up(4))!=s.layered&&InFlag(s,s.pos+Up(120))!=s.layered&&InFlag(s,s.pos-Up(5))!=s.layered,"capture height follows terrain "+id);
@@ -207,15 +218,27 @@ public partial class Frontline
             Debug.Log($"S67_LEVEL {prefix} {id} {s.name} height={s.pos.y:F2} upper={s.upperSamples}/25 limited={s.layered}");
             if(!Assault&&arena==0){
                 Check(data.source==i+1,"reference A-G labels and sources "+id);
-                if(i==WreckFlag)Check(id=="G"&&data.outline.Length==8&&data.spawns.Length==10&&Distance(s.pos,XZ(24.6839f,5.9625f))<.035f&&s.owner==-1,"offshore E matches G and starts neutral");
+                if(i==WreckFlag)Check(id=="G"&&data.outline.Length==8&&data.spawns.Length==10&&Distance(s.pos,XZ(24.6839f,5.9625f))<.035f&&s.owner==-1,"offshore G matches the survey and starts neutral");
             }
             if(arena==1&&data.alt< -3)Check(!InFlag(s,Flat(s.pos))&&!InFlag(s,s.pos+Up(60)),"street and aircraft excluded from tunnel "+id);
             if(data.name=="一号机库")Check(s.layered,"hangar is covered "+id);
             if(data.name=="北岸营区"||data.name=="沉船平台"||data.name=="南岸库区")Check(!s.layered,"open site has no height restriction "+id);
             Check(shelters.FindAll(t=>t.site==i&&t.tall).Count==2&&shelters.FindAll(t=>t.site==i&&!t.tall).Count==1&&sites[i].post&&sites[i].post.activeSelf,"objective cover and flag presence "+id);
+            // RegisteredLanding deliberately excludes neutral flags. Exercise
+            // a captured flag in isolation, then restore it before the next one.
             var team=s.owner>=0?s.owner:side;
+            int before=registeredLandings;
+            if(!Assault){
+                s.owner=side;s.balance=Sign(side);
+                Check(CanDeploy(i),"captured site authorizes deployment "+id);
+            }
             var pos=RegisteredLanding(s.pos,team);
             Check(InTheatre(pos,false)&&Land(pos),"spawn around "+id+" "+pos);
+            if(!Assault){
+                Check(registeredLandings==before+1,"surveyed deployment at captured flag "+id);
+                s.owner=-1;s.balance=0;
+                Debug.Log($"S67_OWNED_PAD {prefix} {id} registered={registeredLandings-before} at={pos}");
+            }
         }
         for(int t=0;t<2;t++)for(int j=0;j<5;j++){
             var pos=RegisteredLanding(HQ(t),t);Check(Land(pos)&&InTheatre(pos,false)&&SafeSpot(pos,out _,.31f,false),"base candidate "+t+" "+j+" "+pos);
@@ -249,6 +272,8 @@ public partial class Frontline
         }
         if(!Assault){
             QuietTest();PutPlayer(HQ(side),sites[0].pos);
+            foreach(var flag in sites)
+                Check(flag.owner==-1&&flag.balance==0&&!CanDeploy(flag.id),"still neutral on first deployment "+Letter(flag.id));
             PageTo(Page.Orders);cableLayer=false;
             var s=sites[arena==0?1:2];
             float mapWidth=Min(W-384,(H-124)*1.25f);

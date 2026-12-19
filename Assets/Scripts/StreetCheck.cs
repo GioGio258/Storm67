@@ -25,7 +25,42 @@ public partial class Frontline
         }
         return true;
     }
+    // Independent samples of the marked line on the user's 1 m plan.
+    // Use both the grid and the actual vehicles; a clear texture alone
+    // would not detect a projecting collision mesh on the bend.
+    static Vector3[] NorthRoute67()=>new[]{
+        XZ(50,156.1f),XZ(60,158),XZ(70,159.7f),XZ(80,160.35f),XZ(100,160),
+        XZ(120,159.7f),XZ(140,159.55f),XZ(150,159.55f),XZ(160,158.6f),
+        XZ(170,154.47f),XZ(180,147.1f),XZ(185,142.2f),XZ(189,137),
+        XZ(192.1f,131),XZ(194.4f,125),XZ(196.1f,116),XZ(197.1f,108)
+    };
+    void NorthGridCheck67(){
+        var route=NorthRoute67();
+        int missing=0,stray=0,open=0,covered=0;
+        for(int z=108;z<=250;z++)for(int x=50;x<=240;x++){
+            var p=XZ(x,z);
+            float d=1e8f;
+            for(int i=1;i<route.Length;i++){
+                var a=route[i-1];var v=route[i]-a;
+                var close=a+v*Clamp01(Vector3.Dot(p-a,v)/v.sqrMagnitude);
+                d=Min(d,(p-close).sqrMagnitude);
+            }
+            bool road=RoadAt(x,z);
+            if(road){
+                open++;
+                if(d>(z<118?69f:32f))stray++;
+            }else if(d<5.2f)missing++;
+            if(InFootprint(sites[Assault?2:1],p)||SitePalaceAt(x,z,1.45f)){
+                int k=3*Corner(x,z);
+                if(road||albedo[k+1]-albedo[k]<40)covered++;
+            }
+        }
+        Check(open>0&&missing==0&&stray==0,"one marked lane, no branch or gaps "+missing+"/"+stray);
+        Check(covered==0,"grass beneath wings and across B courtyard "+covered);
+        Debug.Log($"S67_NORTH_GRID road={open} missing={missing} extra={stray} notGrass={covered}");
+    }
     IEnumerator StreetCheck(){
+        if(arena==0)NorthGridCheck67();
         int checkedLots=0;
         foreach(var h in blocks){
             Check(ClearRoadEdge67(h),"setback "+h.label+" "+h.origin);

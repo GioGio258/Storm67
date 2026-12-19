@@ -317,8 +317,11 @@ public partial class Frontline
             if(ride&&Clicked(a,b,w,39)){deployCar=on?-1:i;flightDrop=false;}
         }
         string place=deployCar>=0?vehicles[deployCar]:deployId>=0?Letter(deployId)+"  "+sites[deployId].name:deployId<=-4?Letter(RallyIndex(deployId))+" 区  ·  前线集结":labels[-deployId-1];
-        Bold((flightDrop&&deployCar<0?"滑翔部署    /    ":"部署位置    /    ")+place,l,y+(arena==0?596:563),17,teal);
-        if(arena==1&&deployCar>=0)Text(KitSummary(deployCar),l,y+592,14,muted);
+        // Both maps have three vehicle rows. Keep the selected HQ or
+        // objective below the last button, including the two-line kit view.
+        bool kit=arena==1&&deployCar>=0;
+        Bold((flightDrop&&deployCar<0?"滑翔部署    /    ":"部署位置    /    ")+place,l,y+(kit?587:597),17,teal);
+        if(kit)Text(KitSummary(deployCar),l,y+606,14,muted);
         if(Time.time<recallReady){
             Box(l,y+619,394,64,panel);
             Bar(l,y+678,394,5,teal,1-(recallReady-Time.time)/3);

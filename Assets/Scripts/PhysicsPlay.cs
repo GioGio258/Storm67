@@ -121,11 +121,11 @@ public partial class Frontline
             Destroy(a.go);FlagNavigation(a.pos,3);return;
         }
         if(a.id=="Marker")lanterns.RemoveAll(p=>Flat(p-a.pos).sqrMagnitude<2);
-        if(a.id=="CampWindow"||a.id=="CampFurniture"||a.id=="CampLamp"||a.id=="CampWall"){
+        if(a.id=="CampWindow"||a.id=="CampFurniture"||a.id=="CampLamp"){
             // Interior/window fixtures of the rebuilt camp: break into chips and
             // remove the part; the outer walls, slabs and roof stay standing.
             var tc=a.tint;var box=impactBounds;
-            int amount=a.id=="CampWindow"?26:a.id=="CampLamp"?10:a.id=="CampWall"?38:30;
+            int amount=a.id=="CampWindow"?26:a.id=="CampLamp"?10:30;
             float speed=a.id=="CampWindow"?4.6f:a.id=="CampLamp"?3.0f:4.1f;
             Burst(a.pos,tc,amount,speed,.027f,.13f);
             if(a.id=="CampWindow"){

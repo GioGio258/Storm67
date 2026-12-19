@@ -37,7 +37,7 @@ public partial class Frontline
             Check(Seat!=null&&walkIndex==cables.Count+SiteCount,"Wake starts in a vehicle");
             WalkJump(walkIndex-1);yield return new WaitForSeconds(.45f);
             Check(active&&Seat==null&&walkIndex==cables.Count+WreckFlag&&InFlag(sites[WreckFlag],Focus)&&
-                  !player.swimming&&walkLabel.StartsWith(Letter(WreckFlag)+" "),"one step left to E");
+                  !player.swimming&&walkLabel.StartsWith(Letter(WreckFlag)+" "),"one step left to G");
             yield return Snap(tag+"Wreck");
         }
         if(arena==1)Check(cables.TrueForAll(c=>c.authored),"Vegas trial never uses a stock cable or lift");

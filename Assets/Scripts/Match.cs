@@ -92,8 +92,10 @@ public partial class Frontline
     void ConfigureSites(){
         stage=0;
         foreach(var a in sites){
-            a.owner=Assault?1:a.id==HomeFlag(0)?0:a.id==HomeFlag(1)?1:-1;
-            a.balance=a.owner==0?1:a.owner==1?-1:0;
+            // HomeFlag is the squad's first destination, not a captured point.
+            a.owner=Assault?1:-1;
+            a.balance=Assault?-1:0;
+            a.bodies[0]=a.bodies[1]=0;
             a.closed=Assault&&a.id>=2;
             a.lastColor=-9;a.alert=0;
         }

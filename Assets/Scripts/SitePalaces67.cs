@@ -8,7 +8,7 @@ public partial class Frontline
     // Rebuilt Wake barracks ring around the 北岸营区 courtyard. The three long
     // multi-storey blocks are carved out of the imported map (both Conquest and
     // Breakthrough share the same island) and replaced by furnished barracks
-    // with partitioned rooms and breakable windows, interior walls and furniture.
+    // with permanent partitions, breakable windows and destructible furnishings.
     sealed class WakeCampBlock67 {
         public string name;
         public float x,z,yaw,hx,hz,floorY;
@@ -172,15 +172,19 @@ public partial class Frontline
         const float partT=WakeCampBlock67.Divider;
         // Colour and fitting details distinguish the wings without giant number plates.
         int wing=b.variant==0?0x176769:b.variant==1?0x234969:0x843C35;
-        GameObject Part(CampPartBuilder pb,string kind,float hp,int tint,string name){
+        BoxCollider Fit(CampPartBuilder pb,string name){
             var go=pb.b.Place(name,V(0,0,0),true,root.transform);
             go.layer=Detail;
             go.GetComponent<Renderer>().SetPropertyBlock(shelter);
             var col=go.AddComponent<BoxCollider>();
             col.center=(pb.min+pb.max)*.5f;col.size=pb.max-pb.min;
-            scenery[col]=new Prop{go=go,box=col,pos=root.transform.TransformPoint(col.center),hp=hp,id=kind,tint=C(tint)};
+            return col;
+        }
+        GameObject Part(CampPartBuilder pb,string kind,float hp,int tint,string name){
+            var col=Fit(pb,name);
+            scenery[col]=new Prop{go=col.gameObject,box=col,pos=root.transform.TransformPoint(col.center),hp=hp,id=kind,tint=C(tint)};
             partCount++;
-            return go;
+            return col.gameObject;
         }
         void WA(bool ax,float fx,float u,float cy,float h,float len,float thick,int c,float a=1f){
             if(ax)A(u,cy,fx,len,h,thick,c,a);else A(fx,cy,u,thick,h,len,c,a);
@@ -210,7 +214,8 @@ public partial class Frontline
             WP(um,y0+h*.62f,w-.082f,.07f,th+.118f,brass);
             WP(um,y0+h*.3f,w-.082f,.055f,th+.118f,brass);
             WP(um,y1+.01f,w-.25f,.07f,th+.24f,opal);
-            var frame=Part(pb,"CampWindow",2.4f,glass,"营地窗");
+            // Below one ordinary rifle impact after the small-hit multiplier.
+            var frame=Part(pb,"CampWindow",.30f,glass,"营地窗");
             // One continuous pane, two-sided. It shares the frame's lifetime
             // and collider. Natural light passes through to the stair landings.
             var pane=new Batch();
@@ -407,7 +412,7 @@ public partial class Frontline
         // Build the solid intervals around a real aperture once. Ends meet at
         // the exact same coordinate in the render mesh and the collider.
         const float jambX=hall+partT*.5f,roomX0=hall+partT;
-        // Mark each destination on the actual breakable lintel. The high
+        // Mark each destination on its fixed lintel. The high
         // contrast symbols can be read from either approach without a HUD.
         void DoorBadge(System.Action<float,float,float,float,float,int> layer,
                 float mid,float y,CampSign67 mark){
@@ -493,7 +498,10 @@ public partial class Frontline
             }
             Layer(mid,ceiling-.107f,size,.212f,partT+.054f,cream);
             Layer(mid,ceiling-.215f,size,.048f,partT+.064f,brass);
-            Part(pb,"CampWall",lintel?6.5f:across?8f:7.5f,plaster,name);
+            // Fixed walls, reveals and lintels share a collider. Never put
+            // them in scenery, even when an explosion reaches through a door.
+            var wall=Fit(pb,name);
+            lobbyCores67.Add((new Bounds(wall.center,wall.size),root.transform.position,b.yaw));
         }
         void Partition(bool across,float at,float begin,float end,float center,float radius,float floor,float ceiling,CampSign67 sign=CampSign67.Passage){
             float a=center-radius,d=center+radius,head=floor+2.36f;

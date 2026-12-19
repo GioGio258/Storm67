@@ -13,7 +13,7 @@ public partial class Frontline
             if(u==player||QueuePilot(u))continue;
             int k=slot(u);
             int mid=Middle(u.team);
-            // The wreck is an independent fifth objective. Stagger a small island detachment
+            // The wreck is an independent offshore objective. Stagger a small island detachment
             // from opposite sides and let it travel in the same canopies as the player.
             if(WreckFlag>=0&&k>=9&&k%6==3){
                 int pointId=WreckFlag;

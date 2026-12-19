@@ -324,7 +324,7 @@ static partial class Program
         CorruptInput();
         PageBoundaries();
         Paths();
-        Map(Path.Combine(folder, "Wake.v67"), 0, "5e0ec6cd3e6a943f902c28770aa5f2e421629106d447fd778970cbc954dece9b", 813);
+        Map(Path.Combine(folder, "Wake.v67"), 0, "a533a0949b78c297ac85aa199f02f7d896cbf90becb5c9e5f053444924716e1b", 812);
         Map(Path.Combine(folder, "Strip.v67"), 1, "4d6f2a8ddf3d1db025cc05cd898a98e166c5554b74ab67dda47ceb66f77f5380", 2317);
         return 0;
     }
