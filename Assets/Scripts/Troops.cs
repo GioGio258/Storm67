@@ -491,6 +491,7 @@ public partial class Frontline
         var a=player;
         if(page==Page.Down){FocusFrame(dt);return;}
         if(InKitView){
+            HideFirstBody();
             var pKit=Vector3.zero;var qKit=Quaternion.identity;float zoomKit=fieldOfView;
             ViewToy(ref pKit,ref qKit,ref zoomKit);
             cam.transform.SetPositionAndRotation(pKit,qKit);

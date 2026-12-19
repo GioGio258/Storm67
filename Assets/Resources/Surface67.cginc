@@ -2,6 +2,9 @@
  #include "Lighting.cginc"
  #include "AutoLight.cginc"
  #include "Volume67.cginc"
+ #if defined(FIRST_PERSON67)
+ #include "BodyContour67.cginc"
+ #endif
  struct In {float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; float4 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
  struct Out {float4 pos:SV_POSITION; float4 field:TEXCOORD0; float3 n:TEXCOORD1; float4 col:COLOR; float3 w:TEXCOORD2; SHADOW_COORDS(3) UNITY_VERTEX_OUTPUT_STEREO };
  fixed4 _Tint;
@@ -26,6 +29,9 @@
  #endif
  float4 frag(Out i):SV_Target{
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+    #if defined(FIRST_PERSON67)
+    LowerBodyContour67(i.w);
+    #endif
     float3 n=normalize(i.n);
     float shadow=SHADOW_ATTENUATION(i);
     float sun=saturate(dot(n,_WorldSpaceLightPos0.xyz));

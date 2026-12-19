@@ -45,6 +45,10 @@ public partial class Frontline {
             travelBody.gameObject.layer=PersonalLayer;
             travelFilm=new ArmFilm67(armLib,"Travel",travelBody,travelBones,false);
             armLib.Model("Legs"+armLib.actor,travelBody,travelBones,false,skinRest:travelRest);
+            var skinProps=new MaterialPropertyBlock();
+            foreach(var r in travelBody.GetComponentsInChildren<Renderer>(true)){
+                r.GetPropertyBlock(skinProps);skinProps.SetFloat("_LowerBody67",1);r.SetPropertyBlock(skinProps);
+            }
         }
         if(!travelBody.gameObject.activeSelf)travelBody.gameObject.SetActive(true);
         var blend=a.legBlend;

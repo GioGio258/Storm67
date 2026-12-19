@@ -10,7 +10,7 @@ internal static class LegMotion67
     internal static float Share(float run,float crouch)=>.61f-.17f*Unit(run)+.04f*Unit(crouch);
     internal static float VisualSpeed(float speed)=>speed*(.77f-.19f*Unit((speed-2)/6));
     internal static float StepHalf(float run,float crouch)=>(.19f+.10f*Unit(run))*(1-.27f*Unit(crouch));
-    internal static float Cadence(float speed,float half,float share)=>Math.Min(1.28f,Math.Max(0,speed)*share/(2*half));
+    internal static float Cadence(float speed,float half,float share)=>Math.Min(1.02f,Math.Min(Math.Max(0,speed)*share/(2*half), .62f+.40f*Soft((speed-2.6f)/2.35f)));
     internal const float LoopSeam=.87f;
     internal static float Run(float speed)=>Soft((speed-3.3f)/(8.25f-3.3f));
     internal static float PelvisDrop(float run,float crouch,float sink,float slide,float move)=>.018f+.054f*run+.29f*crouch+sink+.133f*slide+.032f*move;

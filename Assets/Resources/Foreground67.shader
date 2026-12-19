@@ -4,6 +4,7 @@ Shader "Storm67/FirstPersonOpaque"
     _Tint ("Tint",Color)=(1,1,1,1)
     _Hand ("Sleeve lighting", Float)=1
     _Portrait ("Lobby lighting", Float)=0
+    _LowerBody67 ("Local legs only", Float)=0
     _Foreground ("Draw in front of scenery", Float)=1
  }
  SubShader {
